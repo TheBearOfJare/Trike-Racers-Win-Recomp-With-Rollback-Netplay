@@ -25,6 +25,7 @@ extern "C" {
 #define BB_MAX_BONES             64
 #define BB_MAX_BONE_KEYS         16
 #define BB_MAX_BONE_WEIGHTS      1024
+#define BB_MAX_SKEL_VERTS        1024
 #define BB_MAX_ANIM_SEQS         8
 #define BB_MAX_NAME_LEN          64
 #define BB_MAX_SURF_PER_MESH     16
@@ -106,7 +107,16 @@ typedef struct BBBrush {
 typedef struct BBSurface {
     bool used;
     int32_t entity;     /* owning entity handle */
-    int32_t brush;      /* optional brush handle (0 = none) */
+    int32_t brush;      /* optional brush handle (0 = none; may be freed afterward) */
+    /* Copied-by-value brush state (Blitz3D surfaces survive FreeBrush!) */
+    bool has_brush;
+    float brush_r, brush_g, brush_b; /* 0..255 */
+    float brush_alpha;               /* 0..1 */
+    float brush_shininess;
+    int32_t brush_blend;
+    int32_t brush_fx;
+    int32_t brush_tex[BB_MAX_TEX_SLOTS];
+    int32_t brush_tex_frame[BB_MAX_TEX_SLOTS];
     uint32_t vert_start;
     uint32_t vert_count;
     uint32_t vert_cap;
@@ -280,10 +290,13 @@ typedef struct BBSkeletonTemplate {
     float anim_fps;
     uint32_t bone_count;
     BBBoneDef bones[BB_MAX_BONES];
+    BBMat4 inv_bind[BB_MAX_BONES];
     uint32_t weight_count;
     BBBoneWeight weights[BB_MAX_BONE_WEIGHTS];
-    /* Base bind-pose vertices cached for CPU skinning evaluation */
-    int32_t base_mesh_surface;
+    /* Base bind-pose vertices cached for CPU linear-blend skinning */
+    uint32_t base_vert_count;
+    BBVec3 base_pos[BB_MAX_SKEL_VERTS];
+    BBVec3 base_norm[BB_MAX_SKEL_VERTS];
 } BBSkeletonTemplate;
 
 /* Pick & TForm global state */

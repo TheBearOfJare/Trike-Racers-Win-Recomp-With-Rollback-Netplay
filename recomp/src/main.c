@@ -25,6 +25,7 @@
 #include "platform/audio_winmm.h"
 #include "rollback_bridge.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -266,9 +267,74 @@ static uint32_t pack_rgba(float r, float g, float b, float a) {
     return (uint32_t)ri | ((uint32_t)gi << 8) | ((uint32_t)bi << 16) | ((uint32_t)ai << 24);
 }
 
+static const uint32_t kSpriteIndices[6] = { 0u, 1u, 2u, 0u, 2u, 3u };
+
+static GfxMat4 build_sprite_world(BBWorld *w, const BBEntity *e, float tween,
+                                  const BBMat4 *cam_mat, int has_cam) {
+    bb_ent_update_world(w, (int32_t)(e - w->entities));
+    BBMat4 wm = interp_world_mat(w, e, tween);
+    GfxMat4 gm = bb_to_gfx_mat4(&wm);
+
+    float sx = e->sprite.scale_x;
+    float sy = e->sprite.scale_y;
+    if (sx == 0.0f) sx = 1.0f;
+    if (sy == 0.0f) sy = 1.0f;
+
+    float ang = e->sprite.angle * 0.01745329251994329577f;
+    float ca = cosf(ang), sa = sinf(ang);
+
+    /* Basis vectors (row-major GfxMat4: row0=right, row1=up, row2=fwd, row3=pos) */
+    float rx, ry, rz, ux, uy, uz, fx, fy, fz;
+    if (e->sprite.view_mode == 2 || !has_cam) {
+        rx = gm.m[0][0]; ry = gm.m[0][1]; rz = gm.m[0][2];
+        ux = gm.m[1][0]; uy = gm.m[1][1]; uz = gm.m[1][2];
+        fx = gm.m[2][0]; fy = gm.m[2][1]; fz = gm.m[2][2];
+    } else if (e->sprite.view_mode == 3) {
+        /* Upright billboard (Y axis locked to world up) */
+        fx = cam_mat->m[0][2]; fy = 0.0f; fz = cam_mat->m[2][2];
+        float fl = sqrtf(fx * fx + fz * fz);
+        if (fl > 1e-5f) { fx /= fl; fz /= fl; } else { fx = 0.0f; fz = 1.0f; }
+        ux = 0.0f; uy = 1.0f; uz = 0.0f;
+        rx = fz; ry = 0.0f; rz = -fx;
+    } else {
+        /* Fixed camera-facing billboard (mode 1 default, mode 4 upright-roll) */
+        rx = cam_mat->m[0][0]; ry = cam_mat->m[1][0]; rz = cam_mat->m[2][0];
+        ux = cam_mat->m[0][1]; uy = cam_mat->m[1][1]; uz = cam_mat->m[2][1];
+        fx = cam_mat->m[0][2]; fy = cam_mat->m[1][2]; fz = cam_mat->m[2][2];
+    }
+
+    float rrx = (rx * ca + ux * sa) * sx;
+    float rry = (ry * ca + uy * sa) * sx;
+    float rrz = (rz * ca + uz * sa) * sx;
+    float rux = (-rx * sa + ux * ca) * sy;
+    float ruy = (-ry * sa + uy * ca) * sy;
+    float ruz = (-rz * sa + uz * ca) * sy;
+
+    GfxMat4 out;
+    out.m[0][0] = rrx; out.m[0][1] = rry; out.m[0][2] = rrz; out.m[0][3] = 0.0f;
+    out.m[1][0] = rux; out.m[1][1] = ruy; out.m[1][2] = ruz; out.m[1][3] = 0.0f;
+    out.m[2][0] = fx;  out.m[2][1] = fy;  out.m[2][2] = fz;  out.m[2][3] = 0.0f;
+    out.m[3][0] = gm.m[3][0]; out.m[3][1] = gm.m[3][1]; out.m[3][2] = gm.m[3][2]; out.m[3][3] = 1.0f;
+    return out;
+}
+
 static int32_t scene_get_render_items(void *user, float tween, const GfxRenderItem **out_items) {
     BBWorld *w = (BBWorld *)user;
-    ensure_scene_buffers(w->entity_hwm + 1, w->surface_hwm + 1, (int32_t)w->vert_hwm + 1);
+    ensure_scene_buffers(w->entity_hwm + 1, w->surface_hwm + w->entity_hwm + 2,
+                         (int32_t)w->vert_hwm + (w->entity_hwm + 1) * 4 + 1);
+
+    /* Find primary camera transform for billboard sprites. */
+    BBMat4 primary_cam = bb_mat4_identity();
+    int has_cam = 0;
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *ce = &w->entities[i];
+        if (ce->used && ce->visible && ce->kind == BB_ENT_CAMERA) {
+            bb_ent_update_world(w, i);
+            primary_cam = interp_world_mat(w, ce, tween);
+            has_cam = 1;
+            if (ce->order == 0) break;
+        }
+    }
 
     int32_t item_n = 0;
     int32_t surf_n = 0;
@@ -276,7 +342,55 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
 
     for (int32_t i = 1; i <= w->entity_hwm; ++i) {
         BBEntity *e = &w->entities[i];
-        if (!e->used || !e->visible || e->kind != BB_ENT_MESH || e->surface_count <= 0) continue;
+        if (!e->used || !e->visible) continue;
+
+        if (e->kind == BB_ENT_SPRITE) {
+            float hx = e->sprite.handle_x;
+            float hy = e->sprite.handle_y;
+            float x0 = -1.0f - hx, x1 = 1.0f - hx;
+            float y0 = -1.0f - hy, y1 = 1.0f - hy;
+            GfxVertex *gv = &g_scene.verts[vert_n];
+            gv[0] = (GfxVertex){ x0, y1, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 0.0f, 0.0f, 0.0f, 0.0f };
+            gv[1] = (GfxVertex){ x1, y1, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 1.0f, 0.0f, 1.0f, 0.0f };
+            gv[2] = (GfxVertex){ x1, y0, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 1.0f, 1.0f, 1.0f, 1.0f };
+            gv[3] = (GfxVertex){ x0, y0, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 0.0f, 1.0f, 0.0f, 1.0f };
+            vert_n += 4;
+
+            GfxSurfaceDesc *gs = &g_scene.surfs[surf_n++];
+            memset(gs, 0, sizeof(*gs));
+            gs->mesh_id      = (uint32_t)i;
+            gs->surface_id   = 0x80000000u | (uint32_t)i;
+            gs->version      = e->dirty_version + 1u;
+            gs->vertices     = gv;
+            gs->vertex_count = 4u;
+            gs->indices      = kSpriteIndices;
+            gs->index_count  = 6u;
+            gs->tex0         = e->tex[0];
+            gs->tex1         = e->tex[1];
+            gs->color_r      = 1.0f;
+            gs->color_g      = 1.0f;
+            gs->color_b      = 1.0f;
+            gs->alpha        = 1.0f;
+            gs->fx           = e->fx | GFX_FX_DISABLE_CULL;
+            gs->blend        = e->blend;
+
+            GfxRenderItem *ri = &g_scene.items[item_n++];
+            memset(ri, 0, sizeof(*ri));
+            ri->entity_handle = i;
+            ri->world         = build_sprite_world(w, e, tween, &primary_cam, has_cam);
+            ri->order         = e->order;
+            ri->color_r       = e->color_r / 255.0f;
+            ri->color_g       = e->color_g / 255.0f;
+            ri->color_b       = e->color_b / 255.0f;
+            ri->alpha         = e->alpha;
+            ri->fx            = e->fx | GFX_FX_DISABLE_CULL;
+            ri->blend         = e->blend;
+            ri->surfaces      = gs;
+            ri->surface_count = 1;
+            continue;
+        }
+
+        if (e->kind != BB_ENT_MESH || e->surface_count <= 0) continue;
         bb_ent_update_world(w, i);
         BBMat4 wm = interp_world_mat(w, e, tween);
 
@@ -340,12 +454,12 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
             } else {
                 gs->tex0       = e->tex[0];
                 gs->tex1       = e->tex[1];
-                gs->color_r    = ri->color_r;
-                gs->color_g    = ri->color_g;
-                gs->color_b    = ri->color_b;
-                gs->alpha      = ri->alpha;
-                gs->fx         = ri->fx;
-                gs->blend      = ri->blend;
+                gs->color_r    = 1.0f;
+                gs->color_g    = 1.0f;
+                gs->color_b    = 1.0f;
+                gs->alpha      = 1.0f;
+                gs->fx         = 0;
+                gs->blend      = 0;
             }
             local_sc++;
         }

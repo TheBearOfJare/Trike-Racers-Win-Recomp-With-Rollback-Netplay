@@ -154,6 +154,32 @@ static void surf_ensure_idx_cap(BBWorld *w, BBSurface *sf, uint32_t need) {
     w->idx_hwm += new_cap;
 }
 
+static void surface_apply_brush(BBWorld *w, BBSurface *sf, int32_t brush) {
+    sf->brush = brush;
+    if (brush > 0 && brush <= BB_MAX_BRUSHES && w->brushes[brush].used) {
+        const BBBrush *br = &w->brushes[brush];
+        sf->has_brush = true;
+        sf->brush_r = br->r;
+        sf->brush_g = br->g;
+        sf->brush_b = br->b;
+        sf->brush_alpha = br->alpha;
+        sf->brush_shininess = br->shininess;
+        sf->brush_blend = br->blend;
+        sf->brush_fx = br->fx;
+        memcpy(sf->brush_tex, br->tex, sizeof(sf->brush_tex));
+        memcpy(sf->brush_tex_frame, br->tex_frame, sizeof(sf->brush_tex_frame));
+    } else {
+        sf->has_brush = false;
+        sf->brush_r = sf->brush_g = sf->brush_b = 255.0f;
+        sf->brush_alpha = 1.0f;
+        sf->brush_shininess = 0.0f;
+        sf->brush_blend = 1;
+        sf->brush_fx = 0;
+        memset(sf->brush_tex, 0, sizeof(sf->brush_tex));
+        memset(sf->brush_tex_frame, 0, sizeof(sf->brush_tex_frame));
+    }
+}
+
 int32_t bb_create_surface(BBWorld *w, int32_t mesh, int32_t brush) {
     BBEntity *e = bb_ent_get(w, mesh);
     if (!e || e->surface_count >= BB_MAX_SURF_PER_MESH) return 0;
@@ -169,7 +195,7 @@ int32_t bb_create_surface(BBWorld *w, int32_t mesh, int32_t brush) {
     memset(sf, 0, sizeof(*sf));
     sf->used = true;
     sf->entity = mesh;
-    sf->brush = brush;
+    surface_apply_brush(w, sf, brush);
     sf->vert_start = w->vert_hwm;
     sf->idx_start = w->idx_hwm;
     sf->dirty_version = ++w->global_dirty_version;
@@ -203,7 +229,7 @@ void bb_clear_surface(BBWorld *w, int32_t surface, int32_t clear_verts, int32_t 
 void bb_paint_surface(BBWorld *w, int32_t surface, int32_t brush) {
     BBSurface *sf = surf_get(w, surface);
     if (!sf) return;
-    sf->brush = brush;
+    surface_apply_brush(w, sf, brush);
     surf_touch(w, sf);
 }
 
@@ -213,9 +239,20 @@ void bb_copy_surfaces_to(BBWorld *w, int32_t src_mesh, int32_t dst_mesh) {
     for (int32_t i = 0; i < src->surface_count; ++i) {
         const BBSurface *ssf = surf_get_const(w, src->surfaces[i]);
         if (!ssf) continue;
-        int32_t dsh = bb_create_surface(w, dst_mesh, ssf->brush);
+        int32_t dsh = bb_create_surface(w, dst_mesh, 0);
         BBSurface *dsf = surf_get(w, dsh);
         if (!dsf) continue;
+        dsf->brush = ssf->brush;
+        dsf->has_brush = ssf->has_brush;
+        dsf->brush_r = ssf->brush_r;
+        dsf->brush_g = ssf->brush_g;
+        dsf->brush_b = ssf->brush_b;
+        dsf->brush_alpha = ssf->brush_alpha;
+        dsf->brush_shininess = ssf->brush_shininess;
+        dsf->brush_blend = ssf->brush_blend;
+        dsf->brush_fx = ssf->brush_fx;
+        memcpy(dsf->brush_tex, ssf->brush_tex, sizeof(dsf->brush_tex));
+        memcpy(dsf->brush_tex_frame, ssf->brush_tex_frame, sizeof(dsf->brush_tex_frame));
         if (ssf->vert_count > 0) {
             surf_ensure_vert_cap(w, dsf, ssf->vert_count);
             if (dsf->vert_cap >= ssf->vert_count) {
@@ -862,17 +899,33 @@ static int32_t find_or_create_skel(BBWorld *w, const char *file, const B3DModel 
     sk->used = true;
     snprintf(sk->path, sizeof(sk->path), "%s", file);
 
-    /* Record animation header + bone definitions */
+    /* Map raw B3D node index -> compact bone index (-1 if not a bone) */
+    int32_t node_to_bone[256];
+    for (int i = 0; i < 256; ++i) node_to_bone[i] = -1;
+
+    /* Record animation header + bind-pose mesh vertices + bone definitions */
     for (uint32_t i = 0; i < bm->node_count; ++i) {
         const B3DNode *n = &bm->nodes[i];
         if (n->has_anim) {
             sk->anim_frames = n->anim.frames;
             sk->anim_fps = n->anim.fps;
         }
+        if (n->has_mesh && sk->base_vert_count == 0 && n->mesh.vertex_count > 0) {
+            uint32_t nv = n->mesh.vertex_count < BB_MAX_SKEL_VERTS ? n->mesh.vertex_count : BB_MAX_SKEL_VERTS;
+            sk->base_vert_count = nv;
+            for (uint32_t v = 0; v < nv; ++v) {
+                const B3DVertex *vt = &n->mesh.vertices[v];
+                sk->base_pos[v]  = (BBVec3){ vt->x, vt->y, vt->z };
+                sk->base_norm[v] = (BBVec3){ vt->nx, vt->ny, vt->nz };
+            }
+        }
         if (n->has_bone && sk->bone_count < BB_MAX_BONES) {
-            BBBoneDef *bd = &sk->bones[sk->bone_count++];
+            int32_t bi = (int32_t)sk->bone_count++;
+            if (i < 256) node_to_bone[i] = bi;
+            BBBoneDef *bd = &sk->bones[bi];
             snprintf(bd->name, sizeof(bd->name), "%s", n->name);
-            bd->parent = n->parent_index;
+            int32_t raw_par = n->parent_index;
+            bd->parent = (raw_par >= 0 && raw_par < 256) ? node_to_bone[raw_par] : -1;
             bd->rest_pos = (BBVec3){ n->pos[0], n->pos[1], n->pos[2] };
             bd->rest_scale = (BBVec3){ n->scale[0], n->scale[1], n->scale[2] };
             bd->rest_rot = (BBQuat){ n->rot[0], n->rot[1], n->rot[2], n->rot[3] };
@@ -896,6 +949,29 @@ static int32_t find_or_create_skel(BBWorld *w, const char *file, const B3DModel 
             bd->weight_count = wc;
             sk->weight_count += wc;
         }
+    }
+
+    /* Compute rest global & inverse bind matrices for linear-blend skinning */
+    BBMat4 bind_glob[BB_MAX_BONES];
+    bool computed[BB_MAX_BONES];
+    memset(computed, 0, sizeof(computed));
+    for (uint32_t pass = 0; pass < sk->bone_count; ++pass) {
+        bool progress = false;
+        for (uint32_t bi = 0; bi < sk->bone_count; ++bi) {
+            if (computed[bi]) continue;
+            int32_t par = sk->bones[bi].parent;
+            if (par >= 0 && (uint32_t)par < sk->bone_count && !computed[par]) continue;
+            BBMat4 loc = bb_mat4_from_quat_trs(sk->bones[bi].rest_pos, sk->bones[bi].rest_rot, sk->bones[bi].rest_scale);
+            if (par >= 0 && (uint32_t)par < sk->bone_count) {
+                bind_glob[bi] = bb_mat4_mul(&bind_glob[par], &loc);
+            } else {
+                bind_glob[bi] = loc;
+            }
+            sk->inv_bind[bi] = bb_mat4_inverse_affine(&bind_glob[bi]);
+            computed[bi] = true;
+            progress = true;
+        }
+        if (!progress) break;
     }
     return id;
 }
@@ -974,6 +1050,9 @@ static int32_t load_b3d_into_world(BBWorld *w, const char *file, int32_t parent,
                     be->rot = bb_mat4_to_euler_deg(&lm);
                 }
             }
+            /* Pose mesh at initial keyframe (frame 1) if keyframes exist */
+            re->anim_time = 1.0f;
+            bb_world_eval_skeleton(w, root);
         }
     }
 
