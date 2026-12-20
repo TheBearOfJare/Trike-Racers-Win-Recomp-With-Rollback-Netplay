@@ -1,3 +1,25 @@
 /Tricycle Racers (Europe).bin
 /Tricycle Racers (Europe).cue
 .aider*
+*.exe
+*.obj
+*.lib
+*.pdb
+*.bmp
+*.png
+*.jpg
+*.jpeg
+*.gif
+recomp/build/
+recomp_save/
+extracted/
+analysis/*.json
+analysis/*.asm
+analysis/*.md
+.vs/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
