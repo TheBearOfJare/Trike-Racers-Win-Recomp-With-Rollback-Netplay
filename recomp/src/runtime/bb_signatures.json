@@ -1,0 +1,4714 @@
+{
+  "source_exe": "game_files/TricycleRacers.exe",
+  "blitz3d_version": "1.90 (0x100BE)",
+  "total_symbols": 250,
+  "total_rt_syms_in_exe": 588,
+  "missing_count": 0,
+  "missing_symbols": [],
+  "category_counts": {
+    "array": 2,
+    "audio": 4,
+    "camera": 10,
+    "collision": 16,
+    "data": 6,
+    "entity": 37,
+    "file": 19,
+    "gfx2d": 21,
+    "input": 20,
+    "light": 4,
+    "math": 8,
+    "mesh": 46,
+    "obj": 15,
+    "rng": 3,
+    "string": 19,
+    "system": 3,
+    "texture": 16,
+    "time": 1
+  },
+  "symbols": [
+    {
+      "id": 0,
+      "symbol": "__bbDimArray",
+      "rt_sym_raw": "_bbDimArray",
+      "exe_va": "0x100055d0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "arr",
+          "type": "arr_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "array"
+    },
+    {
+      "id": 1,
+      "symbol": "__bbFAbs",
+      "rt_sym_raw": "_bbFAbs",
+      "exe_va": "0x10006a30",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "x",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "math"
+    },
+    {
+      "id": 2,
+      "symbol": "__bbFPow",
+      "rt_sym_raw": "_bbFPow",
+      "exe_va": "0x10006ab0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "math"
+    },
+    {
+      "id": 3,
+      "symbol": "__bbFSgn",
+      "rt_sym_raw": "_bbFSgn",
+      "exe_va": "0x10006a50",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "x",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "math"
+    },
+    {
+      "id": 4,
+      "symbol": "__bbFltType",
+      "rt_sym_raw": "_bbFltType",
+      "exe_va": "0x1012ad08",
+      "ret_type": "type_desc",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "data"
+    },
+    {
+      "id": 5,
+      "symbol": "__bbIntType",
+      "rt_sym_raw": "_bbIntType",
+      "exe_va": "0x1012ad0c",
+      "ret_type": "type_desc",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "data"
+    },
+    {
+      "id": 6,
+      "symbol": "__bbLoadLibs",
+      "rt_sym_raw": "_bbLoadLibs",
+      "exe_va": "0x10008ff0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "libs",
+          "type": "data_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "system"
+    },
+    {
+      "id": 7,
+      "symbol": "__bbMod",
+      "rt_sym_raw": "_bbMod",
+      "exe_va": "0x10006a20",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "x",
+          "type": "int"
+        },
+        {
+          "name": "y",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "math"
+    },
+    {
+      "id": 8,
+      "symbol": "__bbObjCompare",
+      "rt_sym_raw": "_bbObjCompare",
+      "exe_va": "0x10005bb0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "a",
+          "type": "obj"
+        },
+        {
+          "name": "b",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "obj"
+    },
+    {
+      "id": 9,
+      "symbol": "__bbObjDelete",
+      "rt_sym_raw": "_bbObjDelete",
+      "exe_va": "0x10005790",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "obj",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 10,
+      "symbol": "__bbObjDeleteEach",
+      "rt_sym_raw": "_bbObjDeleteEach",
+      "exe_va": "0x10005ae0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "type",
+          "type": "type_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 11,
+      "symbol": "__bbObjEachFirst",
+      "rt_sym_raw": "_bbObjEachFirst",
+      "exe_va": "0x10005d30",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "var",
+          "type": "obj_ptr"
+        },
+        {
+          "name": "type",
+          "type": "type_ptr"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "obj"
+    },
+    {
+      "id": 12,
+      "symbol": "__bbObjEachNext",
+      "rt_sym_raw": "_bbObjEachNext",
+      "exe_va": "0x10005db0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "var",
+          "type": "obj_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 13,
+      "symbol": "__bbObjFirst",
+      "rt_sym_raw": "_bbObjFirst",
+      "exe_va": "0x10005c50",
+      "ret_type": "obj",
+      "args": [
+        {
+          "name": "type",
+          "type": "type_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 14,
+      "symbol": "__bbObjFromHandle",
+      "rt_sym_raw": "_bbObjFromHandle",
+      "exe_va": "0x10006460",
+      "ret_type": "obj",
+      "args": [
+        {
+          "name": "handle",
+          "type": "int"
+        },
+        {
+          "name": "type",
+          "type": "type_ptr"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "obj"
+    },
+    {
+      "id": 15,
+      "symbol": "__bbObjInsAfter",
+      "rt_sym_raw": "_bbObjInsAfter",
+      "exe_va": "0x10005cf0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "a",
+          "type": "obj"
+        },
+        {
+          "name": "b",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "obj"
+    },
+    {
+      "id": 16,
+      "symbol": "__bbObjLast",
+      "rt_sym_raw": "_bbObjLast",
+      "exe_va": "0x10005c80",
+      "ret_type": "obj",
+      "args": [
+        {
+          "name": "type",
+          "type": "type_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 17,
+      "symbol": "__bbObjNew",
+      "rt_sym_raw": "_bbObjNew",
+      "exe_va": "0x10005680",
+      "ret_type": "obj",
+      "args": [
+        {
+          "name": "type",
+          "type": "type_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 18,
+      "symbol": "__bbObjNext",
+      "rt_sym_raw": "_bbObjNext",
+      "exe_va": "0x10005bf0",
+      "ret_type": "obj",
+      "args": [
+        {
+          "name": "obj",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 19,
+      "symbol": "__bbObjPrev",
+      "rt_sym_raw": "_bbObjPrev",
+      "exe_va": "0x10005c20",
+      "ret_type": "obj",
+      "args": [
+        {
+          "name": "obj",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 20,
+      "symbol": "__bbObjRelease",
+      "rt_sym_raw": "_bbObjRelease",
+      "exe_va": "0x10005b10",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "obj",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 21,
+      "symbol": "__bbObjStore",
+      "rt_sym_raw": "_bbObjStore",
+      "exe_va": "0x10005b50",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "p",
+          "type": "obj_ptr"
+        },
+        {
+          "name": "obj",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "obj"
+    },
+    {
+      "id": 22,
+      "symbol": "__bbObjToHandle",
+      "rt_sym_raw": "_bbObjToHandle",
+      "exe_va": "0x10006380",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "obj",
+          "type": "obj"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "obj"
+    },
+    {
+      "id": 23,
+      "symbol": "__bbReadFloat",
+      "rt_sym_raw": "_bbReadFloat",
+      "exe_va": "0x100065e0",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "data"
+    },
+    {
+      "id": 24,
+      "symbol": "__bbReadInt",
+      "rt_sym_raw": "_bbReadInt",
+      "exe_va": "0x10006510",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "data"
+    },
+    {
+      "id": 25,
+      "symbol": "__bbRestore",
+      "rt_sym_raw": "_bbRestore",
+      "exe_va": "0x10006500",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "data",
+          "type": "data_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "data"
+    },
+    {
+      "id": 26,
+      "symbol": "__bbStrCompare",
+      "rt_sym_raw": "_bbStrCompare",
+      "exe_va": "0x10004dc0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "s1",
+          "type": "str"
+        },
+        {
+          "name": "s2",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "string"
+    },
+    {
+      "id": 27,
+      "symbol": "__bbStrConcat",
+      "rt_sym_raw": "_bbStrConcat",
+      "exe_va": "0x10004cc0",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "s1",
+          "type": "str"
+        },
+        {
+          "name": "s2",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "string"
+    },
+    {
+      "id": 28,
+      "symbol": "__bbStrConst",
+      "rt_sym_raw": "_bbStrConst",
+      "exe_va": "0x100051b0",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "s",
+          "type": "cstr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 29,
+      "symbol": "__bbStrFromFloat",
+      "rt_sym_raw": "_bbStrFromFloat",
+      "exe_va": "0x10005080",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "f",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 30,
+      "symbol": "__bbStrFromInt",
+      "rt_sym_raw": "_bbStrFromInt",
+      "exe_va": "0x10004ef0",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "n",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 31,
+      "symbol": "__bbStrLoad",
+      "rt_sym_raw": "_bbStrLoad",
+      "exe_va": "0x10004a70",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "p",
+          "type": "str_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 32,
+      "symbol": "__bbStrRelease",
+      "rt_sym_raw": "_bbStrRelease",
+      "exe_va": "0x10004c10",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "s",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 33,
+      "symbol": "__bbStrStore",
+      "rt_sym_raw": "_bbStrStore",
+      "exe_va": "0x10004c60",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "p",
+          "type": "str_ptr"
+        },
+        {
+          "name": "s",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "string"
+    },
+    {
+      "id": 34,
+      "symbol": "__bbStrToFloat",
+      "rt_sym_raw": "_bbStrToFloat",
+      "exe_va": "0x10005020",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "s",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 35,
+      "symbol": "__bbStrToInt",
+      "rt_sym_raw": "_bbStrToInt",
+      "exe_va": "0x10004e90",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "s",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 36,
+      "symbol": "__bbStrType",
+      "rt_sym_raw": "_bbStrType",
+      "exe_va": "0x1012ad04",
+      "ret_type": "type_desc",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "data"
+    },
+    {
+      "id": 37,
+      "symbol": "__bbUndimArray",
+      "rt_sym_raw": "_bbUndimArray",
+      "exe_va": "0x100054e0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "arr",
+          "type": "arr_ptr"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "array"
+    },
+    {
+      "id": 38,
+      "symbol": "_faddmesh",
+      "rt_sym_raw": "AddMesh%source_mesh%dest_mesh",
+      "exe_va": "0x1000d950",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "source_mesh",
+          "type": "int"
+        },
+        {
+          "name": "dest_mesh",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 39,
+      "symbol": "_faddtriangle",
+      "rt_sym_raw": "%AddTriangle%surface%v0%v1%v2",
+      "exe_va": "0x1000ea60",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "v0",
+          "type": "int"
+        },
+        {
+          "name": "v1",
+          "type": "int"
+        },
+        {
+          "name": "v2",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "mesh"
+    },
+    {
+      "id": 40,
+      "symbol": "_faddvertex",
+      "rt_sym_raw": "%AddVertex%surface#x#y#z#u=0#v=0#w=1",
+      "exe_va": "0x1000e9a0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        },
+        {
+          "name": "u",
+          "type": "float",
+          "default": "0"
+        },
+        {
+          "name": "v",
+          "type": "float",
+          "default": "0"
+        },
+        {
+          "name": "w",
+          "type": "float",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 28,
+      "category": "mesh"
+    },
+    {
+      "id": 41,
+      "symbol": "_faligntovector",
+      "rt_sym_raw": "AlignToVector%entity#vector_x#vector_y#vector_z%axis#rate=1",
+      "exe_va": "0x100198c0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "vector_x",
+          "type": "float"
+        },
+        {
+          "name": "vector_y",
+          "type": "float"
+        },
+        {
+          "name": "vector_z",
+          "type": "float"
+        },
+        {
+          "name": "axis",
+          "type": "int"
+        },
+        {
+          "name": "rate",
+          "type": "float",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 24,
+      "category": "entity"
+    },
+    {
+      "id": 42,
+      "symbol": "_fambientlight",
+      "rt_sym_raw": "AmbientLight#red#green#blue",
+      "exe_va": "0x10009e00",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "red",
+          "type": "float"
+        },
+        {
+          "name": "green",
+          "type": "float"
+        },
+        {
+          "name": "blue",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "light"
+    },
+    {
+      "id": 43,
+      "symbol": "_fapptitle",
+      "rt_sym_raw": "AppTitle$title$close_prompt=\"\"",
+      "exe_va": "0x100033a0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "title",
+          "type": "str"
+        },
+        {
+          "name": "close_prompt",
+          "type": "str",
+          "default": "\"\""
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "system"
+    },
+    {
+      "id": 44,
+      "symbol": "_fasc",
+      "rt_sym_raw": "%Asc$string",
+      "exe_va": "0x10038450",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 45,
+      "symbol": "_fatan2",
+      "rt_sym_raw": "#ATan2#floata#floatb",
+      "exe_va": "0x100389f0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "floata",
+          "type": "float"
+        },
+        {
+          "name": "floatb",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "math"
+    },
+    {
+      "id": 46,
+      "symbol": "_fbackbuffer",
+      "rt_sym_raw": "%BackBuffer",
+      "exe_va": "0x100257e0",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "gfx2d"
+    },
+    {
+      "id": 47,
+      "symbol": "_fbrushfx",
+      "rt_sym_raw": "BrushFX%brush%fx",
+      "exe_va": "0x1000b9e0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "brush",
+          "type": "int"
+        },
+        {
+          "name": "fx",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "texture"
+    },
+    {
+      "id": 48,
+      "symbol": "_fbrushtexture",
+      "rt_sym_raw": "BrushTexture%brush%texture%frame=0%index=0",
+      "exe_va": "0x1000b650",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "brush",
+          "type": "int"
+        },
+        {
+          "name": "texture",
+          "type": "int"
+        },
+        {
+          "name": "frame",
+          "type": "int",
+          "default": "0"
+        },
+        {
+          "name": "index",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "texture"
+    },
+    {
+      "id": 49,
+      "symbol": "_fcameraclscolor",
+      "rt_sym_raw": "CameraClsColor%camera#red#green#blue",
+      "exe_va": "0x1000fa70",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "red",
+          "type": "float"
+        },
+        {
+          "name": "green",
+          "type": "float"
+        },
+        {
+          "name": "blue",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "camera"
+    },
+    {
+      "id": 50,
+      "symbol": "_fcameraclsmode",
+      "rt_sym_raw": "CameraClsMode%camera%cls_color%cls_zbuffer",
+      "exe_va": "0x1000fb70",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "cls_color",
+          "type": "int"
+        },
+        {
+          "name": "cls_zbuffer",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "camera"
+    },
+    {
+      "id": 51,
+      "symbol": "_fcamerafogcolor",
+      "rt_sym_raw": "CameraFogColor%camera#red#green#blue",
+      "exe_va": "0x1000ff20",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "red",
+          "type": "float"
+        },
+        {
+          "name": "green",
+          "type": "float"
+        },
+        {
+          "name": "blue",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "camera"
+    },
+    {
+      "id": 52,
+      "symbol": "_fcamerafogmode",
+      "rt_sym_raw": "CameraFogMode%camera%mode",
+      "exe_va": "0x10010020",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "mode",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "camera"
+    },
+    {
+      "id": 53,
+      "symbol": "_fcamerafogrange",
+      "rt_sym_raw": "CameraFogRange%camera#near#far",
+      "exe_va": "0x1000fe30",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "near",
+          "type": "float"
+        },
+        {
+          "name": "far",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "camera"
+    },
+    {
+      "id": 54,
+      "symbol": "_fcamerapick",
+      "rt_sym_raw": "%CameraPick%camera#viewport_x#viewport_y",
+      "exe_va": "0x100105d0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "viewport_x",
+          "type": "float"
+        },
+        {
+          "name": "viewport_y",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "camera"
+    },
+    {
+      "id": 55,
+      "symbol": "_fcamerarange",
+      "rt_sym_raw": "CameraRange%camera#near#far",
+      "exe_va": "0x1000f980",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "near",
+          "type": "float"
+        },
+        {
+          "name": "far",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "camera"
+    },
+    {
+      "id": 56,
+      "symbol": "_fcameraviewport",
+      "rt_sym_raw": "CameraViewport%camera%x%y%width%height",
+      "exe_va": "0x1000fd40",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "int"
+        },
+        {
+          "name": "y",
+          "type": "int"
+        },
+        {
+          "name": "width",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "camera"
+    },
+    {
+      "id": 57,
+      "symbol": "_fcamerazoom",
+      "rt_sym_raw": "CameraZoom%camera#zoom",
+      "exe_va": "0x1000f8a0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "camera",
+          "type": "int"
+        },
+        {
+          "name": "zoom",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "camera"
+    },
+    {
+      "id": 58,
+      "symbol": "_fcaptureworld",
+      "rt_sym_raw": "CaptureWorld",
+      "exe_va": "0x10009f90",
+      "ret_type": "void",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "entity"
+    },
+    {
+      "id": 59,
+      "symbol": "_fchangedir",
+      "rt_sym_raw": "ChangeDir$dir",
+      "exe_va": "0x1002f890",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "dir",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 60,
+      "symbol": "_fchr",
+      "rt_sym_raw": "$Chr%ascii",
+      "exe_va": "0x10038260",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "ascii",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 61,
+      "symbol": "_fclearsurface",
+      "rt_sym_raw": "ClearSurface%surface%clear_vertices=1%clear_triangles=1",
+      "exe_va": "0x1000e8f0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "clear_vertices",
+          "type": "int",
+          "default": "1"
+        },
+        {
+          "name": "clear_triangles",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "mesh"
+    },
+    {
+      "id": 62,
+      "symbol": "_fcleartexturefilters",
+      "rt_sym_raw": "ClearTextureFilters",
+      "exe_va": "0x1000aef0",
+      "ret_type": "void",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "texture"
+    },
+    {
+      "id": 63,
+      "symbol": "_fclosefile",
+      "rt_sym_raw": "CloseFile%file_stream",
+      "exe_va": "0x1002f460",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "file_stream",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 64,
+      "symbol": "_fclscolor",
+      "rt_sym_raw": "ClsColor%red%green%blue",
+      "exe_va": "0x10025ce0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "red",
+          "type": "int"
+        },
+        {
+          "name": "green",
+          "type": "int"
+        },
+        {
+          "name": "blue",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "gfx2d"
+    },
+    {
+      "id": 65,
+      "symbol": "_fcollisionentity",
+      "rt_sym_raw": "%CollisionEntity%entity%collision_index",
+      "exe_va": "0x10018840",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "collision_index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "collision"
+    },
+    {
+      "id": 66,
+      "symbol": "_fcollisionnx",
+      "rt_sym_raw": "#CollisionNX%entity%collision_index",
+      "exe_va": "0x10018480",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "collision_index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "collision"
+    },
+    {
+      "id": 67,
+      "symbol": "_fcollisionny",
+      "rt_sym_raw": "#CollisionNY%entity%collision_index",
+      "exe_va": "0x10018570",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "collision_index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "collision"
+    },
+    {
+      "id": 68,
+      "symbol": "_fcollisionnz",
+      "rt_sym_raw": "#CollisionNZ%entity%collision_index",
+      "exe_va": "0x10018660",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "collision_index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "collision"
+    },
+    {
+      "id": 69,
+      "symbol": "_fcollisions",
+      "rt_sym_raw": "Collisions%source_type%destination_type%method%response",
+      "exe_va": "0x10009ed0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "source_type",
+          "type": "int"
+        },
+        {
+          "name": "destination_type",
+          "type": "int"
+        },
+        {
+          "name": "method",
+          "type": "int"
+        },
+        {
+          "name": "response",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "collision"
+    },
+    {
+      "id": 70,
+      "symbol": "_fcolor",
+      "rt_sym_raw": "Color%red%green%blue",
+      "exe_va": "0x10025c20",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "red",
+          "type": "int"
+        },
+        {
+          "name": "green",
+          "type": "int"
+        },
+        {
+          "name": "blue",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "gfx2d"
+    },
+    {
+      "id": 71,
+      "symbol": "_fcopyentity",
+      "rt_sym_raw": "%CopyEntity%entity%parent=0",
+      "exe_va": "0x10014600",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 72,
+      "symbol": "_fcopymesh",
+      "rt_sym_raw": "%CopyMesh%mesh%parent=0",
+      "exe_va": "0x1000ca90",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 73,
+      "symbol": "_fcopyrect",
+      "rt_sym_raw": "CopyRect%source_x%source_y%width%height%dest_x%dest_y%src_buffer=0%dest_buffer=0",
+      "exe_va": "0x10025eb0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "source_x",
+          "type": "int"
+        },
+        {
+          "name": "source_y",
+          "type": "int"
+        },
+        {
+          "name": "width",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "int"
+        },
+        {
+          "name": "dest_x",
+          "type": "int"
+        },
+        {
+          "name": "dest_y",
+          "type": "int"
+        },
+        {
+          "name": "src_buffer",
+          "type": "int",
+          "default": "0"
+        },
+        {
+          "name": "dest_buffer",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 32,
+      "category": "gfx2d"
+    },
+    {
+      "id": 74,
+      "symbol": "_fcos",
+      "rt_sym_raw": "#Cos#degrees",
+      "exe_va": "0x10038960",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "degrees",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "math"
+    },
+    {
+      "id": 75,
+      "symbol": "_fcountcollisions",
+      "rt_sym_raw": "%CountCollisions%entity",
+      "exe_va": "0x100180c0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "collision"
+    },
+    {
+      "id": 76,
+      "symbol": "_fcountgfxmodes",
+      "rt_sym_raw": "%CountGfxModes",
+      "exe_va": "0x10023b80",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "gfx2d"
+    },
+    {
+      "id": 77,
+      "symbol": "_fcountsurfaces",
+      "rt_sym_raw": "%CountSurfaces%mesh",
+      "exe_va": "0x1000e110",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 78,
+      "symbol": "_fcountvertices",
+      "rt_sym_raw": "%CountVertices%surface",
+      "exe_va": "0x1000ecf0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 79,
+      "symbol": "_fcreatebrush",
+      "rt_sym_raw": "%CreateBrush#red=255#green=255#blue=255",
+      "exe_va": "0x1000afb0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "red",
+          "type": "float",
+          "default": "255"
+        },
+        {
+          "name": "green",
+          "type": "float",
+          "default": "255"
+        },
+        {
+          "name": "blue",
+          "type": "float",
+          "default": "255"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "texture"
+    },
+    {
+      "id": 80,
+      "symbol": "_fcreatecamera",
+      "rt_sym_raw": "%CreateCamera%parent=0",
+      "exe_va": "0x1000f6d0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "camera"
+    },
+    {
+      "id": 81,
+      "symbol": "_fcreatecube",
+      "rt_sym_raw": "%CreateCube%parent=0",
+      "exe_va": "0x1000c3c0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 82,
+      "symbol": "_fcreatecylinder",
+      "rt_sym_raw": "%CreateCylinder%segments=8%solid=1%parent=0",
+      "exe_va": "0x1000c710",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "segments",
+          "type": "int",
+          "default": "8"
+        },
+        {
+          "name": "solid",
+          "type": "int",
+          "default": "1"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "mesh"
+    },
+    {
+      "id": 83,
+      "symbol": "_fcreatelight",
+      "rt_sym_raw": "%CreateLight%type=1%parent=0",
+      "exe_va": "0x100114a0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "type",
+          "type": "int",
+          "default": "1"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "light"
+    },
+    {
+      "id": 84,
+      "symbol": "_fcreatelistener",
+      "rt_sym_raw": "%CreateListener%parent#rolloff_factor=1#doppler_scale=1#distance_scale=1",
+      "exe_va": "0x10014320",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "parent",
+          "type": "int"
+        },
+        {
+          "name": "rolloff_factor",
+          "type": "float",
+          "default": "1"
+        },
+        {
+          "name": "doppler_scale",
+          "type": "float",
+          "default": "1"
+        },
+        {
+          "name": "distance_scale",
+          "type": "float",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "audio"
+    },
+    {
+      "id": 85,
+      "symbol": "_fcreatemesh",
+      "rt_sym_raw": "%CreateMesh%parent=0",
+      "exe_va": "0x1000ba80",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 86,
+      "symbol": "_fcreatepivot",
+      "rt_sym_raw": "%CreatePivot%parent=0",
+      "exe_va": "0x10011990",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "entity"
+    },
+    {
+      "id": 87,
+      "symbol": "_fcreateplane",
+      "rt_sym_raw": "%CreatePlane%segments=1%parent=0",
+      "exe_va": "0x100124e0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "segments",
+          "type": "int",
+          "default": "1"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 88,
+      "symbol": "_fcreatesphere",
+      "rt_sym_raw": "%CreateSphere%segments=8%parent=0",
+      "exe_va": "0x1000c550",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "segments",
+          "type": "int",
+          "default": "8"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 89,
+      "symbol": "_fcreatesprite",
+      "rt_sym_raw": "%CreateSprite%parent=0",
+      "exe_va": "0x10011b30",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 90,
+      "symbol": "_fcreatesurface",
+      "rt_sym_raw": "%CreateSurface%mesh%brush=0",
+      "exe_va": "0x1000e450",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        },
+        {
+          "name": "brush",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 91,
+      "symbol": "_fcreateterrain",
+      "rt_sym_raw": "%CreateTerrain%grid_size%parent=0",
+      "exe_va": "0x100130f0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "grid_size",
+          "type": "int"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 92,
+      "symbol": "_fcreatetexture",
+      "rt_sym_raw": "%CreateTexture%width%height%flags=0%frames=1",
+      "exe_va": "0x1000a480",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "width",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "int"
+        },
+        {
+          "name": "flags",
+          "type": "int",
+          "default": "0"
+        },
+        {
+          "name": "frames",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "texture"
+    },
+    {
+      "id": 93,
+      "symbol": "_fcurrentdir",
+      "rt_sym_raw": "$CurrentDir",
+      "exe_va": "0x1002f7e0",
+      "ret_type": "str",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "file"
+    },
+    {
+      "id": 94,
+      "symbol": "_fdeletefile",
+      "rt_sym_raw": "DeleteFile$file",
+      "exe_va": "0x1002fbc0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 95,
+      "symbol": "_fdrawimage",
+      "rt_sym_raw": "DrawImage%image%x%y%frame=0",
+      "exe_va": "0x100271e0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "image",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "int"
+        },
+        {
+          "name": "y",
+          "type": "int"
+        },
+        {
+          "name": "frame",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "gfx2d"
+    },
+    {
+      "id": 96,
+      "symbol": "_femitsound",
+      "rt_sym_raw": "%EmitSound%sound%entity",
+      "exe_va": "0x100144f0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "sound",
+          "type": "int"
+        },
+        {
+          "name": "entity",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "audio"
+    },
+    {
+      "id": 97,
+      "symbol": "_fend",
+      "rt_sym_raw": "End",
+      "exe_va": "0x10003340",
+      "ret_type": "void",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "system"
+    },
+    {
+      "id": 98,
+      "symbol": "_fentityalpha",
+      "rt_sym_raw": "EntityAlpha%entity#alpha",
+      "exe_va": "0x10015f30",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "alpha",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 99,
+      "symbol": "_fentityblend",
+      "rt_sym_raw": "EntityBlend%entity%blend",
+      "exe_va": "0x10016250",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "blend",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 100,
+      "symbol": "_fentitycollided",
+      "rt_sym_raw": "%EntityCollided%entity%type",
+      "exe_va": "0x10017fc0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "type",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "collision"
+    },
+    {
+      "id": 101,
+      "symbol": "_fentitycolor",
+      "rt_sym_raw": "EntityColor%entity#red#green#blue",
+      "exe_va": "0x10015e30",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "red",
+          "type": "float"
+        },
+        {
+          "name": "green",
+          "type": "float"
+        },
+        {
+          "name": "blue",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "entity"
+    },
+    {
+      "id": 102,
+      "symbol": "_fentityfx",
+      "rt_sym_raw": "EntityFX%entity%fx",
+      "exe_va": "0x10016330",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "fx",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 103,
+      "symbol": "_fentityorder",
+      "rt_sym_raw": "EntityOrder%entity%order",
+      "exe_va": "0x100164f0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "order",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 104,
+      "symbol": "_fentityparent",
+      "rt_sym_raw": "EntityParent%entity%parent%global=1",
+      "exe_va": "0x10014c40",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "parent",
+          "type": "int"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "entity"
+    },
+    {
+      "id": 105,
+      "symbol": "_fentitypick",
+      "rt_sym_raw": "%EntityPick%entity#range",
+      "exe_va": "0x10010ae0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "range",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "collision"
+    },
+    {
+      "id": 106,
+      "symbol": "_fentitypickmode",
+      "rt_sym_raw": "EntityPickMode%entity%pick_geometry%obscurer=1",
+      "exe_va": "0x10017af0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "pick_geometry",
+          "type": "int"
+        },
+        {
+          "name": "obscurer",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "collision"
+    },
+    {
+      "id": 107,
+      "symbol": "_fentitypitch",
+      "rt_sym_raw": "#EntityPitch%entity%global=0",
+      "exe_va": "0x100167f0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 108,
+      "symbol": "_fentityradius",
+      "rt_sym_raw": "EntityRadius%entity#x_radius#y_radius=0",
+      "exe_va": "0x10017d50",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "x_radius",
+          "type": "float"
+        },
+        {
+          "name": "y_radius",
+          "type": "float",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "entity"
+    },
+    {
+      "id": 109,
+      "symbol": "_fentityroll",
+      "rt_sym_raw": "#EntityRoll%entity%global=0",
+      "exe_va": "0x100169f0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 110,
+      "symbol": "_fentitytexture",
+      "rt_sym_raw": "EntityTexture%entity%texture%frame=0%index=0",
+      "exe_va": "0x100160f0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "texture",
+          "type": "int"
+        },
+        {
+          "name": "frame",
+          "type": "int",
+          "default": "0"
+        },
+        {
+          "name": "index",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "texture"
+    },
+    {
+      "id": 111,
+      "symbol": "_fentitytype",
+      "rt_sym_raw": "EntityType%entity%collision_type%recursive=0",
+      "exe_va": "0x10017950",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "collision_type",
+          "type": "int"
+        },
+        {
+          "name": "recursive",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "entity"
+    },
+    {
+      "id": 112,
+      "symbol": "_fentityx",
+      "rt_sym_raw": "#EntityX%entity%global=0",
+      "exe_va": "0x100165e0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 113,
+      "symbol": "_fentityy",
+      "rt_sym_raw": "#EntityY%entity%global=0",
+      "exe_va": "0x10016690",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 114,
+      "symbol": "_fentityyaw",
+      "rt_sym_raw": "#EntityYaw%entity%global=0",
+      "exe_va": "0x10016900",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 115,
+      "symbol": "_fentityz",
+      "rt_sym_raw": "#EntityZ%entity%global=0",
+      "exe_va": "0x10016740",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 116,
+      "symbol": "_feof",
+      "rt_sym_raw": "%Eof%stream",
+      "exe_va": "0x10035dd0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 117,
+      "symbol": "_ffiletype",
+      "rt_sym_raw": "%FileType$file",
+      "exe_va": "0x1002f920",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 118,
+      "symbol": "_fflip",
+      "rt_sym_raw": "Flip%vwait=1",
+      "exe_va": "0x10025b00",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "vwait",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 119,
+      "symbol": "_fflipmesh",
+      "rt_sym_raw": "FlipMesh%mesh",
+      "exe_va": "0x1000d720",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 120,
+      "symbol": "_fflushjoy",
+      "rt_sym_raw": "FlushJoy",
+      "exe_va": "0x100235c0",
+      "ret_type": "void",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 121,
+      "symbol": "_fflushkeys",
+      "rt_sym_raw": "FlushKeys",
+      "exe_va": "0x10022e60",
+      "ret_type": "void",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 122,
+      "symbol": "_fflushmouse",
+      "rt_sym_raw": "FlushMouse",
+      "exe_va": "0x10023010",
+      "ret_type": "void",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 123,
+      "symbol": "_ffreebrush",
+      "rt_sym_raw": "FreeBrush%brush",
+      "exe_va": "0x1000b320",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "brush",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "texture"
+    },
+    {
+      "id": 124,
+      "symbol": "_ffreeentity",
+      "rt_sym_raw": "FreeEntity%entity",
+      "exe_va": "0x100147f0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "entity"
+    },
+    {
+      "id": 125,
+      "symbol": "_ffreeimage",
+      "rt_sym_raw": "FreeImage%image",
+      "exe_va": "0x10026c20",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "image",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 126,
+      "symbol": "_ffreesound",
+      "rt_sym_raw": "FreeSound%sound",
+      "exe_va": "0x100224d0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "sound",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "audio"
+    },
+    {
+      "id": 127,
+      "symbol": "_ffreetexture",
+      "rt_sym_raw": "FreeTexture%texture",
+      "exe_va": "0x1000a5f0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "texture",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "texture"
+    },
+    {
+      "id": 128,
+      "symbol": "_fgetbrushtexture",
+      "rt_sym_raw": "%GetBrushTexture%brush%index=0",
+      "exe_va": "0x1000b780",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "brush",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "texture"
+    },
+    {
+      "id": 129,
+      "symbol": "_fgetchild",
+      "rt_sym_raw": "%GetChild%entity%index",
+      "exe_va": "0x10014eb0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "entity"
+    },
+    {
+      "id": 130,
+      "symbol": "_fgetkey",
+      "rt_sym_raw": "%GetKey",
+      "exe_va": "0x10022dd0",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 131,
+      "symbol": "_fgetsurface",
+      "rt_sym_raw": "%GetSurface%mesh%surface_index",
+      "exe_va": "0x1000e200",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        },
+        {
+          "name": "surface_index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 132,
+      "symbol": "_fgfxmodedepth",
+      "rt_sym_raw": "%GfxModeDepth%mode",
+      "exe_va": "0x10023d20",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "mode",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 133,
+      "symbol": "_fgfxmodeheight",
+      "rt_sym_raw": "%GfxModeHeight%mode",
+      "exe_va": "0x10023cb0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "mode",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 134,
+      "symbol": "_fgfxmodewidth",
+      "rt_sym_raw": "%GfxModeWidth%mode",
+      "exe_va": "0x10023c40",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "mode",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 135,
+      "symbol": "_fgraphics3d",
+      "rt_sym_raw": "Graphics3D%width%height%depth=0%mode=0",
+      "exe_va": "0x100251b0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "width",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "int"
+        },
+        {
+          "name": "depth",
+          "type": "int",
+          "default": "0"
+        },
+        {
+          "name": "mode",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "gfx2d"
+    },
+    {
+      "id": 136,
+      "symbol": "_fgraphicsheight",
+      "rt_sym_raw": "%GraphicsHeight",
+      "exe_va": "0x10025bb0",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "gfx2d"
+    },
+    {
+      "id": 137,
+      "symbol": "_fgraphicswidth",
+      "rt_sym_raw": "%GraphicsWidth",
+      "exe_va": "0x10025ba0",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "gfx2d"
+    },
+    {
+      "id": 138,
+      "symbol": "_fhideentity",
+      "rt_sym_raw": "HideEntity%entity",
+      "exe_va": "0x10014af0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "entity"
+    },
+    {
+      "id": 139,
+      "symbol": "_fhidepointer",
+      "rt_sym_raw": "HidePointer",
+      "exe_va": "0x10029b20",
+      "ret_type": "void",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 140,
+      "symbol": "_fimageheight",
+      "rt_sym_raw": "%ImageHeight%image",
+      "exe_va": "0x10027d00",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "image",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 141,
+      "symbol": "_fimagewidth",
+      "rt_sym_raw": "%ImageWidth%image",
+      "exe_va": "0x10027c20",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "image",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 142,
+      "symbol": "_finstr",
+      "rt_sym_raw": "%Instr$string$find%from=1",
+      "exe_va": "0x100379e0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        },
+        {
+          "name": "find",
+          "type": "str"
+        },
+        {
+          "name": "from",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "string"
+    },
+    {
+      "id": 143,
+      "symbol": "_fjoydown",
+      "rt_sym_raw": "%JoyDown%button%port=0",
+      "exe_va": "0x10023070",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "button",
+          "type": "int"
+        },
+        {
+          "name": "port",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "input"
+    },
+    {
+      "id": 144,
+      "symbol": "_fjoyhit",
+      "rt_sym_raw": "%JoyHit%button%port=0",
+      "exe_va": "0x100230b0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "button",
+          "type": "int"
+        },
+        {
+          "name": "port",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "input"
+    },
+    {
+      "id": 145,
+      "symbol": "_fjoytype",
+      "rt_sym_raw": "%JoyType%port=0",
+      "exe_va": "0x10023050",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "port",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "input"
+    },
+    {
+      "id": 146,
+      "symbol": "_fjoyxdir",
+      "rt_sym_raw": "%JoyXDir%port=0",
+      "exe_va": "0x100233e0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "port",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "input"
+    },
+    {
+      "id": 147,
+      "symbol": "_fjoyydir",
+      "rt_sym_raw": "%JoyYDir%port=0",
+      "exe_va": "0x10023440",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "port",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "input"
+    },
+    {
+      "id": 148,
+      "symbol": "_fkeydown",
+      "rt_sym_raw": "%KeyDown%key",
+      "exe_va": "0x10022d90",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "key",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "input"
+    },
+    {
+      "id": 149,
+      "symbol": "_fkeyhit",
+      "rt_sym_raw": "%KeyHit%key",
+      "exe_va": "0x10022db0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "key",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "input"
+    },
+    {
+      "id": 150,
+      "symbol": "_fleft",
+      "rt_sym_raw": "$Left$string%count",
+      "exe_va": "0x10037710",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "string"
+    },
+    {
+      "id": 151,
+      "symbol": "_flen",
+      "rt_sym_raw": "%Len$string",
+      "exe_va": "0x10038510",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 152,
+      "symbol": "_flightcolor",
+      "rt_sym_raw": "LightColor%light#red#green#blue",
+      "exe_va": "0x10011640",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "light",
+          "type": "int"
+        },
+        {
+          "name": "red",
+          "type": "float"
+        },
+        {
+          "name": "green",
+          "type": "float"
+        },
+        {
+          "name": "blue",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "light"
+    },
+    {
+      "id": 153,
+      "symbol": "_flightrange",
+      "rt_sym_raw": "LightRange%light#range",
+      "exe_va": "0x10011740",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "light",
+          "type": "int"
+        },
+        {
+          "name": "range",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "light"
+    },
+    {
+      "id": 154,
+      "symbol": "_flinepick",
+      "rt_sym_raw": "%LinePick#x#y#z#dx#dy#dz#radius=0",
+      "exe_va": "0x10010a20",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        },
+        {
+          "name": "dx",
+          "type": "float"
+        },
+        {
+          "name": "dy",
+          "type": "float"
+        },
+        {
+          "name": "dz",
+          "type": "float"
+        },
+        {
+          "name": "radius",
+          "type": "float",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 28,
+      "category": "collision"
+    },
+    {
+      "id": 155,
+      "symbol": "_fload3dsound",
+      "rt_sym_raw": "%Load3DSound$filename",
+      "exe_va": "0x100228e0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "filename",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "audio"
+    },
+    {
+      "id": 156,
+      "symbol": "_floadanimmesh",
+      "rt_sym_raw": "%LoadAnimMesh$file%parent=0",
+      "exe_va": "0x1000c250",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 157,
+      "symbol": "_floadanimtexture",
+      "rt_sym_raw": "%LoadAnimTexture$file%flags%width%height%first%count",
+      "exe_va": "0x1000a250",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        },
+        {
+          "name": "flags",
+          "type": "int"
+        },
+        {
+          "name": "width",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "int"
+        },
+        {
+          "name": "first",
+          "type": "int"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 24,
+      "category": "texture"
+    },
+    {
+      "id": 158,
+      "symbol": "_floadbrush",
+      "rt_sym_raw": "%LoadBrush$file%texture_flags=1#u_scale=1#v_scale=1",
+      "exe_va": "0x1000b120",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        },
+        {
+          "name": "texture_flags",
+          "type": "int",
+          "default": "1"
+        },
+        {
+          "name": "u_scale",
+          "type": "float",
+          "default": "1"
+        },
+        {
+          "name": "v_scale",
+          "type": "float",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "texture"
+    },
+    {
+      "id": 159,
+      "symbol": "_floadimage",
+      "rt_sym_raw": "%LoadImage$bmpfile",
+      "exe_va": "0x100262b0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "bmpfile",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 160,
+      "symbol": "_floadmesh",
+      "rt_sym_raw": "%LoadMesh$file%parent=0",
+      "exe_va": "0x1000bc90",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 161,
+      "symbol": "_floadsprite",
+      "rt_sym_raw": "%LoadSprite$file%texture_flags=1%parent=0",
+      "exe_va": "0x10011cd0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        },
+        {
+          "name": "texture_flags",
+          "type": "int",
+          "default": "1"
+        },
+        {
+          "name": "parent",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "mesh"
+    },
+    {
+      "id": 162,
+      "symbol": "_floadtexture",
+      "rt_sym_raw": "%LoadTexture$file%flags=1",
+      "exe_va": "0x1000a090",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "file",
+          "type": "str"
+        },
+        {
+          "name": "flags",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "texture"
+    },
+    {
+      "id": 163,
+      "symbol": "_flower",
+      "rt_sym_raw": "$Lower$string",
+      "exe_va": "0x10037d80",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 164,
+      "symbol": "_fmeshheight",
+      "rt_sym_raw": "#MeshHeight%mesh",
+      "exe_va": "0x1000ddd0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 165,
+      "symbol": "_fmeshwidth",
+      "rt_sym_raw": "#MeshWidth%mesh",
+      "exe_va": "0x1000dd00",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 166,
+      "symbol": "_fmid",
+      "rt_sym_raw": "$Mid$string%start%count=-1",
+      "exe_va": "0x10037b10",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        },
+        {
+          "name": "start",
+          "type": "int"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "default": "-1"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "string"
+    },
+    {
+      "id": 167,
+      "symbol": "_fmidhandle",
+      "rt_sym_raw": "MidHandle%image",
+      "exe_va": "0x10027b20",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "image",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 168,
+      "symbol": "_fmillisecs",
+      "rt_sym_raw": "%MilliSecs",
+      "exe_va": "0x100035f0",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "time"
+    },
+    {
+      "id": 169,
+      "symbol": "_fmodifyterrain",
+      "rt_sym_raw": "ModifyTerrain%terrain%terrain_x%terrain_z#height%realtime=0",
+      "exe_va": "0x10014200",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "terrain",
+          "type": "int"
+        },
+        {
+          "name": "terrain_x",
+          "type": "int"
+        },
+        {
+          "name": "terrain_z",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "float"
+        },
+        {
+          "name": "realtime",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "mesh"
+    },
+    {
+      "id": 170,
+      "symbol": "_fmousedown",
+      "rt_sym_raw": "%MouseDown%button",
+      "exe_va": "0x10022e70",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "button",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "input"
+    },
+    {
+      "id": 171,
+      "symbol": "_fmousehit",
+      "rt_sym_raw": "%MouseHit%button",
+      "exe_va": "0x10022e90",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "button",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "input"
+    },
+    {
+      "id": 172,
+      "symbol": "_fmousex",
+      "rt_sym_raw": "%MouseX",
+      "exe_va": "0x10022f20",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 173,
+      "symbol": "_fmousexspeed",
+      "rt_sym_raw": "%MouseXSpeed",
+      "exe_va": "0x10022f80",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 174,
+      "symbol": "_fmousey",
+      "rt_sym_raw": "%MouseY",
+      "exe_va": "0x10022f40",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 175,
+      "symbol": "_fmouseyspeed",
+      "rt_sym_raw": "%MouseYSpeed",
+      "exe_va": "0x10022fb0",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 176,
+      "symbol": "_fmousez",
+      "rt_sym_raw": "%MouseZ",
+      "exe_va": "0x10022f60",
+      "ret_type": "int",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "input"
+    },
+    {
+      "id": 177,
+      "symbol": "_fmoveentity",
+      "rt_sym_raw": "MoveEntity%entity#x#y#z",
+      "exe_va": "0x10018c90",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "entity"
+    },
+    {
+      "id": 178,
+      "symbol": "_fmovemouse",
+      "rt_sym_raw": "MoveMouse%x%y",
+      "exe_va": "0x10023020",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "x",
+          "type": "int"
+        },
+        {
+          "name": "y",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "input"
+    },
+    {
+      "id": 179,
+      "symbol": "_fnextfile",
+      "rt_sym_raw": "$NextFile%dir",
+      "exe_va": "0x1002f6f0",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "dir",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 180,
+      "symbol": "_fopenfile",
+      "rt_sym_raw": "%OpenFile$filename",
+      "exe_va": "0x1002f450",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "filename",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 181,
+      "symbol": "_fpaintsurface",
+      "rt_sym_raw": "PaintSurface%surface%brush",
+      "exe_va": "0x1000e910",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "brush",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 182,
+      "symbol": "_fpickednx",
+      "rt_sym_raw": "#PickedNX",
+      "exe_va": "0x10011430",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "collision"
+    },
+    {
+      "id": 183,
+      "symbol": "_fpickedny",
+      "rt_sym_raw": "#PickedNY",
+      "exe_va": "0x10011440",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "collision"
+    },
+    {
+      "id": 184,
+      "symbol": "_fpickednz",
+      "rt_sym_raw": "#PickedNZ",
+      "exe_va": "0x10011450",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "collision"
+    },
+    {
+      "id": 185,
+      "symbol": "_fpickedx",
+      "rt_sym_raw": "#PickedX",
+      "exe_va": "0x10011400",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "collision"
+    },
+    {
+      "id": 186,
+      "symbol": "_fpickedy",
+      "rt_sym_raw": "#PickedY",
+      "exe_va": "0x10011410",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "collision"
+    },
+    {
+      "id": 187,
+      "symbol": "_fpickedz",
+      "rt_sym_raw": "#PickedZ",
+      "exe_va": "0x10011420",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "collision"
+    },
+    {
+      "id": 188,
+      "symbol": "_fpointentity",
+      "rt_sym_raw": "PointEntity%entity%target#roll=0",
+      "exe_va": "0x10019740",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "target",
+          "type": "int"
+        },
+        {
+          "name": "roll",
+          "type": "float",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "entity"
+    },
+    {
+      "id": 189,
+      "symbol": "_fpositionentity",
+      "rt_sym_raw": "PositionEntity%entity#x#y#z%global=0",
+      "exe_va": "0x10019450",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "entity"
+    },
+    {
+      "id": 190,
+      "symbol": "_fpositionmesh",
+      "rt_sym_raw": "PositionMesh%mesh#x#y#z",
+      "exe_va": "0x1000d270",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "mesh"
+    },
+    {
+      "id": 191,
+      "symbol": "_fpositiontexture",
+      "rt_sym_raw": "PositionTexture%texture#u_offset#v_offset",
+      "exe_va": "0x1000a9a0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "texture",
+          "type": "int"
+        },
+        {
+          "name": "u_offset",
+          "type": "float"
+        },
+        {
+          "name": "v_offset",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "texture"
+    },
+    {
+      "id": 192,
+      "symbol": "_frand",
+      "rt_sym_raw": "%Rand%from%to=1",
+      "exe_va": "0x10038b30",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "from",
+          "type": "int"
+        },
+        {
+          "name": "to",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "rng"
+    },
+    {
+      "id": 193,
+      "symbol": "_freadbyte",
+      "rt_sym_raw": "%ReadByte%stream",
+      "exe_va": "0x10035ef0",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 194,
+      "symbol": "_freaddir",
+      "rt_sym_raw": "%ReadDir$dirname",
+      "exe_va": "0x1002f620",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "dirname",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 195,
+      "symbol": "_freadfile",
+      "rt_sym_raw": "%ReadFile$filename",
+      "exe_va": "0x1002f130",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "filename",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 196,
+      "symbol": "_freadfloat",
+      "rt_sym_raw": "#ReadFloat%stream",
+      "exe_va": "0x10036100",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 197,
+      "symbol": "_freadint",
+      "rt_sym_raw": "%ReadInt%stream",
+      "exe_va": "0x10036050",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 198,
+      "symbol": "_freadline",
+      "rt_sym_raw": "$ReadLine%stream",
+      "exe_va": "0x10036370",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 199,
+      "symbol": "_frect",
+      "rt_sym_raw": "Rect%x%y%width%height%solid=1",
+      "exe_va": "0x10025dd0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "x",
+          "type": "int"
+        },
+        {
+          "name": "y",
+          "type": "int"
+        },
+        {
+          "name": "width",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "type": "int"
+        },
+        {
+          "name": "solid",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "gfx2d"
+    },
+    {
+      "id": 200,
+      "symbol": "_frenderworld",
+      "rt_sym_raw": "RenderWorld#tween=1",
+      "exe_va": "0x10009fe0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "tween",
+          "type": "float",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "entity"
+    },
+    {
+      "id": 201,
+      "symbol": "_fright",
+      "rt_sym_raw": "$Right$string%count",
+      "exe_va": "0x100377d0",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "string"
+    },
+    {
+      "id": 202,
+      "symbol": "_frnd",
+      "rt_sym_raw": "#Rnd#from#to=0",
+      "exe_va": "0x10038aa0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "from",
+          "type": "float"
+        },
+        {
+          "name": "to",
+          "type": "float",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "rng"
+    },
+    {
+      "id": 203,
+      "symbol": "_frotateentity",
+      "rt_sym_raw": "RotateEntity%entity#pitch#yaw#roll%global=0",
+      "exe_va": "0x10019650",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "pitch",
+          "type": "float"
+        },
+        {
+          "name": "yaw",
+          "type": "float"
+        },
+        {
+          "name": "roll",
+          "type": "float"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "entity"
+    },
+    {
+      "id": 204,
+      "symbol": "_frotatemesh",
+      "rt_sym_raw": "RotateMesh%mesh#pitch#yaw#roll",
+      "exe_va": "0x1000ce70",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        },
+        {
+          "name": "pitch",
+          "type": "float"
+        },
+        {
+          "name": "yaw",
+          "type": "float"
+        },
+        {
+          "name": "roll",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "mesh"
+    },
+    {
+      "id": 205,
+      "symbol": "_frotatesprite",
+      "rt_sym_raw": "RotateSprite%sprite#angle",
+      "exe_va": "0x10011f00",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "sprite",
+          "type": "int"
+        },
+        {
+          "name": "angle",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 206,
+      "symbol": "_frotatetexture",
+      "rt_sym_raw": "RotateTexture%texture#angle",
+      "exe_va": "0x1000a900",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "texture",
+          "type": "int"
+        },
+        {
+          "name": "angle",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "texture"
+    },
+    {
+      "id": 207,
+      "symbol": "_fscaleentity",
+      "rt_sym_raw": "ScaleEntity%entity#x_scale#y_scale#z_scale%global=0",
+      "exe_va": "0x10019550",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "x_scale",
+          "type": "float"
+        },
+        {
+          "name": "y_scale",
+          "type": "float"
+        },
+        {
+          "name": "z_scale",
+          "type": "float"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "entity"
+    },
+    {
+      "id": 208,
+      "symbol": "_fscalemesh",
+      "rt_sym_raw": "ScaleMesh%mesh#x_scale#y_scale#z_scale",
+      "exe_va": "0x1000cce0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        },
+        {
+          "name": "x_scale",
+          "type": "float"
+        },
+        {
+          "name": "y_scale",
+          "type": "float"
+        },
+        {
+          "name": "z_scale",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "mesh"
+    },
+    {
+      "id": 209,
+      "symbol": "_fscalesprite",
+      "rt_sym_raw": "ScaleSprite%sprite#x_scale#y_scale",
+      "exe_va": "0x10012010",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "sprite",
+          "type": "int"
+        },
+        {
+          "name": "x_scale",
+          "type": "float"
+        },
+        {
+          "name": "y_scale",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "mesh"
+    },
+    {
+      "id": 210,
+      "symbol": "_fscaletexture",
+      "rt_sym_raw": "ScaleTexture%texture#u_scale#v_scale",
+      "exe_va": "0x1000a850",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "texture",
+          "type": "int"
+        },
+        {
+          "name": "u_scale",
+          "type": "float"
+        },
+        {
+          "name": "v_scale",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "texture"
+    },
+    {
+      "id": 211,
+      "symbol": "_fseedrnd",
+      "rt_sym_raw": "SeedRnd%seed",
+      "exe_va": "0x10038bd0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "seed",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "rng"
+    },
+    {
+      "id": 212,
+      "symbol": "_fsetanimtime",
+      "rt_sym_raw": "SetAnimTime%entity#time%anim_seq=0",
+      "exe_va": "0x10015340",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "time",
+          "type": "float"
+        },
+        {
+          "name": "anim_seq",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "entity"
+    },
+    {
+      "id": 213,
+      "symbol": "_fsetbuffer",
+      "rt_sym_raw": "SetBuffer%buffer",
+      "exe_va": "0x10024110",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "buffer",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 214,
+      "symbol": "_fshowentity",
+      "rt_sym_raw": "ShowEntity%entity",
+      "exe_va": "0x10014b90",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "entity"
+    },
+    {
+      "id": 215,
+      "symbol": "_fsin",
+      "rt_sym_raw": "#Sin#degrees",
+      "exe_va": "0x10038950",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "degrees",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "math"
+    },
+    {
+      "id": 216,
+      "symbol": "_fspriteviewmode",
+      "rt_sym_raw": "SpriteViewMode%sprite%view_mode",
+      "exe_va": "0x10012230",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "sprite",
+          "type": "int"
+        },
+        {
+          "name": "view_mode",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 217,
+      "symbol": "_fsqr",
+      "rt_sym_raw": "#Sqr#float",
+      "exe_va": "0x10038a10",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "float",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "math"
+    },
+    {
+      "id": 218,
+      "symbol": "_fterraindetail",
+      "rt_sym_raw": "TerrainDetail%terrain%detail_level%morph=0",
+      "exe_va": "0x100135f0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "terrain",
+          "type": "int"
+        },
+        {
+          "name": "detail_level",
+          "type": "int"
+        },
+        {
+          "name": "morph",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "mesh"
+    },
+    {
+      "id": 219,
+      "symbol": "_fterrainheight",
+      "rt_sym_raw": "#TerrainHeight%terrain%terrain_x%terrain_z",
+      "exe_va": "0x100140f0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "terrain",
+          "type": "int"
+        },
+        {
+          "name": "terrain_x",
+          "type": "int"
+        },
+        {
+          "name": "terrain_z",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 12,
+      "category": "mesh"
+    },
+    {
+      "id": 220,
+      "symbol": "_fterrainshading",
+      "rt_sym_raw": "TerrainShading%terrain%enable",
+      "exe_va": "0x10013700",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "terrain",
+          "type": "int"
+        },
+        {
+          "name": "enable",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 221,
+      "symbol": "_fterrainy",
+      "rt_sym_raw": "#TerrainY%terrain#world_x#world_y#world_z",
+      "exe_va": "0x10013ab0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "terrain",
+          "type": "int"
+        },
+        {
+          "name": "world_x",
+          "type": "float"
+        },
+        {
+          "name": "world_y",
+          "type": "float"
+        },
+        {
+          "name": "world_z",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 16,
+      "category": "mesh"
+    },
+    {
+      "id": 222,
+      "symbol": "_ftexturebuffer",
+      "rt_sym_raw": "%TextureBuffer%texture%frame=0",
+      "exe_va": "0x1000ae50",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "texture",
+          "type": "int"
+        },
+        {
+          "name": "frame",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "texture"
+    },
+    {
+      "id": 223,
+      "symbol": "_ftformedx",
+      "rt_sym_raw": "#TFormedX",
+      "exe_va": "0x10017680",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "entity"
+    },
+    {
+      "id": 224,
+      "symbol": "_ftformedy",
+      "rt_sym_raw": "#TFormedY",
+      "exe_va": "0x10017690",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "entity"
+    },
+    {
+      "id": 225,
+      "symbol": "_ftformedz",
+      "rt_sym_raw": "#TFormedZ",
+      "exe_va": "0x100176a0",
+      "ret_type": "float",
+      "args": [],
+      "stack_bytes": 0,
+      "category": "entity"
+    },
+    {
+      "id": 226,
+      "symbol": "_ftformpoint",
+      "rt_sym_raw": "TFormPoint#x#y#z%source_entity%dest_entity",
+      "exe_va": "0x10016c70",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        },
+        {
+          "name": "source_entity",
+          "type": "int"
+        },
+        {
+          "name": "dest_entity",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "entity"
+    },
+    {
+      "id": 227,
+      "symbol": "_ftformvector",
+      "rt_sym_raw": "TFormVector#x#y#z%source_entity%dest_entity",
+      "exe_va": "0x10016f70",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        },
+        {
+          "name": "source_entity",
+          "type": "int"
+        },
+        {
+          "name": "dest_entity",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "entity"
+    },
+    {
+      "id": 228,
+      "symbol": "_ftranslateentity",
+      "rt_sym_raw": "TranslateEntity%entity#x#y#z%global=0",
+      "exe_va": "0x10019350",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "entity"
+    },
+    {
+      "id": 229,
+      "symbol": "_fturnentity",
+      "rt_sym_raw": "TurnEntity%entity#pitch#yaw#roll%global=0",
+      "exe_va": "0x10019020",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "entity",
+          "type": "int"
+        },
+        {
+          "name": "pitch",
+          "type": "float"
+        },
+        {
+          "name": "yaw",
+          "type": "float"
+        },
+        {
+          "name": "roll",
+          "type": "float"
+        },
+        {
+          "name": "global",
+          "type": "int",
+          "default": "0"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "entity"
+    },
+    {
+      "id": 230,
+      "symbol": "_fupdatenormals",
+      "rt_sym_raw": "UpdateNormals%mesh",
+      "exe_va": "0x1000db00",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "mesh",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "mesh"
+    },
+    {
+      "id": 231,
+      "symbol": "_fupdateworld",
+      "rt_sym_raw": "UpdateWorld#elapsed_time=1",
+      "exe_va": "0x10009f30",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "elapsed_time",
+          "type": "float",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "entity"
+    },
+    {
+      "id": 232,
+      "symbol": "_fupper",
+      "rt_sym_raw": "$Upper$string",
+      "exe_va": "0x10037c30",
+      "ret_type": "str",
+      "args": [
+        {
+          "name": "string",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "string"
+    },
+    {
+      "id": 233,
+      "symbol": "_fvertexblue",
+      "rt_sym_raw": "#VertexBlue%surface%index",
+      "exe_va": "0x1000f280",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 234,
+      "symbol": "_fvertexcolor",
+      "rt_sym_raw": "VertexColor%surface%index#red#green#blue#alpha=1",
+      "exe_va": "0x1000eb90",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        },
+        {
+          "name": "red",
+          "type": "float"
+        },
+        {
+          "name": "green",
+          "type": "float"
+        },
+        {
+          "name": "blue",
+          "type": "float"
+        },
+        {
+          "name": "alpha",
+          "type": "float",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 24,
+      "category": "mesh"
+    },
+    {
+      "id": 235,
+      "symbol": "_fvertexcoords",
+      "rt_sym_raw": "VertexCoords%surface%index#x#y#z",
+      "exe_va": "0x1000ead0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        },
+        {
+          "name": "x",
+          "type": "float"
+        },
+        {
+          "name": "y",
+          "type": "float"
+        },
+        {
+          "name": "z",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 20,
+      "category": "mesh"
+    },
+    {
+      "id": 236,
+      "symbol": "_fvertexgreen",
+      "rt_sym_raw": "#VertexGreen%surface%index",
+      "exe_va": "0x1000f1c0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 237,
+      "symbol": "_fvertexnx",
+      "rt_sym_raw": "#VertexNX%surface%index",
+      "exe_va": "0x1000ef20",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 238,
+      "symbol": "_fvertexny",
+      "rt_sym_raw": "#VertexNY%surface%index",
+      "exe_va": "0x1000efc0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 239,
+      "symbol": "_fvertexnz",
+      "rt_sym_raw": "#VertexNZ%surface%index",
+      "exe_va": "0x1000f060",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 240,
+      "symbol": "_fvertexred",
+      "rt_sym_raw": "#VertexRed%surface%index",
+      "exe_va": "0x1000f100",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 241,
+      "symbol": "_fvertexx",
+      "rt_sym_raw": "#VertexX%surface%index",
+      "exe_va": "0x1000ed40",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 242,
+      "symbol": "_fvertexy",
+      "rt_sym_raw": "#VertexY%surface%index",
+      "exe_va": "0x1000ede0",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 243,
+      "symbol": "_fvertexz",
+      "rt_sym_raw": "#VertexZ%surface%index",
+      "exe_va": "0x1000ee80",
+      "ret_type": "float",
+      "args": [
+        {
+          "name": "surface",
+          "type": "int"
+        },
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "mesh"
+    },
+    {
+      "id": 244,
+      "symbol": "_fvwait",
+      "rt_sym_raw": "VWait%frames=1",
+      "exe_va": "0x10025ac0",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "frames",
+          "type": "int",
+          "default": "1"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "gfx2d"
+    },
+    {
+      "id": 245,
+      "symbol": "_fwritebyte",
+      "rt_sym_raw": "WriteByte%stream%byte",
+      "exe_va": "0x10036520",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        },
+        {
+          "name": "byte",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "file"
+    },
+    {
+      "id": 246,
+      "symbol": "_fwritefile",
+      "rt_sym_raw": "%WriteFile$filename",
+      "exe_va": "0x1002f440",
+      "ret_type": "int",
+      "args": [
+        {
+          "name": "filename",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 4,
+      "category": "file"
+    },
+    {
+      "id": 247,
+      "symbol": "_fwritefloat",
+      "rt_sym_raw": "WriteFloat%stream#float",
+      "exe_va": "0x10036700",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        },
+        {
+          "name": "float",
+          "type": "float"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "file"
+    },
+    {
+      "id": 248,
+      "symbol": "_fwriteint",
+      "rt_sym_raw": "WriteInt%stream%int",
+      "exe_va": "0x10036660",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        },
+        {
+          "name": "int",
+          "type": "int"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "file"
+    },
+    {
+      "id": 249,
+      "symbol": "_fwriteline",
+      "rt_sym_raw": "WriteLine%stream$string",
+      "exe_va": "0x10036870",
+      "ret_type": "void",
+      "args": [
+        {
+          "name": "stream",
+          "type": "int"
+        },
+        {
+          "name": "string",
+          "type": "str"
+        }
+      ],
+      "stack_bytes": 8,
+      "category": "file"
+    }
+  ]
+}

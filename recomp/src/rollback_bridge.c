@@ -1,0 +1,606 @@
+/*
+ * rollback_bridge.c - Atomic BBState + BBWorld rollback bridge & self-test.
+ */
+
+#include "rollback_bridge.h"
+#include "generated/game_recomp.h"
+#include "generated/game_data.h"
+#include "world/bb_collision.h"
+#include "platform/platform_win32.h"
+#include "platform/audio_winmm.h"
+#include "gfx/gfx_d3d11.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static TRRollbackBridge *g_active_bridge = NULL;
+static float             g_hook_elapsed  = 1.0f;
+
+void rb_bridge_set_active(TRRollbackBridge *br) {
+    g_active_bridge = br;
+}
+
+static void default_game_tick(BBState *s, BBWorld *w, int is_replay, void *user) {
+    (void)w;
+    (void)is_replay;
+    (void)user;
+    bb_push32(s, 0u);
+    bb_fn__fgameupdate(s);
+    bb_world_update_world(g_hook_elapsed);
+}
+
+void bb_game_tick_hook(BBState *s, float elapsed) {
+    g_hook_elapsed = elapsed;
+    if (!g_active_bridge || !g_active_bridge->initialized) {
+        bb_push32(s, 0u);
+        bb_fn__fgameupdate(s);
+        bb_world_update_world(elapsed);
+        return;
+    }
+
+    int32_t keys[PLAT_PLAYER_KEY_COUNT] = {
+        TR_DIK_UP, TR_DIK_RIGHT, TR_DIK_DOWN, TR_DIK_LEFT, TR_DIK_RCONTROL
+    };
+    /* Load live key bindings from game's _aplayerkey array if initialized */
+    uint32_t arr_data = bb_r32(s, BB_ADDR__aplayerkey + BB_ARR_OFF_DATA);
+    if (arr_data != 0u) {
+        for (int i = 0; i < PLAT_PLAYER_KEY_COUNT; ++i) {
+            int32_t k = (int32_t)bb_r32(s, arr_data + (uint32_t)i * 4u);
+            if (k > 0) keys[i] = k;
+        }
+    }
+    int local_p = g_active_bridge->rb.cfg.local_player;
+    RBInput local = rb_bridge_sample_local_input(local_p, keys);
+    (void)rb_bridge_tick(g_active_bridge, &local, bb_plat_monotonic_ms());
+}
+
+typedef struct BridgeSnapHdr {
+    uint32_t magic;
+    uint32_t version;
+    uint32_t sim_len;
+    uint32_t world_len;
+} BridgeSnapHdr;
+
+size_t rb_bridge_save(const TRRollbackBridge *br, uint8_t *dst, size_t cap) {
+    if (!br || !br->bb || !br->world || !dst) return 0u;
+    if (cap < sizeof(BridgeSnapHdr)) return 0u;
+
+    size_t off = sizeof(BridgeSnapHdr);
+    size_t sim_n = bb_sim_save(br->bb, dst + off, cap - off);
+    if (sim_n == 0u) return 0u;
+    off += sim_n;
+
+    size_t world_n = bb_world_save(br->world, dst + off, cap - off);
+    if (world_n == 0u && bb_world_snapshot_size(br->world) > 0u) return 0u;
+    off += world_n;
+
+    BridgeSnapHdr hdr;
+    hdr.magic     = TR_BRIDGE_SNAP_MAGIC;
+    hdr.version   = TR_BRIDGE_SNAP_VERSION;
+    hdr.sim_len   = (uint32_t)sim_n;
+    hdr.world_len = (uint32_t)world_n;
+    memcpy(dst, &hdr, sizeof(hdr));
+    return off;
+}
+
+int rb_bridge_load(TRRollbackBridge *br, const uint8_t *src, size_t len) {
+    if (!br || !br->bb || !br->world || !src) return 0;
+    if (len < sizeof(BridgeSnapHdr)) return 0;
+
+    BridgeSnapHdr hdr;
+    memcpy(&hdr, src, sizeof(hdr));
+    if (hdr.magic != TR_BRIDGE_SNAP_MAGIC || hdr.version != TR_BRIDGE_SNAP_VERSION) return 0;
+    if (len < sizeof(BridgeSnapHdr) + (size_t)hdr.sim_len + (size_t)hdr.world_len) return 0;
+
+    size_t off = sizeof(BridgeSnapHdr);
+    if (!bb_sim_load(br->bb, src + off, hdr.sim_len)) return 0;
+    off += hdr.sim_len;
+    if (!bb_world_load(br->world, src + off, hdr.world_len)) return 0;
+    return 1;
+}
+
+uint64_t rb_bridge_hash(const TRRollbackBridge *br) {
+    if (!br || !br->bb || !br->world) return 0u;
+    uint64_t hs = bb_sim_hash(br->bb);
+    uint64_t hw = (uint64_t)bb_world_hash(br->world);
+    /* Mix 64-bit FNV-1a sim hash with 32-bit FNV-1a world hash */
+    uint64_t h = hs ^ (hw * 0x9E3779B97F4A7C15ULL + 0xBF58476D1CE4E5B9ULL);
+    h ^= h >> 30;
+    h *= 0xBF58476D1CE4E5B9ULL;
+    h ^= h >> 27;
+    h *= 0x94D049BB133111EBULL;
+    h ^= h >> 31;
+    return h;
+}
+
+/* -------------------------------------------------------------------------- */
+/* RBSession Callbacks                                                        */
+/* -------------------------------------------------------------------------- */
+
+static size_t cb_save_state(void *user, uint8_t *dst, size_t cap) {
+    return rb_bridge_save((const TRRollbackBridge *)user, dst, cap);
+}
+
+static int cb_load_state(void *user, const uint8_t *src, size_t len) {
+    return rb_bridge_load((TRRollbackBridge *)user, src, len);
+}
+
+static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int is_replay) {
+    TRRollbackBridge *br = (TRRollbackBridge *)user;
+    BBState *s = br->bb;
+
+    uint8_t prev_sim   = s->in_sim_step;
+    uint8_t prev_rep   = s->is_replay;
+
+    s->in_sim_step = 1u;
+    s->is_replay   = (uint8_t)(is_replay ? 1 : 0);
+    s->g_sim_time_ms = s->sim_base_ms + (int32_t)(s->sim_tick * BB_SIM_TICK_MS);
+    s->sim_tick += 1u;
+
+    for (int p = 0; p < 2; ++p) {
+        s->inputs[p].buttons  = (uint8_t)(inputs[p].buttons & 0xFFu);
+        s->inputs[p].steer    = inputs[p].steer;
+        s->inputs[p].throttle = inputs[p].throttle;
+        plat_set_input_override(p, 1, inputs[p].buttons, inputs[p].steer, inputs[p].throttle);
+    }
+
+    audio_set_suppressed(is_replay ? 1 : 0);
+    gfx_set_replay(is_replay ? 1 : 0);
+
+    if (br->tick_fn) {
+        br->tick_fn(s, br->world, is_replay, br->tick_user);
+    }
+
+    gfx_set_replay(0);
+    audio_set_suppressed(0);
+    plat_clear_input_overrides();
+
+    s->in_sim_step = prev_sim;
+    s->is_replay   = prev_rep;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Lifecycle & Tick                                                           */
+/* -------------------------------------------------------------------------- */
+
+int rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
+                   const TRRollbackBridgeConfig *cfg) {
+    if (!br || !bb || !world || !cfg) return 0;
+    memset(br, 0, sizeof(*br));
+    br->bb = bb;
+    br->world = world;
+    br->mode = cfg->mode;
+    br->tick_fn = cfg->tick_fn ? cfg->tick_fn : default_game_tick;
+    br->tick_user = cfg->tick_user;
+
+    size_t cap = cfg->max_state_size ? cfg->max_state_size : TR_BRIDGE_DEFAULT_CAP;
+    RBConfig rbc;
+    memset(&rbc, 0, sizeof(rbc));
+    rbc.callbacks.user       = br;
+    rbc.callbacks.save_state = cb_save_state;
+    rbc.callbacks.load_state = cb_load_state;
+    rbc.callbacks.step_frame = cb_step_frame;
+    rbc.max_state_size       = cap;
+    rbc.local_player         = (cfg->mode == NET_MODE_JOIN) ? 1 : 0;
+    rbc.remote_player        = (cfg->mode == NET_MODE_OFFLINE) ? -1 : (1 - rbc.local_player);
+    rbc.rollback_window      = cfg->rollback_window;
+    rbc.input_delay          = cfg->input_delay;
+    rbc.base_time_ms         = cfg->base_time_ms;
+
+    if (rb_init(&br->rb, &rbc) != RB_OK) {
+        return 0;
+    }
+
+    br->scratch_cap = cap;
+    br->scratch = (uint8_t *)malloc(cap);
+    if (!br->scratch) {
+        rb_shutdown(&br->rb);
+        return 0;
+    }
+
+    if (cfg->mode == NET_MODE_HOST || cfg->mode == NET_MODE_JOIN) {
+        uint16_t bind_port = (cfg->mode == NET_MODE_HOST) ? cfg->port : 0u;
+        int is_host = (cfg->mode == NET_MODE_HOST) ? 1 : 0;
+        if (net_udp_open(&br->net, bind_port, is_host) != NET_OK) {
+            free(br->scratch);
+            br->scratch = NULL;
+            rb_shutdown(&br->rb);
+            return 0;
+        }
+        br->net.match_seed = cfg->seed;
+        br->net_open = 1;
+        if (cfg->mode == NET_MODE_JOIN && cfg->join_host && cfg->join_host[0]) {
+            if (net_udp_set_peer(&br->net, cfg->join_host, cfg->port) != NET_OK) {
+                net_udp_close(&br->net);
+                br->net_open = 0;
+                free(br->scratch);
+                br->scratch = NULL;
+                rb_shutdown(&br->rb);
+                return 0;
+            }
+            net_udp_send_hello(&br->net, (uint8_t)br->rb.cfg.rollback_window, (uint8_t)br->rb.cfg.input_delay);
+        }
+    }
+
+    bb->sim_base_ms = (int32_t)cfg->base_time_ms;
+    bb->g_sim_time_ms = (int32_t)cfg->base_time_ms;
+    bb->sim_rng_state = cfg->seed ? cfg->seed : 0x1234u;
+    br->initialized = 1;
+    return 1;
+}
+
+void rb_bridge_shutdown(TRRollbackBridge *br) {
+    if (!br) return;
+    if (br->net_open) {
+        net_udp_close(&br->net);
+        br->net_open = 0;
+    }
+    if (br->initialized) {
+        rb_shutdown(&br->rb);
+        br->initialized = 0;
+    }
+    if (br->scratch) {
+        free(br->scratch);
+        br->scratch = NULL;
+    }
+    br->scratch_cap = 0u;
+}
+
+RBInput rb_bridge_sample_local_input(int player_idx, const int32_t keys[5]) {
+    RBInput inp;
+    memset(&inp, 0, sizeof(inp));
+    if (keys) {
+        if (bb_plat_key_down(keys[0])) inp.buttons |= RB_BTN_ACCEL;
+        if (bb_plat_key_down(keys[1])) inp.buttons |= RB_BTN_RIGHT;
+        if (bb_plat_key_down(keys[2])) inp.buttons |= RB_BTN_BRAKE;
+        if (bb_plat_key_down(keys[3])) inp.buttons |= RB_BTN_LEFT;
+        if (bb_plat_key_down(keys[4])) inp.buttons |= RB_BTN_WEAPON;
+    }
+    /* Optional XInput analog steering/throttle augmentation */
+    float jx = plat_joy_x(player_idx);
+    float jy = plat_joy_y(player_idx);
+    int32_t steer = 0;
+    if (inp.buttons & RB_BTN_LEFT)  steer -= 127;
+    if (inp.buttons & RB_BTN_RIGHT) steer += 127;
+    if (jx < -0.15f || jx > 0.15f)  steer = (int32_t)(jx * 127.0f);
+    if (steer < -127) steer = -127;
+    if (steer >  127) steer =  127;
+    inp.steer = (int8_t)steer;
+
+    int32_t thr = 0;
+    if (inp.buttons & RB_BTN_ACCEL) thr += 127;
+    if (inp.buttons & RB_BTN_BRAKE) thr -= 127;
+    if (jy < -0.15f || jy > 0.15f)  thr = (int32_t)(-jy * 127.0f);
+    if (thr < -127) thr = -127;
+    if (thr >  127) thr =  127;
+    inp.throttle = (int8_t)thr;
+    return inp;
+}
+
+int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t now_ms) {
+    if (!br || !br->initialized || !local_input) return RB_ERR_INVALID_ARG;
+
+    if (br->net_open) {
+        int desync = 0;
+        net_udp_pump_session(&br->net, &br->rb, now_ms, &desync);
+        if (br->net.state != NET_STATE_CONNECTED) {
+            return 1; /* waiting for peer handshake */
+        }
+        if (rb_recommended_stall_frames(&br->rb) > 0) {
+            return 1;
+        }
+    }
+
+    int rc = rb_add_local_input(&br->rb, *local_input);
+    if (rc != RB_OK) return rc;
+    if (br->net_open) {
+        net_udp_send_inputs(&br->net, &br->rb, br->rb.last_local_submitted);
+    }
+    rc = rb_step(&br->rb);
+    if (rc == RB_OK && br->net_open) {
+        int desync = 0;
+        if (br->rb.confirmed_frame > br->net.last_sent_checksum_frame) {
+            uint32_t cs = 0u;
+            if (rb_get_confirmed_checksum(&br->rb, br->rb.confirmed_frame, &cs) == RB_OK) {
+                net_udp_send_checksum(&br->net, br->rb.confirmed_frame, cs);
+            }
+        }
+        net_udp_pump_session(&br->net, &br->rb, now_ms, &desync);
+    }
+    return rc;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Integrated Self-Test (--selftest-rollback)                                 */
+/* -------------------------------------------------------------------------- */
+
+static void selftest_sim_tick(BBState *s, BBWorld *w, int is_replay, void *user) {
+    (void)is_replay;
+    int32_t *ents = (int32_t *)user;
+    /* Exercise BBState data/RNG/clock + BBWorld entity transforms + collision */
+    for (int p = 0; p < 2; ++p) {
+        int32_t e = ents[p];
+        float steer = (float)s->inputs[p].steer / 127.0f;
+        float thr   = (float)s->inputs[p].throttle / 127.0f;
+        float jitter = bb_math_rnd(s, -0.01f, 0.01f);
+        bb_turn_entity(w, e, 0.0f, steer * 3.5f + jitter, 0.0f, 0);
+        bb_move_entity(w, e, 0.0f, 0.0f, thr * 0.6f);
+        /* Store checksum-relevant integer counter in BB_DATA_BASE */
+        uint32_t addr = BB_DATA_BASE + 0x20u + (uint32_t)p * 4u;
+        int32_t acc = (int32_t)bb_r32(s, addr);
+        acc += (int32_t)(s->inputs[p].buttons) + (int32_t)bb_millisecs(s) % 7;
+        bb_w32(s, addr, (uint32_t)acc);
+    }
+    bb_capture_world(w);
+    bb_update_world(w, 1.0f);
+}
+
+static RBInput gen_test_input(int p, int frame) {
+    RBInput inp;
+    memset(&inp, 0, sizeof(inp));
+    int ph = (frame + p * 17) % 40;
+    inp.buttons = RB_BTN_ACCEL;
+    inp.throttle = 127;
+    if (ph < 12) { inp.buttons |= RB_BTN_LEFT;  inp.steer = -100; }
+    else if (ph < 24) { inp.buttons |= RB_BTN_RIGHT; inp.steer = 100; }
+    else if (ph < 30) { inp.buttons = RB_BTN_BRAKE; inp.throttle = -80; }
+    if ((frame + p * 5) % 19 == 0) inp.buttons |= RB_BTN_WEAPON;
+    return inp;
+}
+
+static void setup_test_entities(BBWorld *w, int32_t ents[2]) {
+    bb_world_reset(w);
+    ents[0] = bb_create_pivot(w, 0);
+    ents[1] = bb_create_pivot(w, 0);
+    bb_position_entity(w, ents[0], -4.0f, 0.0f, 0.0f, 0);
+    bb_position_entity(w, ents[1],  4.0f, 0.0f, 0.0f, 0);
+    bb_capture_world(w);
+}
+
+int rb_bridge_selftest(void) {
+    int fails = 0;
+    printf("[selftest] Starting integrated BBState + BBWorld rollback self-test...\n");
+
+    BBState s1, s2;
+    if (!bb_state_init(&s1, BB_MEM_SIZE) || !bb_state_init(&s2, BB_MEM_SIZE)) {
+        fprintf(stderr, "[selftest] FAIL: bb_state_init\n");
+        return 1;
+    }
+    BBWorld *w1 = bb_world_create();
+    BBWorld *w2 = bb_world_create();
+    if (!w1 || !w2) {
+        fprintf(stderr, "[selftest] FAIL: bb_world_create\n");
+        bb_state_destroy(&s1);
+        bb_state_destroy(&s2);
+        return 1;
+    }
+
+    int32_t e1[2] = {0, 0}, e2[2] = {0, 0};
+    setup_test_entities(w1, e1);
+    setup_test_entities(w2, e2);
+
+    /* 1. Ground-truth 2P run (120 frames @ 50 Hz, zero-delay remote inputs) */
+    TRRollbackBridgeConfig c1;
+    memset(&c1, 0, sizeof(c1));
+    c1.mode = NET_MODE_OFFLINE;
+    c1.rollback_window = 8;
+    c1.input_delay = 0;
+    c1.seed = 0x1337u;
+    c1.tick_fn = selftest_sim_tick;
+    c1.tick_user = e1;
+
+    TRRollbackBridge br1;
+    if (!rb_bridge_init(&br1, &s1, w1, &c1)) {
+        fprintf(stderr, "[selftest] FAIL: rb_bridge_init offline\n");
+        return 1;
+    }
+    /* Re-init RBSession as a real 2P session (local=0, remote=1) for ground truth. */
+    {
+        RBConfig rbc = br1.rb.cfg;
+        rb_shutdown(&br1.rb);
+        rbc.local_player = 0;
+        rbc.remote_player = 1;
+        rbc.input_delay = 0;
+        rbc.rollback_window = 8;
+        if (rb_init(&br1.rb, &rbc) != RB_OK) {
+            fprintf(stderr, "[selftest] FAIL: rb_init truth 2P\n");
+            return 1;
+        }
+    }
+
+    /* Snapshot save/mutate/load/hash roundtrip */
+    size_t sz0 = rb_bridge_save(&br1, br1.scratch, br1.scratch_cap);
+    uint64_t h0 = rb_bridge_hash(&br1);
+    s1.sim_tick = 77u;
+    bb_position_entity(w1, e1[0], 99.0f, 88.0f, 77.0f, 0);
+    if (rb_bridge_hash(&br1) == h0) {
+        fprintf(stderr, "[selftest] FAIL: hash did not change after mutation\n");
+        fails++;
+    }
+    if (!rb_bridge_load(&br1, br1.scratch, sz0) || rb_bridge_hash(&br1) != h0) {
+        fprintf(stderr, "[selftest] FAIL: composite snapshot restore mismatch\n");
+        fails++;
+    } else {
+        printf("[selftest] PASS: composite save/load/hash (size=%zu bytes, hash=0x%016llx)\n",
+               sz0, (unsigned long long)h0);
+    }
+
+    const int N = 120;
+    for (int f = 0; f < N; ++f) {
+        RBInput i0 = gen_test_input(0, f);
+        RBInput i1 = gen_test_input(1, f);
+        rb_add_local_input_for_frame(&br1.rb, f, i0);
+        rb_add_remote_input(&br1.rb, f, i1);
+        if (rb_step(&br1.rb) != RB_OK) {
+            fprintf(stderr, "[selftest] FAIL: ground-truth step %d\n", f);
+            fails++;
+            break;
+        }
+    }
+    uint64_t truth_hash = rb_bridge_hash(&br1);
+    rb_bridge_shutdown(&br1);
+
+    /* 2. Forced rollback recovery run (remote inputs delayed by 4 frames!) */
+    bb_runtime_reset(&s2);
+    memset(s2.mem + BB_DATA_BASE, 0, BB_MODULE_DATA_SIZE);
+    s2.sim_rng_state = 0x1337u;
+    setup_test_entities(w2, e2);
+
+    TRRollbackBridgeConfig c2;
+    memset(&c2, 0, sizeof(c2));
+    c2.mode = NET_MODE_OFFLINE;
+    c2.rollback_window = 8;
+    c2.input_delay = 0;
+    c2.seed = 0x1337u;
+    c2.tick_fn = selftest_sim_tick;
+    c2.tick_user = e2;
+
+    TRRollbackBridge br2;
+    if (!rb_bridge_init(&br2, &s2, w2, &c2)) {
+        fprintf(stderr, "[selftest] FAIL: rb_bridge_init rollback\n");
+        return 1;
+    }
+    {
+        RBConfig rbc = br2.rb.cfg;
+        rb_shutdown(&br2.rb);
+        rbc.local_player = 0;
+        rbc.remote_player = 1;
+        rbc.input_delay = 0;
+        rbc.rollback_window = 8;
+        if (rb_init(&br2.rb, &rbc) != RB_OK) {
+            fprintf(stderr, "[selftest] FAIL: rb_init rollback 2P\n");
+            return 1;
+        }
+    }
+    for (int f = 0; f < N; ++f) {
+        rb_add_local_input_for_frame(&br2.rb, f, gen_test_input(0, f));
+        if (f >= 4) {
+            rb_add_remote_input(&br2.rb, f - 4, gen_test_input(1, f - 4));
+        }
+        if (rb_step(&br2.rb) != RB_OK) {
+            fprintf(stderr, "[selftest] FAIL: rollback step %d\n", f);
+            fails++;
+            break;
+        }
+    }
+    for (int f = N - 4; f < N; ++f) {
+        rb_add_remote_input(&br2.rb, f, gen_test_input(1, f));
+    }
+    rb_flush_rollbacks(&br2.rb);
+    uint64_t rb_hash = rb_bridge_hash(&br2);
+    if (rb_hash != truth_hash) {
+        fprintf(stderr, "[selftest] FAIL: forced rollback hash mismatch (got 0x%016llx, want 0x%016llx)\n",
+                (unsigned long long)rb_hash, (unsigned long long)truth_hash);
+        fails++;
+    } else {
+        printf("[selftest] PASS: forced rollback recovery (rollbacks=%u, replays=%u, hash=0x%016llx)\n",
+               br2.rb.stats.rollbacks, br2.rb.stats.replay_frames, (unsigned long long)rb_hash);
+    }
+    rb_bridge_shutdown(&br2);
+
+    /* 3. Real localhost UDP loopback test between two TRRollbackBridge peers */
+    bb_runtime_reset(&s1); bb_runtime_reset(&s2);
+    memset(s1.mem + BB_DATA_BASE, 0, BB_MODULE_DATA_SIZE);
+    memset(s2.mem + BB_DATA_BASE, 0, BB_MODULE_DATA_SIZE);
+    s1.sim_rng_state = 0x4242u; s2.sim_rng_state = 0x4242u;
+    setup_test_entities(w1, e1); setup_test_entities(w2, e2);
+
+    TRRollbackBridge bh, bc;
+    TRRollbackBridgeConfig ch, cc;
+    memset(&ch, 0, sizeof(ch));
+    ch.mode = NET_MODE_HOST; ch.port = 0; ch.rollback_window = 8; ch.input_delay = 2;
+    ch.seed = 0x4242u; ch.tick_fn = selftest_sim_tick; ch.tick_user = e1;
+    if (!rb_bridge_init(&bh, &s1, w1, &ch)) {
+        fprintf(stderr, "[selftest] FAIL: host UDP open\n");
+        fails++;
+    } else {
+        memset(&cc, 0, sizeof(cc));
+        cc.mode = NET_MODE_JOIN; cc.port = bh.net.local_port; cc.join_host = "127.0.0.1";
+        cc.rollback_window = 8; cc.input_delay = 2; cc.seed = 0x4242u;
+        cc.tick_fn = selftest_sim_tick; cc.tick_user = e2;
+        if (!rb_bridge_init(&bc, &s2, w2, &cc)) {
+            fprintf(stderr, "[selftest] FAIL: client UDP open\n");
+            rb_bridge_shutdown(&bh);
+            fails++;
+        } else {
+            uint32_t t = 1000u;
+            int desync_h = 0, desync_c = 0;
+            for (int iter = 0; iter < 50 && (bh.net.state != NET_STATE_CONNECTED || bc.net.state != NET_STATE_CONNECTED); ++iter) {
+                net_udp_pump_session(&bh.net, &bh.rb, t, &desync_h);
+                net_udp_pump_session(&bc.net, &bc.rb, t, &desync_c);
+                t += 5u;
+            }
+            if (bh.net.state != NET_STATE_CONNECTED || bc.net.state != NET_STATE_CONNECTED) {
+                fprintf(stderr, "[selftest] FAIL: UDP handshake did not connect\n");
+                fails++;
+            } else {
+                const int M = 80;
+                int f = 0;
+                for (int iter = 0; iter < M * 4 && f < M; ++iter) {
+                    net_udp_pump_session(&bh.net, &bh.rb, t, &desync_h);
+                    net_udp_pump_session(&bc.net, &bc.rb, t, &desync_c);
+                    if (rb_can_advance(&bh.rb) && rb_can_advance(&bc.rb)) {
+                        RBInput hi = gen_test_input(0, f);
+                        RBInput ci = gen_test_input(1, f);
+                        rb_add_local_input(&bh.rb, hi);
+                        rb_add_local_input(&bc.rb, ci);
+                        net_udp_send_inputs(&bh.net, &bh.rb, bh.rb.last_local_submitted);
+                        net_udp_send_inputs(&bc.net, &bc.rb, bc.rb.last_local_submitted);
+                        rb_step(&bh.rb);
+                        rb_step(&bc.rb);
+                        if (bh.rb.confirmed_frame > bh.net.last_sent_checksum_frame) {
+                            uint32_t cs = 0u;
+                            if (rb_get_confirmed_checksum(&bh.rb, bh.rb.confirmed_frame, &cs) == RB_OK) {
+                                net_udp_send_checksum(&bh.net, bh.rb.confirmed_frame, cs);
+                            }
+                        }
+                        if (bc.rb.confirmed_frame > bc.net.last_sent_checksum_frame) {
+                            uint32_t cs = 0u;
+                            if (rb_get_confirmed_checksum(&bc.rb, bc.rb.confirmed_frame, &cs) == RB_OK) {
+                                net_udp_send_checksum(&bc.net, bc.rb.confirmed_frame, cs);
+                            }
+                        }
+                        f++;
+                    }
+                    net_udp_pump_session(&bh.net, &bh.rb, t, &desync_h);
+                    net_udp_pump_session(&bc.net, &bc.rb, t, &desync_c);
+                    t += 20u;
+                }
+                for (int iter = 0; iter < 32; ++iter) {
+                    net_udp_send_inputs(&bh.net, &bh.rb, bh.rb.last_local_submitted);
+                    net_udp_send_inputs(&bc.net, &bc.rb, bc.rb.last_local_submitted);
+                    net_udp_pump_session(&bh.net, &bh.rb, t, &desync_h);
+                    net_udp_pump_session(&bc.net, &bc.rb, t, &desync_c);
+                    rb_flush_rollbacks(&bh.rb);
+                    rb_flush_rollbacks(&bc.rb);
+                    t += 20u;
+                }
+                uint64_t hh = rb_bridge_hash(&bh);
+                uint64_t hc = rb_bridge_hash(&bc);
+                if (hh != hc || bh.rb.stats.desyncs != 0 || bc.rb.stats.desyncs != 0) {
+                    fprintf(stderr, "[selftest] FAIL: UDP loopback mismatch (host=0x%016llx cli=0x%016llx desync=%u/%u) frames=%d/%d tick=%u/%u sim=0x%016llx/0x%016llx world=0x%08x/0x%08x\n",
+                            (unsigned long long)hh, (unsigned long long)hc,
+                            bh.rb.stats.desyncs, bc.rb.stats.desyncs,
+                            bh.rb.current_frame, bc.rb.current_frame,
+                            s1.sim_tick, s2.sim_tick,
+                            (unsigned long long)bb_sim_hash(&s1), (unsigned long long)bb_sim_hash(&s2),
+                            bb_world_hash(w1), bb_world_hash(w2));
+                    fails++;
+                } else {
+                    printf("[selftest] PASS: UDP loopback 80 frames (host_rb=%u cli_rb=%u hash=0x%016llx)\n",
+                           bh.rb.stats.rollbacks, bc.rb.stats.rollbacks, (unsigned long long)hh);
+                }
+            }
+            rb_bridge_shutdown(&bc);
+        }
+        rb_bridge_shutdown(&bh);
+    }
+
+    bb_world_destroy(w1);
+    bb_world_destroy(w2);
+    bb_state_destroy(&s1);
+    bb_state_destroy(&s2);
+    printf("[selftest] Done (%d failures)\n", fails);
+    return fails ? 1 : 0;
+}

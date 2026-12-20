@@ -1,0 +1,251 @@
+;Trike Racers
+;
+;English translation
+;eg:
+;Type/ID of text
+;Translation text
+start
+Start
+;
+options
+Options
+;
+editor
+Editor
+;
+about
+About
+;
+quit
+Quit to windows
+;
+back
+Back
+;
+;ABOUT
+;
+aboutidigicon
+Copyright Idigicon
+;
+aboutjeppe
+Created by Jeppe Nielsen
+;
+;OPTIONS
+;
+controlmode1
+Select type of control for player 1
+;
+controlmode2
+Select type of control for player 2
+;
+key0_0
+Select up key
+;
+key0_1
+Select right key
+;
+key0_2
+Select down key
+;
+key0_3
+Select left key
+;
+key0_4
+Select fire key
+;
+key1_0
+Select up key
+;
+key1_1
+Select right key
+;
+key1_2
+Select down key
+;
+key1_3
+Select left key
+;
+key1_4
+Select fire key
+;
+selectkey
+Select key...
+;
+volume
+Sound volume
+;
+1player
+Select one player game
+;
+2players
+Select two player game
+;
+worldchampionship
+World championship
+;
+customchampionship
+Custom championship
+;
+custommaps
+Choose tracks
+;
+custommapsadded
+Selected tracks
+;
+custommappreview
+Preview track
+;
+custommapremove
+Remove track
+;
+custommapadd
+Add track
+;
+customlaps
+Laps to race
+;
+customlapdec
+Decrease laps
+;
+customlapinc
+Increase laps
+;
+startrace
+Start
+;
+winnertext
+The winner is:
+;
+1playerleft
+Previous character
+;
+1playerright
+Next character
+;
+1playername
+Name
+;
+1playername2
+Name
+;
+2playerleft
+Previous character
+;
+2playerright
+Next character
+;
+2playername
+Name
+;
+;WORLD CHAMPIONSHIP
+;
+wcnexttrack
+Next track:
+;
+raceovertext
+Race result:
+;
+racescoretext
+Overall score:
+;
+racecontinue1
+Press fire to continue
+;
+racecontinue2
+Press fire to continue
+;
+quitback
+Resume
+;
+quitgame
+Exit to menu
+;
+;EDITOR
+;
+new
+Create new track
+;
+newtrack
+New track
+;
+load
+Load track
+;
+save
+Save track
+;
+saveas
+Save track as..
+;
+exit
+Exit to main menu
+;
+quiteditor
+Exit to main menu
+;
+sky
+Select sky
+;
+trackground
+Select track ground
+;
+trackwall
+Select track wall
+;
+tracklights
+Select lights
+;
+brushsize
+Select size
+;
+brushdir
+Select direction
+;
+newpiece
+Add track piece
+;
+deletepiece
+Delete last track piece
+;
+poweruptype
+Select power-up type
+;
+button0
+File operations
+;
+button1
+Envionment
+;
+button2
+Modify terrain
+;
+button3
+Modify track
+;
+button4
+Objects
+;
+button5
+Powerups
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
