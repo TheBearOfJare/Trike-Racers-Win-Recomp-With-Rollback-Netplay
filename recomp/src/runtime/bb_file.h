@@ -17,6 +17,7 @@ extern "C" {
 void     bb_file_system_init(void);
 void     bb_file_system_shutdown(void);
 void     bb_file_set_data_root(const char *root_dir);
+const char *bb_file_resolve_asset(const char *path, char *buf, size_t cap);
 
 int32_t  bb_file_open(const char *path);
 int32_t  bb_file_read_open(const char *path);

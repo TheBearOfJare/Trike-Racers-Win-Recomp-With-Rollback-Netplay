@@ -59,6 +59,32 @@ void bb_file_set_data_root(const char *root_dir) {
     while (n > 0 && g_data_root[n - 1] == '\\') g_data_root[--n] = '\0';
 }
 
+const char *bb_file_resolve_asset(const char *path, char *buf, size_t cap) {
+    if (!path || !path[0] || !buf || cap < 8u) return path;
+    char stripped[BB_MAX_PATH];
+    vfs_strip_author_path(path, stripped, sizeof(stripped));
+    if (vfs_exists(stripped)) {
+        strncpy(buf, stripped, cap - 1u);
+        buf[cap - 1u] = '\0';
+        return buf;
+    }
+    if (g_cwd[0] != '\0') {
+        snprintf(buf, cap, "%s\\%s", g_cwd, stripped);
+        if (vfs_exists(buf)) return buf;
+    }
+    if (!strchr(stripped, '\\') && !strchr(stripped, '/')) {
+        snprintf(buf, cap, "Gfx\\%s", stripped);
+        if (vfs_exists(buf)) return buf;
+        snprintf(buf, cap, "Models\\%s", stripped);
+        if (vfs_exists(buf)) return buf;
+        snprintf(buf, cap, "Sounds\\%s", stripped);
+        if (vfs_exists(buf)) return buf;
+    }
+    strncpy(buf, stripped, cap - 1u);
+    buf[cap - 1u] = '\0';
+    return buf;
+}
+
 static void join_rel_path(const char *path, char *out, size_t cap) {
     if (!path || !path[0]) {
         strncpy(out, g_cwd, cap - 1u);

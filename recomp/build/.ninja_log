@@ -64,3 +64,15 @@
 130	1612	8194605432829268	CMakeFiles/TrikeRacersRecomp.dir/src/runtime/bb_dispatch.c.obj	c2383a2b76ca3a45
 67	746	8194605654161729	CMakeFiles/TrikeRacersRecomp.dir/src/runtime/bb_file.c.obj	c6caf8ff3e030e67
 51	636	8194606076863360	CMakeFiles/TrikeRacersRecomp.dir/src/main.c.obj	483248c787410bb1
+112	801	8194786779224703	CMakeFiles/TrikeRacersRecomp.dir/src/runtime/bb_runtime.c.obj	9abe64d7c02c53ef
+90	807	8194786778993170	CMakeFiles/TrikeRacersRecomp.dir/src/runtime/bb_obj.c.obj	1a4bf299fd2d71c4
+171	842	8194786779799932	CMakeFiles/TrikeRacersRecomp.dir/src/world/bb_world_api.c.obj	4861edf2b48c949e
+102	848	8194786779116920	CMakeFiles/TrikeRacersRecomp.dir/src/runtime/bb_file.c.obj	c6caf8ff3e030e67
+76	928	8194786778852534	CMakeFiles/TrikeRacersRecomp.dir/src/rollback_bridge.c.obj	cac6ece6f212fb78
+57	947	8194786778662522	CMakeFiles/TrikeRacersRecomp.dir/src/main.c.obj	483248c787410bb1
+160	962	8194786779684147	CMakeFiles/TrikeRacersRecomp.dir/src/world/bb_collision.c.obj	f0fc382fdceb8a2b
+136	987	8194786779456977	CMakeFiles/TrikeRacersRecomp.dir/src/world/bb_world.c.obj	73c27aea498c9436
+147	998	8194786779549995	CMakeFiles/TrikeRacersRecomp.dir/src/world/bb_mesh.c.obj	62e91da0fed34e75
+122	1403	8194786779317530	CMakeFiles/TrikeRacersRecomp.dir/src/runtime/bb_dispatch.c.obj	c2383a2b76ca3a45
+184	1678	8194786779926471	CMakeFiles/TrikeRacersRecomp.dir/src/gfx/gfx_d3d11.cpp.obj	ae9e2ed97ad8f2e4
+1678	2113	8194786794879728	TrikeRacersRecomp.exe	1e6bf232e171e5

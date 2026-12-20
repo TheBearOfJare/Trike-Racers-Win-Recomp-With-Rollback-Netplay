@@ -194,17 +194,49 @@ int main() {
     if (vfs_set_root("game_files")) {
         int32_t gtex = bb_gfx_load_texture("Gfx\\Sky0_0.png", GFX_TEX_COLOR | GFX_TEX_CLAMP_U | GFX_TEX_CLAMP_V);
         int32_t mtex = bb_gfx_load_texture("Gfx\\NonExistentMissingAsset.png", GFX_TEX_COLOR);
-        if (gfx_texture_width(gtex) != 512 || gfx_texture_height(gtex) != 512) {
-            printf("FAIL: Expected 512x512 for Gfx\\Sky0_0.png, got %dx%d\n",
-                   gfx_texture_width(gtex), gfx_texture_height(gtex));
+        int32_t etex = bb_gfx_load_texture("", GFX_TEX_COLOR);
+        int32_t dtex = bb_gfx_load_texture("Gfx/", GFX_TEX_COLOR);
+        int32_t ftex = bb_gfx_load_anim_texture("Gfx\\Font.png", GFX_TEX_COLOR | GFX_TEX_ALPHA, 32, 32, 0, 255);
+        int32_t eimg = bb_gfx_load_image("");
+        if (gfx_texture_width(gtex) != 512 || gfx_texture_height(gtex) != 512 ||
+            mtex != 0 || etex != 0 || dtex != 0 || eimg != 0) {
+            printf("FAIL: Texture contract check g=%dx%d m=%d e=%d d=%d img=%d\n",
+                   gfx_texture_width(gtex), gfx_texture_height(gtex), mtex, etex, dtex, eimg);
+            fails++;
+        } else if (ftex == 0 || gfx_texture_width(ftex) != 32 || gfx_texture_height(ftex) != 32) {
+            printf("FAIL: Font.png LoadAnimTexture failed ftex=%d (%dx%d)\n",
+                   ftex, gfx_texture_width(ftex), gfx_texture_height(ftex));
             fails++;
         } else {
-            printf("PASS: VFS texture load=%d (%dx%d), missing fallback=%d (%dx%d)\n",
-                   gtex, gfx_texture_width(gtex), gfx_texture_height(gtex),
-                   mtex, gfx_texture_width(mtex), gfx_texture_height(mtex));
+            int32_t fbuf_A = bb_gfx_texture_buffer(ftex, 65);
+            int opaque_A = 0;
+            for (int y = 0; y < 32; ++y) {
+                for (int x = 0; x < 32; ++x) {
+                    if ((gfx_read_pixel(x, y, fbuf_A) >> 24) > 128u) opaque_A++;
+                }
+            }
+            if (opaque_A < 40) {
+                printf("FAIL: Font.png frame 'A' (65) looks empty (opaque=%d)\n", opaque_A);
+                fails++;
+            } else {
+                printf("PASS: VFS Sky0_0=%dx%d, empty/missing/dir return 0, Font.png anim=%d ('A' opaque=%d)\n",
+                       gfx_texture_width(gtex), gfx_texture_height(gtex), ftex, opaque_A);
+            }
         }
+        bb_gfx_free_texture(ftex);
+        int32_t next_tex = bb_gfx_load_texture("Gfx\\Sky0_0.png", GFX_TEX_COLOR);
+        if (next_tex == ftex) {
+            printf("FAIL: FreeTexture slot %d was immediately reused by LoadTexture!\n", ftex);
+            fails++;
+        } else if (gfx_texture_width(ftex) != 32 || gfx_texture_height(ftex) != 32) {
+            printf("FAIL: user_freed Font.png texture %d lost dimensions after FreeTexture!\n", ftex);
+            fails++;
+        } else {
+            printf("PASS: FreeTexture preserves slot %d (next_tex=%d) for Blitz3D refcount semantics\n",
+                   ftex, next_tex);
+        }
+        bb_gfx_free_texture(next_tex);
         bb_gfx_free_texture(gtex);
-        bb_gfx_free_texture(mtex);
     }
 
     /* Build 3D scene: sky quad (order=+2, Blitz3D first), lit textured cube (order=0), alpha quad (order=0) */

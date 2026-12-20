@@ -108,10 +108,102 @@ static void surf_touch(BBWorld *w, BBSurface *sf) {
     }
 }
 
+/* Deterministic, overlap-proof in-place arena compaction */
+static const BBSurface *g_sort_surfaces = NULL;
+
+static int cmp_surf_by_vert_start(const void *a, const void *b) {
+    int32_t ia = *(const int32_t *)a;
+    int32_t ib = *(const int32_t *)b;
+    uint32_t sa = g_sort_surfaces[ia].vert_start;
+    uint32_t sb = g_sort_surfaces[ib].vert_start;
+    if (sa < sb) return -1;
+    if (sa > sb) return 1;
+    return (ia < ib) ? -1 : ((ia > ib) ? 1 : 0);
+}
+
+static int cmp_surf_by_idx_start(const void *a, const void *b) {
+    int32_t ia = *(const int32_t *)a;
+    int32_t ib = *(const int32_t *)b;
+    uint32_t sa = g_sort_surfaces[ia].idx_start;
+    uint32_t sb = g_sort_surfaces[ib].idx_start;
+    if (sa < sb) return -1;
+    if (sa > sb) return 1;
+    return (ia < ib) ? -1 : ((ia > ib) ? 1 : 0);
+}
+
+static void compact_vert_arena(BBWorld *w) {
+    int32_t live[BB_MAX_SURFACES];
+    int32_t nlive = 0;
+    for (int32_t i = 1; i <= w->surface_hwm; ++i) {
+        if (w->surfaces[i].used && w->surfaces[i].vert_count > 0) {
+            live[nlive++] = i;
+        }
+    }
+    if (nlive > 1) {
+        g_sort_surfaces = w->surfaces;
+        qsort(live, (size_t)nlive, sizeof(int32_t), cmp_surf_by_vert_start);
+        g_sort_surfaces = NULL;
+    }
+    uint32_t cursor = 0;
+    for (int32_t k = 0; k < nlive; ++k) {
+        BBSurface *s = &w->surfaces[live[k]];
+        if (s->vert_start != cursor) {
+            memmove(&w->vertices[cursor], &w->vertices[s->vert_start],
+                    (size_t)s->vert_count * sizeof(BBVertex));
+            s->vert_start = cursor;
+        }
+        s->vert_cap = s->vert_count;
+        cursor += s->vert_count;
+    }
+    w->vert_hwm = cursor;
+    /* Reset empty live surfaces cleanly to arena tail */
+    for (int32_t i = 1; i <= w->surface_hwm; ++i) {
+        if (w->surfaces[i].used && w->surfaces[i].vert_count == 0) {
+            w->surfaces[i].vert_start = cursor;
+            w->surfaces[i].vert_cap = 0;
+        }
+    }
+}
+
+static void compact_idx_arena(BBWorld *w) {
+    int32_t live[BB_MAX_SURFACES];
+    int32_t nlive = 0;
+    for (int32_t i = 1; i <= w->surface_hwm; ++i) {
+        if (w->surfaces[i].used && w->surfaces[i].idx_count > 0) {
+            live[nlive++] = i;
+        }
+    }
+    if (nlive > 1) {
+        g_sort_surfaces = w->surfaces;
+        qsort(live, (size_t)nlive, sizeof(int32_t), cmp_surf_by_idx_start);
+        g_sort_surfaces = NULL;
+    }
+    uint32_t cursor = 0;
+    for (int32_t k = 0; k < nlive; ++k) {
+        BBSurface *s = &w->surfaces[live[k]];
+        if (s->idx_start != cursor) {
+            memmove(&w->indices[cursor], &w->indices[s->idx_start],
+                    (size_t)s->idx_count * sizeof(uint32_t));
+            s->idx_start = cursor;
+        }
+        s->idx_cap = s->idx_count;
+        cursor += s->idx_count;
+    }
+    w->idx_hwm = cursor;
+    for (int32_t i = 1; i <= w->surface_hwm; ++i) {
+        if (w->surfaces[i].used && w->surfaces[i].idx_count == 0) {
+            w->surfaces[i].idx_start = cursor;
+            w->surfaces[i].idx_cap = 0;
+        }
+    }
+}
+
 static void surf_ensure_vert_cap(BBWorld *w, BBSurface *sf, uint32_t need) {
-    if (sf->vert_count + need <= sf->vert_cap) return;
-    uint32_t new_cap = (sf->vert_cap == 0) ? 64u : sf->vert_cap * 2u;
-    while (new_cap < sf->vert_count + need) new_cap *= 2u;
+    uint32_t req = sf->vert_count + need;
+    if (req <= sf->vert_cap) return;
+    uint32_t new_cap = (sf->vert_cap == 0) ? 8u : sf->vert_cap * 2u;
+    while (new_cap < req) new_cap *= 2u;
+    if (new_cap > BB_MAX_VERTICES) new_cap = req;
 
     /* Fast path: surface sits at the tip of the vertex arena */
     if (sf->vert_start + sf->vert_cap == w->vert_hwm &&
@@ -121,8 +213,20 @@ static void surf_ensure_vert_cap(BBWorld *w, BBSurface *sf, uint32_t need) {
         return;
     }
 
-    /* Relocate to arena tail (append-only high-water mark stays tiny & deterministic) */
-    if (w->vert_hwm + new_cap > BB_MAX_VERTICES) return;
+    /* Compact dead holes if tail cannot accommodate growth */
+    if (w->vert_hwm + new_cap > BB_MAX_VERTICES) {
+        compact_vert_arena(w);
+        if (sf->vert_start + sf->vert_cap == w->vert_hwm &&
+            sf->vert_start + req <= BB_MAX_VERTICES) {
+            uint32_t grow = (sf->vert_start + new_cap <= BB_MAX_VERTICES) ? new_cap : req;
+            w->vert_hwm = sf->vert_start + grow;
+            sf->vert_cap = grow;
+            return;
+        }
+        if (w->vert_hwm + new_cap > BB_MAX_VERTICES) new_cap = req;
+        if (w->vert_hwm + new_cap > BB_MAX_VERTICES) return;
+    }
+
     uint32_t dst = w->vert_hwm;
     if (sf->vert_count > 0) {
         memcpy(&w->vertices[dst], &w->vertices[sf->vert_start], (size_t)sf->vert_count * sizeof(BBVertex));
@@ -133,9 +237,11 @@ static void surf_ensure_vert_cap(BBWorld *w, BBSurface *sf, uint32_t need) {
 }
 
 static void surf_ensure_idx_cap(BBWorld *w, BBSurface *sf, uint32_t need) {
-    if (sf->idx_count + need <= sf->idx_cap) return;
-    uint32_t new_cap = (sf->idx_cap == 0) ? 192u : sf->idx_cap * 2u;
-    while (new_cap < sf->idx_count + need) new_cap *= 2u;
+    uint32_t req = sf->idx_count + need;
+    if (req <= sf->idx_cap) return;
+    uint32_t new_cap = (sf->idx_cap == 0) ? 24u : sf->idx_cap * 2u;
+    while (new_cap < req) new_cap *= 2u;
+    if (new_cap > BB_MAX_INDICES) new_cap = req;
 
     if (sf->idx_start + sf->idx_cap == w->idx_hwm &&
         sf->idx_start + new_cap <= BB_MAX_INDICES) {
@@ -144,7 +250,19 @@ static void surf_ensure_idx_cap(BBWorld *w, BBSurface *sf, uint32_t need) {
         return;
     }
 
-    if (w->idx_hwm + new_cap > BB_MAX_INDICES) return;
+    if (w->idx_hwm + new_cap > BB_MAX_INDICES) {
+        compact_idx_arena(w);
+        if (sf->idx_start + sf->idx_cap == w->idx_hwm &&
+            sf->idx_start + req <= BB_MAX_INDICES) {
+            uint32_t grow = (sf->idx_start + new_cap <= BB_MAX_INDICES) ? new_cap : req;
+            w->idx_hwm = sf->idx_start + grow;
+            sf->idx_cap = grow;
+            return;
+        }
+        if (w->idx_hwm + new_cap > BB_MAX_INDICES) new_cap = req;
+        if (w->idx_hwm + new_cap > BB_MAX_INDICES) return;
+    }
+
     uint32_t dst = w->idx_hwm;
     if (sf->idx_count > 0) {
         memcpy(&w->indices[dst], &w->indices[sf->idx_start], (size_t)sf->idx_count * sizeof(uint32_t));

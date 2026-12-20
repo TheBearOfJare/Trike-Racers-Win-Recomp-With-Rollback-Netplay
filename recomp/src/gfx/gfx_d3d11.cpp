@@ -25,6 +25,7 @@
 #include <cstring>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 /* Internal helpers & state */
@@ -32,7 +33,7 @@
 static const float kPi = 3.14159265358979323846f;
 static const float kDegToRad = kPi / 180.0f;
 
-static const int32_t kMaxTextures = 2048;
+static const int32_t kMaxTextures = 4096;
 static const int32_t kMaxImages   = 1024;
 static const int32_t kMaxFonts    = 64;
 static const int32_t kMaxLights   = 8;
@@ -369,8 +370,10 @@ struct TexFrame {
 };
 
 struct GfxTexture {
-    bool                  used    = false;
-    int32_t               width   = 0;
+    bool                  used              = false;
+    bool                  user_freed        = false;
+    uint32_t              last_render_frame = 0;
+    int32_t               width             = 0;
     int32_t               height  = 0;
     int32_t               flags   = 1;
     int32_t               blend   = 2; /* Blitz3D default texture blend = 2 (multiply) */
@@ -493,8 +496,9 @@ struct GfxState {
     int32_t width  = 800;
     int32_t height = 600;
 
-    uint32_t error_count = 0;
-    uint32_t draw_calls  = 0;
+    uint32_t error_count   = 0;
+    uint32_t draw_calls    = 0;
+    uint32_t frame_counter = 1;
     std::string adapter_name;
 
     /* D3D11 core */
@@ -718,24 +722,54 @@ static void build_tex_transform_rows(const GfxTexture &t, float row0[4], float r
 
 static bool load_image_rgba_helper(const char *file, TRImage *out) {
     memset(out, 0, sizeof(*out));
-    if (file && file[0]) {
-        const char *p = file;
-        if ((p[0] == '.' && (p[1] == '/' || p[1] == '\\'))) p += 2;
-        if (tex_load_vfs(p, out)) return true;
-        if (tex_load_vfs(file, out)) return true;
-        if (tex_load_os(file, out)) return true;
-        if (!strchr(p, '/') && !strchr(p, '\\')) {
-            std::string gfx_path = std::string("Gfx\\") + p;
-            if (tex_load_vfs(gfx_path.c_str(), out)) return true;
-        }
-        fprintf(stderr, "[gfx_d3d11] MISSING texture: '%s' -> magenta fallback\n", file);
+    if (!file || !file[0]) return false;
+
+    const char *p = file;
+    while (p[0] == '.' && (p[1] == '/' || p[1] == '\\')) p += 2;
+    if (!p[0]) return false;
+
+    /* Reject bare directory paths like "Gfx/" or "Gfx\" */
+    size_t plen = strlen(p);
+    if (p[plen - 1] == '/' || p[plen - 1] == '\\') return false;
+
+    if (tex_load_vfs(p, out)) return true;
+    if (tex_load_vfs(file, out)) return true;
+    if (tex_load_os(file, out)) return true;
+    if (!strchr(p, '/') && !strchr(p, '\\')) {
+        std::string gfx_path = std::string("Gfx\\") + p;
+        if (tex_load_vfs(gfx_path.c_str(), out)) return true;
     }
-    return tex_make_missing_fallback(out);
+
+    static std::unordered_set<std::string> s_warned_missing;
+    std::string key = to_lower_str(file);
+    if (s_warned_missing.insert(key).second) {
+        fprintf(stderr, "[gfx_d3d11] MISSING texture: '%s' -> returning 0 (Blitz3D contract)\n", file);
+    }
+    return false;
 }
 
+static void release_texture(GfxTexture &t);
+
 static int32_t alloc_texture_slot() {
+    /* Prefer fresh unused slots so user_freed textures referenced by
+     * hidden Blitz3D brushes/sprites (e.g. AlphaGUI Font.png templates)
+     * remain valid and are never overwritten. */
     for (int32_t i = 1; i < kMaxTextures; ++i) {
         if (!g.textures[i].used) return i;
+    }
+    /* Emergency fallback only if all 4096 slots are occupied: recycle
+     * the least-recently-rendered user_freed texture. */
+    int32_t best = 0;
+    uint32_t oldest = UINT32_MAX;
+    for (int32_t i = 1; i < kMaxTextures; ++i) {
+        if (g.textures[i].user_freed && g.textures[i].last_render_frame < oldest) {
+            oldest = g.textures[i].last_render_frame;
+            best = i;
+        }
+    }
+    if (best > 0) {
+        release_texture(g.textures[best]);
+        return best;
     }
     return 0;
 }
@@ -2144,6 +2178,7 @@ extern "C" void bb_gfx_render_world(float tween) {
 
             if (sf.tex0 > 0 && sf.tex0 < kMaxTextures && g.textures[sf.tex0].used) {
                 GfxTexture &tx = g.textures[sf.tex0];
+                tx.last_render_frame = g.frame_counter;
                 if (!tx.frames.empty()) {
                     int32_t fi = clampi(sf.tex0_frame, 0, (int32_t)tx.frames.size() - 1);
                     sync_tex_frame(tx.frames[fi], (tx.flags & GFX_TEX_MIPMAP) != 0);
@@ -2161,6 +2196,7 @@ extern "C" void bb_gfx_render_world(float tween) {
 
             if (sf.tex1 > 0 && sf.tex1 < kMaxTextures && g.textures[sf.tex1].used) {
                 GfxTexture &tx = g.textures[sf.tex1];
+                tx.last_render_frame = g.frame_counter;
                 if (!tx.frames.empty()) {
                     int32_t fi = clampi(sf.tex1_frame, 0, (int32_t)tx.frames.size() - 1);
                     sync_tex_frame(tx.frames[fi], (tx.flags & GFX_TEX_MIPMAP) != 0);
@@ -2369,8 +2405,13 @@ extern "C" int32_t bb_gfx_load_anim_texture(const char *file, int32_t flags, int
 }
 
 extern "C" void bb_gfx_free_texture(int32_t texture) {
+    /* Blitz3D refcounts textures across brushes/surfaces/entities; calling
+     * FreeTexture only drops the user's handle while existing surfaces keep
+     * rendering from it (e.g. AlphaGUI calls FreeTexture right after painting
+     * Font.png onto hidden glyph sprites). Actual release happens on shutdown
+     * or emergency pool eviction. */
     if (texture > 0 && texture < kMaxTextures && g.textures[texture].used) {
-        release_texture(g.textures[texture]);
+        g.textures[texture].user_freed = true;
     }
 }
 
@@ -3078,6 +3119,7 @@ extern "C" void bb_gfx_flip(int32_t vwait) {
     }
     g.world_rendered = false;
     g.did_cls = false;
+    g.frame_counter++;
 }
 
 extern "C" int32_t bb_gfx_back_buffer(void) { return kBufBackBuffer; }

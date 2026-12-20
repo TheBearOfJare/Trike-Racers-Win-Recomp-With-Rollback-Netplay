@@ -293,6 +293,66 @@ static void test_brush_copy_by_value(BBWorld *w) {
           "CopyMesh preserves copied brush state after FreeBrush");
 }
 
+static void test_arena_compaction_and_reclaim(BBWorld *w) {
+    printf("=== 8. Vertex/Index Arena Compaction & Reclamation ===\n");
+    bb_world_reset(w);
+
+    /* Persistent survivor mesh whose geometry must remain bit-identical across compactions */
+    int32_t survivor = bb_create_cube(w, 0);
+    int32_t ssf = bb_get_surface(w, survivor, 1);
+    float sx0 = bb_vertex_x(w, ssf, 0), sy0 = bb_vertex_y(w, ssf, 0), sz0 = bb_vertex_z(w, ssf, 0);
+    int32_t snv = bb_count_vertices(w, ssf);
+    int32_t snt = bb_count_triangles(w, ssf);
+
+    /* Verify sprites don't waste 64 verts each */
+    int32_t sp = bb_create_sprite(w, 0);
+    uint32_t sp_cap = w->surfaces[bb_get_surface(w, sp, 1)].vert_cap;
+    check(sp_cap <= 8, "sprite initial vert_cap <= 8 (no 64-vert waste)");
+    bb_free_entity(w, sp);
+
+    /* Cycle allocate+free > BB_MAX_VERTICES (262,144) total vertices to force compaction */
+    uint32_t total_alloc_verts = 0;
+    bool all_ok = true;
+    for (int round = 0; round < 10; ++round) {
+        int32_t tmp[4];
+        for (int k = 0; k < 4; ++k) {
+            tmp[k] = bb_create_mesh(w, 0);
+            int32_t tsf = bb_create_surface(w, tmp[k], 0);
+            for (int v = 0; v < 8000; ++v) {
+                int32_t idx = bb_add_vertex(w, tsf, (float)v, (float)round, (float)k, 0.0f, 0.0f, 1.0f);
+                if (idx < 0) all_ok = false;
+            }
+            for (int t = 0; t < 2000; ++t) {
+                if (bb_add_triangle(w, tsf, t * 3, t * 3 + 1, t * 3 + 2) < 0) all_ok = false;
+            }
+            total_alloc_verts += 8000;
+        }
+        /* Free first 3 to create fragmented holes, keep 4th briefly then free next round */
+        for (int k = 0; k < 4; ++k) bb_free_entity(w, tmp[k]);
+    }
+    check(total_alloc_verts > BB_MAX_VERTICES, "stress cycle exceeded BB_MAX_VERTICES");
+    check(all_ok, "no vertex/index allocation failed during >BB_MAX_VERTICES churn");
+
+    /* Allocate one more large mesh right after compaction */
+    int32_t after = bb_create_mesh(w, 0);
+    int32_t asf = bb_create_surface(w, after, 0);
+    for (int v = 0; v < 10000; ++v) bb_add_vertex(w, asf, (float)v, 1.0f, 2.0f, 0.0f, 0.0f, 1.0f);
+    check(bb_count_vertices(w, asf) == 10000, "post-compaction mesh gets full 10000 verts");
+
+    /* Survivor mesh must be intact */
+    check(bb_count_vertices(w, ssf) == snv && bb_count_triangles(w, ssf) == snt &&
+          approx(bb_vertex_x(w, ssf, 0), sx0, 1e-6f) &&
+          approx(bb_vertex_y(w, ssf, 0), sy0, 1e-6f) &&
+          approx(bb_vertex_z(w, ssf, 0), sz0, 1e-6f),
+          "survivor mesh intact across arena compaction");
+
+    /* Freeing all entities resets high-water marks to 0 */
+    bb_free_entity(w, after);
+    bb_free_entity(w, survivor);
+    check(w->surface_hwm == 0 && w->vert_hwm == 0 && w->idx_hwm == 0,
+          "freeing last entity resets surface/vert/idx high-water marks to 0");
+}
+
 int main(void) {
     const char *root = "c:\\Users\\darkp\\Documents\\Trike-Racers_Win_EN_CD\\game_files";
     if (!vfs_set_root(root)) {
@@ -310,6 +370,7 @@ int main(void) {
     test_rollback_determinism(w);
     test_subsystems_api_links(w);
     test_brush_copy_by_value(w);
+    test_arena_compaction_and_reclaim(w);
 
     bb_world_destroy(w);
     vfs_shutdown();

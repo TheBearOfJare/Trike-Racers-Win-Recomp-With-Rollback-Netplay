@@ -9,6 +9,8 @@ void bb_rt_call(BBState *s, int sym_id) {
         return;
     }
     uint32_t esp0 = s->esp;
+    char _abuf[512];
+    (void)_abuf;
     switch (sym_id) {
     case 0: { /* __bbDimArray */
         uint32_t a0 = bb_r32(s, esp0 + 0u);
@@ -1065,7 +1067,7 @@ void bb_rt_call(BBState *s, int sym_id) {
         const char *c0 = bb_str_cstr(s, sa0);
         uint32_t a1 = bb_r32(s, esp0 + 4u);
         s->esp = esp0 + 8u;
-        s->eax = (uint32_t)(bb_world_load_anim_mesh(c0, (int32_t)a1));
+        s->eax = (uint32_t)(bb_world_load_anim_mesh(bb_file_resolve_asset(c0, _abuf, sizeof(_abuf)), (int32_t)a1));
         bb_str_release(s, sa0);
         break;
     }
@@ -1078,7 +1080,7 @@ void bb_rt_call(BBState *s, int sym_id) {
         uint32_t a4 = bb_r32(s, esp0 + 16u);
         uint32_t a5 = bb_r32(s, esp0 + 20u);
         s->esp = esp0 + 24u;
-        s->eax = (uint32_t)(bb_gfx_load_anim_texture(c0, (int32_t)a1, (int32_t)a2, (int32_t)a3, (int32_t)a4, (int32_t)a5));
+        s->eax = (uint32_t)(bb_gfx_load_anim_texture(bb_file_resolve_asset(c0, _abuf, sizeof(_abuf)), (int32_t)a1, (int32_t)a2, (int32_t)a3, (int32_t)a4, (int32_t)a5));
         bb_str_release(s, sa0);
         break;
     }
@@ -1089,7 +1091,7 @@ void bb_rt_call(BBState *s, int sym_id) {
         float f2 = bb_rf32(s, esp0 + 8u);
         float f3 = bb_rf32(s, esp0 + 12u);
         s->esp = esp0 + 16u;
-        s->eax = (uint32_t)(bb_world_load_brush(c0, (int32_t)a1, f2, f3));
+        s->eax = (uint32_t)(bb_world_load_brush(bb_file_resolve_asset(c0, _abuf, sizeof(_abuf)), (int32_t)a1, f2, f3));
         bb_str_release(s, sa0);
         break;
     }
@@ -1097,7 +1099,7 @@ void bb_rt_call(BBState *s, int sym_id) {
         uint32_t sa0 = bb_r32(s, esp0 + 0u);
         const char *c0 = bb_str_cstr(s, sa0);
         s->esp = esp0 + 4u;
-        s->eax = (uint32_t)(bb_gfx_load_image(c0));
+        s->eax = (uint32_t)(bb_gfx_load_image(bb_file_resolve_asset(c0, _abuf, sizeof(_abuf))));
         bb_str_release(s, sa0);
         break;
     }
@@ -1106,7 +1108,7 @@ void bb_rt_call(BBState *s, int sym_id) {
         const char *c0 = bb_str_cstr(s, sa0);
         uint32_t a1 = bb_r32(s, esp0 + 4u);
         s->esp = esp0 + 8u;
-        s->eax = (uint32_t)(bb_world_load_mesh(c0, (int32_t)a1));
+        s->eax = (uint32_t)(bb_world_load_mesh(bb_file_resolve_asset(c0, _abuf, sizeof(_abuf)), (int32_t)a1));
         bb_str_release(s, sa0);
         break;
     }
@@ -1116,7 +1118,7 @@ void bb_rt_call(BBState *s, int sym_id) {
         uint32_t a1 = bb_r32(s, esp0 + 4u);
         uint32_t a2 = bb_r32(s, esp0 + 8u);
         s->esp = esp0 + 12u;
-        s->eax = (uint32_t)(bb_world_load_sprite(c0, (int32_t)a1, (int32_t)a2));
+        s->eax = (uint32_t)(bb_world_load_sprite(bb_file_resolve_asset(c0, _abuf, sizeof(_abuf)), (int32_t)a1, (int32_t)a2));
         bb_str_release(s, sa0);
         break;
     }
@@ -1125,7 +1127,7 @@ void bb_rt_call(BBState *s, int sym_id) {
         const char *c0 = bb_str_cstr(s, sa0);
         uint32_t a1 = bb_r32(s, esp0 + 4u);
         s->esp = esp0 + 8u;
-        s->eax = (uint32_t)(bb_gfx_load_texture(c0, (int32_t)a1));
+        s->eax = (uint32_t)(bb_gfx_load_texture(bb_file_resolve_asset(c0, _abuf, sizeof(_abuf)), (int32_t)a1));
         bb_str_release(s, sa0);
         break;
     }

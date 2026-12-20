@@ -40,6 +40,18 @@ typedef struct AppOptions {
     const char *capture_bmp;
     int         capture_frames;
     int         max_frames;
+    int         click_frame;
+    int         click_x;
+    int         click_y;
+    int         click_frame2;
+    int         click_x2;
+    int         click_y2;
+    int         click_frame3;
+    int         click_x3;
+    int         click_y3;
+    int         click_frame4;
+    int         click_x4;
+    int         click_y4;
     int         headless;
     int         force_warp;
     int         selftest_rollback;
@@ -71,6 +83,22 @@ static int parse_args(int argc, char **argv, AppOptions *o) {
             o->capture_frames = atoi(argv[++i]);
         } else if (strcmp(a, "--max-frames") == 0 && i + 1 < argc) {
             o->max_frames = atoi(argv[++i]);
+        } else if (strcmp(a, "--click") == 0 && i + 3 < argc) {
+            o->click_frame = atoi(argv[++i]);
+            o->click_x     = atoi(argv[++i]);
+            o->click_y     = atoi(argv[++i]);
+        } else if (strcmp(a, "--click2") == 0 && i + 3 < argc) {
+            o->click_frame2 = atoi(argv[++i]);
+            o->click_x2     = atoi(argv[++i]);
+            o->click_y2     = atoi(argv[++i]);
+        } else if (strcmp(a, "--click3") == 0 && i + 3 < argc) {
+            o->click_frame3 = atoi(argv[++i]);
+            o->click_x3     = atoi(argv[++i]);
+            o->click_y3     = atoi(argv[++i]);
+        } else if (strcmp(a, "--click4") == 0 && i + 3 < argc) {
+            o->click_frame4 = atoi(argv[++i]);
+            o->click_x4     = atoi(argv[++i]);
+            o->click_y4     = atoi(argv[++i]);
         } else if (strcmp(a, "--headless") == 0) {
             o->headless = 1;
         } else if (strcmp(a, "--warp") == 0) {
@@ -526,27 +554,28 @@ static LONG WINAPI crash_handler(EXCEPTION_POINTERS *ep) {
 static void on_rt_trace(BBState *s, int sym_id) {
     g_app.trace_count++;
     g_sym_ring[g_sym_ring_pos++ & 31u] = sym_id;
-    /* Trace string-arg file/dir calls to pinpoint AlphaGUI .gui loading */
-    if (sym_id == 59 || sym_id == 93 || sym_id == 94 || sym_id == 117 ||
-        sym_id == 180 || sym_id == 194 || sym_id == 195 || sym_id == 246) {
+    /* Trace LoadTexture / LoadAnimTexture / ClsColor / CameraClsColor */
+    if (sym_id == 157 || sym_id == 162 || sym_id == 64 || sym_id == 49 || sym_id == 59 || sym_id == 195) {
         uint32_t esp0 = s->esp;
         uint32_t sa0 = bb_r32(s, esp0);
-        const char *c0 = (sym_id != 93 && sa0 >= BB_STR_BASE && sa0 < BB_STR_BASE + s->arena.str_used) ? bb_str_cstr(s, sa0) : NULL;
-        fprintf(stderr, "[io] sym=%d arg0=%s (0x%x)\n", sym_id, c0 ? c0 : "?", sa0);
+        const char *c0 = ((sym_id == 157 || sym_id == 162 || sym_id == 59 || sym_id == 195) &&
+                          sa0 >= BB_STR_BASE && sa0 < BB_STR_BASE + s->arena.str_used) ? bb_str_cstr(s, sa0) : NULL;
         void (*saved)(BBState *, int) = s->cb.on_rt_call;
         s->cb.on_rt_call = NULL;
         bb_rt_call(s, sym_id);
         s->cb.on_rt_call = saved;
-        if (sym_id == 93) {
-            const char *ret = (s->eax >= BB_STR_BASE && s->eax < BB_STR_BASE + s->arena.str_used) ? bb_str_cstr(s, s->eax) : "?";
-            fprintf(stderr, "[io]   -> cwd=\"%s\"\n", ret);
-        } else {
-            fprintf(stderr, "[io]   -> eax=%d (0x%x)\n", (int)s->eax, s->eax);
+        if (sym_id == 157 || sym_id == 162) {
+            if (c0 && c0[0]) {
+                fprintf(stderr, "[tex] sym=%d \"%s\" -> id=%u\n", sym_id, c0, s->eax);
+                fflush(stderr);
+            }
+        } else if (sym_id == 64) {
+            fprintf(stderr, "[clscolor] frame=%d\n", g_app.frame_count);
+            fflush(stderr);
         }
-        fflush(stderr);
         return;
     }
-    if (g_app.trace_count <= 20 || (g_app.trace_count % 500000) == 0) {
+    if (g_app.trace_count <= 5) {
         fprintf(stderr, "[trace #%d] sym=%d esp=0x%x eax=0x%x\n",
                 g_app.trace_count, sym_id, s->esp, s->eax);
         fflush(stderr);
@@ -555,6 +584,61 @@ static void on_rt_trace(BBState *s, int sym_id) {
     s->cb.on_rt_call = NULL;
     bb_rt_call(s, sym_id);
     s->cb.on_rt_call = saved;
+}
+
+static void dump_scene_state(BBState *s, int frame) {
+    BBWorld *w = g_scene.world;
+    if (!w) return;
+    fprintf(stderr, "=== SCENE DUMP frame=%d hwm=%d draw_calls=%u gfx_errs=%u ===\n",
+            frame, w->entity_hwm, gfx_get_draw_calls(), gfx_get_error_count());
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used || e->kind != BB_ENT_CAMERA) continue;
+        bb_ent_update_world(w, i);
+        fprintf(stderr, "  CAM#%d vis=%d par=%d ord=%d pos=(%.1f,%.1f,%.1f) vp=(%d,%d,%d,%d) cls=%d clsz=%d rgb=(%.0f,%.0f,%.0f) rng=(%.2f,%.1f) zoom=%.2f fwd=(%.2f,%.2f,%.2f)\n",
+                i, e->visible ? 1 : 0, e->parent, e->order,
+                e->world_pos.x, e->world_pos.y, e->world_pos.z,
+                e->cam.vp_x, e->cam.vp_y, e->cam.vp_w, e->cam.vp_h,
+                e->cam.cls_color, e->cam.cls_zbuffer,
+                e->cam.cls_r, e->cam.cls_g, e->cam.cls_b,
+                e->cam.range_near, e->cam.range_far, e->cam.zoom,
+                e->world_mat.m[0][2], e->world_mat.m[1][2], e->world_mat.m[2][2]);
+    }
+    int n_mesh = 0, n_sprite = 0, n_vis_mesh = 0, n_vis_sprite = 0, n_shown = 0, n_nan = 0;
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used) continue;
+        if (!isfinite(e->world_pos.x) || !isfinite(e->world_pos.y) || !isfinite(e->world_pos.z)) n_nan++;
+        if (e->kind == BB_ENT_MESH) { n_mesh++; if (e->visible) n_vis_mesh++; }
+        if (e->kind == BB_ENT_SPRITE) { n_sprite++; if (e->visible) n_vis_sprite++; }
+        if (e->visible) n_shown++;
+    }
+    fprintf(stderr, "  totals: vis=%d mesh=%d(vis=%d) sprite=%d(vis=%d) nan_pos=%d\n",
+            n_shown, n_mesh, n_vis_mesh, n_sprite, n_vis_sprite, n_nan);
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used || !e->visible || (e->kind != BB_ENT_MESH && e->kind != BB_ENT_SPRITE)) continue;
+        int32_t tot_vc = 0;
+        for (int32_t si = 0; si < e->surface_count; ++si) {
+            int32_t sh = e->surfaces[si];
+            if (sh > 0 && sh <= w->surface_hwm) {
+                tot_vc += w->surfaces[sh].vert_count;
+            }
+        }
+        int32_t sh0 = e->surface_count > 0 ? e->surfaces[0] : 0;
+        const BBSurface *sf = (sh0 > 0 && sh0 <= w->surface_hwm) ? &w->surfaces[sh0] : NULL;
+        if (e->parent == 0 || e->parent == 930 || e->parent == 931 || i == 286 || i == 287 || tot_vc > 200 || e->order < -900) {
+            fprintf(stderr, "  E#%d k=%d par=%d ord=%d sc=%d vc=%d wpos=(%.1f,%.1f,%.1f) scl=(%.2f,%.2f,%.2f) a=%.2f fx=%d etex=%d hb=%d btex=%d\n",
+                    i, e->kind, e->parent, e->order, e->surface_count, tot_vc,
+                    e->world_pos.x, e->world_pos.y, e->world_pos.z,
+                    e->scale.x, e->scale.y, e->scale.z,
+                    e->alpha, e->fx, e->tex[0], sf ? (int)sf->has_brush : -1, sf ? sf->brush_tex[0] : -1);
+        }
+    }
+    fprintf(stderr, "  fade: cur=%.3f dir=%.3f complete=%u ent=%u\n",
+            bb_rf32(s, BB_ADDR__vfadecurrent), bb_rf32(s, BB_ADDR__vfadedir),
+            bb_r32(s, BB_ADDR__vfadecomplete), bb_r32(s, BB_DATA_ADDR(0x52c60u)));
+    fflush(stderr);
 }
 
 static void on_frame_flip(BBState *s, int mode) {
@@ -573,55 +657,68 @@ static void on_frame_flip(BBState *s, int mode) {
             plat_set_logical_size(lw, lh);
         }
     }
-    if (g_app.opts.trace && (g_app.frame_count <= 5 || g_app.frame_count == 99 || g_app.frame_count == 100)) {
+    if (g_app.opts.trace && (g_app.frame_count == 800 || g_app.frame_count == 1100)) {
+        dump_scene_state(s, g_app.frame_count);
+    }
+    if (g_app.opts.trace && g_app.frame_count <= 5) {
         fprintf(stderr, "[flip #%d] draw_calls=%u gfx_errs=%u entities=%d surfs=%d verts=%u\n",
                 g_app.frame_count, gfx_get_draw_calls(), gfx_get_error_count(),
                 g_scene.world ? g_scene.world->entity_hwm : 0,
                 g_scene.world ? g_scene.world->surface_hwm : 0,
                 g_scene.world ? g_scene.world->vert_hwm : 0u);
-        if ((g_app.frame_count == 3 || g_app.frame_count == 99) && g_scene.world) {
-            BBWorld *w = g_scene.world;
-            fprintf(stderr, "  ambient=(%.1f,%.1f,%.1f)\n", w->ambient_r, w->ambient_g, w->ambient_b);
-            for (int32_t i = 1; i <= w->entity_hwm; ++i) {
-                BBEntity *e = &w->entities[i];
-                if (!e->used || e->kind != BB_ENT_CAMERA) continue;
-                fprintf(stderr, "  cam#%d vis=%d order=%d vp=%d,%d %dx%d near=%.2f far=%.1f zoom=%.2f cls=%d(%.0f,%.0f,%.0f) pos=(%.1f,%.1f,%.1f)\n",
-                        i, e->visible ? 1 : 0, e->order, e->cam.vp_x, e->cam.vp_y, e->cam.vp_w, e->cam.vp_h,
-                        e->cam.range_near, e->cam.range_far, e->cam.zoom,
-                        e->cam.cls_color, e->cam.cls_r, e->cam.cls_g, e->cam.cls_b,
-                        e->world_pos.x, e->world_pos.y, e->world_pos.z);
-            }
-            fprintf(stderr, "  fade: cur=%.3f dir=%.3f complete=%u\n",
-                    bb_rf32(s, BB_ADDR__vfadecurrent), bb_rf32(s, BB_ADDR__vfadedir),
-                    bb_r32(s, BB_ADDR__vfadecomplete));
-            /* Dump ALL entities around cam#552 (AlphaGUI) and cam#555 (fade) */
-            for (int32_t i = 1; i <= w->entity_hwm; ++i) {
-                BBEntity *e = &w->entities[i];
-                if (!e->used) continue;
-                if (e->parent == 552 || e->parent == 553 || e->parent == 554 || e->parent == 555 || i >= 540) {
-                    int32_t sh = e->surface_count > 0 ? e->surfaces[0] : 0;
-                    const BBSurface *sf = (sh > 0 && sh <= w->surface_hwm) ? &w->surfaces[sh] : NULL;
-                    fprintf(stderr, "  ent#%d kind=%d par=%d vis=%d ord=%d sc=%d a=%.2f fx=%d pos=(%.1f,%.1f,%.1f) scl=(%.1f,%.1f,%.1f) etex=%d hb=%d btex=%d bfx=%d bbl=%d brgb=(%.0f,%.0f,%.0f) ba=%.2f\n",
-                            i, e->kind, e->parent, e->visible ? 1 : 0, e->order, e->surface_count,
-                            e->alpha, e->fx, e->pos.x, e->pos.y, e->pos.z, e->scale.x, e->scale.y, e->scale.z,
-                            e->tex[0], sf ? (int)sf->has_brush : -1, sf ? sf->brush_tex[0] : -1,
-                            sf ? sf->brush_fx : -1, sf ? sf->brush_blend : -1,
-                            sf ? sf->brush_r : -1.0f, sf ? sf->brush_g : -1.0f, sf ? sf->brush_b : -1.0f,
-                            sf ? sf->brush_alpha : -1.0f);
-                }
-            }
-            /* Check first 5 mesh items alpha & surface counts */
-            int printed = 0;
-            for (int32_t i = 1; i <= w->entity_hwm && printed < 6; ++i) {
-                BBEntity *e = &w->entities[i];
-                if (!e->used || !e->visible || e->kind != BB_ENT_MESH || e->surface_count <= 0) continue;
-                fprintf(stderr, "  mesh#%d order=%d sc=%d alpha=%.2f rgb=(%.0f,%.0f,%.0f) tex0=%d fx=%d pos=(%.1f,%.1f,%.1f)\n",
-                        i, e->order, e->surface_count, e->alpha, e->color_r, e->color_g, e->color_b,
-                        e->tex[0], e->fx, e->world_pos.x, e->world_pos.y, e->world_pos.z);
-                printed++;
-            }
-        }
         fflush(stderr);
+    }
+    if (g_app.opts.click_frame > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame) {
+            plat_inject_mouse_move(g_app.opts.click_x, g_app.opts.click_y);
+        } else if (g_app.frame_count == g_app.opts.click_frame + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.click_frame2 > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame2) {
+            plat_inject_mouse_move(g_app.opts.click_x2, g_app.opts.click_y2);
+        } else if (g_app.frame_count == g_app.opts.click_frame2 + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame2 + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.click_frame3 > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame3) {
+            plat_inject_mouse_move(g_app.opts.click_x3, g_app.opts.click_y3);
+        } else if (g_app.frame_count == g_app.opts.click_frame3 + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame3 + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.click_frame4 > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame4) {
+            plat_inject_mouse_move(g_app.opts.click_x4, g_app.opts.click_y4);
+        } else if (g_app.frame_count == g_app.opts.click_frame4 + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame4 + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.trace) {
+        static uint32_t last_fcomp = 999, last_gtype = 999, last_gcam = 999;
+        uint32_t fcomp = bb_r32(s, BB_DATA_ADDR(0x52c70u));
+        uint32_t gtype = bb_r32(s, BB_DATA_ADDR(0x52cecu));
+        uint32_t gcam  = bb_r32(s, BB_DATA_ADDR(0x52c80u));
+        if ((g_app.frame_count % 50 == 0) || fcomp != last_fcomp || gtype != last_gtype || gcam != last_gcam) {
+            float fc = 0.0f;
+            uint32_t fcu = bb_r32(s, BB_DATA_ADDR(0x52c6cu));
+            memcpy(&fc, &fcu, 4);
+            fprintf(stderr, "[f %d] fcomp=%u fdir=%u fcur=%.2f gtype=%u npl=%u gcam=%u mcam=%u\n",
+                    g_app.frame_count, fcomp, bb_r32(s, BB_DATA_ADDR(0x52c68u)), fc,
+                    gtype, bb_r32(s, BB_DATA_ADDR(0x52ec4u)), gcam, bb_r32(s, BB_DATA_ADDR(0x52e68u)));
+            fflush(stderr);
+            last_fcomp = fcomp; last_gtype = gtype; last_gcam = gcam;
+        }
     }
     if (g_app.opts.capture_bmp && !g_app.captured &&
         g_app.frame_count >= (g_app.opts.capture_frames > 0 ? g_app.opts.capture_frames : 1)) {

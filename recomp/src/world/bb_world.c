@@ -683,13 +683,23 @@ void bb_free_entity(BBWorld *w, int32_t entity) {
     for (int32_t i = 0; i < e->surface_count; ++i) {
         int32_t sh = e->surfaces[i];
         if (sh > 0 && sh <= BB_MAX_SURFACES) {
-            w->surfaces[sh].used = false;
+            memset(&w->surfaces[sh], 0, sizeof(BBSurface));
         }
+    }
+    while (w->surface_hwm > 0 && !w->surfaces[w->surface_hwm].used) {
+        w->surface_hwm--;
+    }
+    if (w->surface_hwm == 0) {
+        w->vert_hwm = 0;
+        w->idx_hwm = 0;
     }
     if (e->terrain_id > 0 && e->terrain_id <= BB_MAX_TERRAINS) {
         w->terrains[e->terrain_id].used = false;
     }
     memset(e, 0, sizeof(*e));
+    while (w->entity_hwm > 0 && !w->entities[w->entity_hwm].used) {
+        w->entity_hwm--;
+    }
 }
 
 void bb_show_entity(BBWorld *w, int32_t entity) {

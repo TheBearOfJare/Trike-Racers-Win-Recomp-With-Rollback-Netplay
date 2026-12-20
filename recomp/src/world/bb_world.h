@@ -12,9 +12,9 @@ extern "C" {
 /* ---- Pool Capacities (fixed integer handles, zero raw pointers in state) ---- */
 #define BB_MAX_ENTITIES          4096
 #define BB_MAX_BRUSHES           512
-#define BB_MAX_SURFACES          2048
-#define BB_MAX_VERTICES          131072
-#define BB_MAX_INDICES           393216
+#define BB_MAX_SURFACES          4096
+#define BB_MAX_VERTICES          262144
+#define BB_MAX_INDICES           786432
 #define BB_MAX_TERRAINS          8
 #define BB_MAX_TERRAIN_GRID      257
 #define BB_MAX_TERRAIN_CELLS     (BB_MAX_TERRAIN_GRID * BB_MAX_TERRAIN_GRID)
