@@ -1,0 +1,112 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\main.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback_bridge.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\tex_loader.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\b3d_loader.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\mesh3ds_loader.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\wav_loader.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_arenas.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_math.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_string.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_obj.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_file.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_runtime.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_dispatch.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_world.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_mesh.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_collision.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_world_api.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx\gfx_d3d11.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform\platform_win32.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform\audio_winmm.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\bb_rng.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\rollback.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\net_udp.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_data.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_0.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_1.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_2.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_3.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_4.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_5.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_6.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_7.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{4A074B32-689D-3FE2-B8D9-C13A5BACADE9}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\build\CMakeFiles\2cbce755bc3874a436f20ac6a42be28d\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{6C59A93C-0E12-33B1-8B03-5FA4A34969C1}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
