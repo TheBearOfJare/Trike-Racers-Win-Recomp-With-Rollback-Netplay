@@ -66,6 +66,13 @@ static void test_hierarchy_and_tform(BBWorld *w) {
     bb_position_entity(w, child,  0.0f, 0.0f, 10.0f, 1);
     bb_point_entity(w, parent, child, 0.0f);
     check(approx(bb_entity_yaw(w, parent, 1), 0.0f, 0.5f), "PointEntity +Z yaw=0");
+
+    /* AlignToVector axis=2 must preserve existing yaw instead of snapping to +Z */
+    bb_rotate_entity(w, parent, 0.0f, 90.0f, 0.0f, 1);
+    bb_align_to_vector(w, parent, 0.0f, 1.0f, 0.0f, 2, 1.0f);
+    check(approx(bb_entity_yaw(w, parent, 1), 90.0f, 0.5f), "AlignToVector axis=2 preserves yaw=90");
+    bb_align_to_vector(w, parent, 0.0f, 0.98058f, 0.19612f, 2, 1.0f);
+    check(approx(bb_entity_yaw(w, parent, 1), 90.0f, 1.5f), "AlignToVector axis=2 slope preserves yaw=90");
 }
 
 static void test_procedural_mesh_and_terrain(BBWorld *w) {
@@ -353,6 +360,40 @@ static void test_arena_compaction_and_reclaim(BBWorld *w) {
           "freeing last entity resets surface/vert/idx high-water marks to 0");
 }
 
+static void test_hidden_pivot_floor_and_teleport(BBWorld *w) {
+    printf("=== 9. Hidden Pivot Floor Collision & EntityType Teleport Reset ===\n");
+    bb_world_reset(w);
+    bb_collisions(w, 2, 1, BB_COLL_METHOD_POLYGON, BB_COLL_RESP_SLIDE);
+
+    int32_t floor = bb_create_plane(w, 4, 0);
+    bb_position_entity(w, floor, 0.0f, 1.0f, 0.0f, 1);
+    bb_entity_type(w, floor, 1, 0);
+
+    int32_t racer = bb_create_pivot(w, 0);
+    bb_hide_entity(w, racer); /* matches Blitz3D hidden collision pivots */
+    bb_entity_type(w, racer, 2, 0);
+    bb_entity_radius(w, racer, 0.2f, 0.2f);
+    bb_position_entity(w, racer, 0.0f, 2.0f, 0.0f, 1);
+    bb_reset_entity(w, racer);
+
+    bool ever_hit = false;
+    for (int f = 0; f < 30; ++f) {
+        bb_translate_entity(w, racer, 0.0f, -0.25f, 0.0f, 1);
+        bb_update_world(w, 1.0f);
+        if (bb_count_collisions(w, racer) > 0) ever_hit = true;
+    }
+    check(ever_hit && bb_entity_y(w, racer, 1) >= 1.18f,
+          "hidden collision pivot stops on floor instead of falling through");
+
+    /* Teleport pattern: EntityType(0) -> PositionEntity -> EntityType(2) must reset old_world_pos */
+    bb_entity_type(w, racer, 0, 0);
+    bb_position_entity(w, racer, 0.0f, 0.2f, 0.0f, 1);
+    bb_entity_type(w, racer, 2, 0);
+    bb_update_world(w, 1.0f);
+    check(bb_count_collisions(w, racer) == 0 && approx(bb_entity_y(w, racer, 1), 0.2f, 1e-3f),
+          "EntityType 0->2 resets old_world_pos for teleports");
+}
+
 int main(void) {
     const char *root = "c:\\Users\\darkp\\Documents\\Trike-Racers_Win_EN_CD\\game_files";
     if (!vfs_set_root(root)) {
@@ -371,6 +412,7 @@ int main(void) {
     test_subsystems_api_links(w);
     test_brush_copy_by_value(w);
     test_arena_compaction_and_reclaim(w);
+    test_hidden_pivot_floor_and_teleport(w);
 
     bb_world_destroy(w);
     vfs_shutdown();

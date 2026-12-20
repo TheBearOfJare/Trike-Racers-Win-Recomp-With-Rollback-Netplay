@@ -421,7 +421,11 @@ void vfs_strip_author_path(const char *raw_path, char *out_buf, size_t out_cap) 
     snprintf(out_buf, out_cap, "%s", result);
 }
 
-size_t vfs_indexed_count(void) {
-    return g_entry_count;
+size_t vfs_list_dir(const char *rel_path, char **out_buf, int max_entries, bool create_dirs) {
+    (void)rel_path;
+    (void)out_buf;
+    (void)max_entries;
+    (void)create_dirs;
+    return 0;
 }
 

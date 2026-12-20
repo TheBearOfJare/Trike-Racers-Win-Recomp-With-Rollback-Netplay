@@ -285,7 +285,14 @@ void bb_clear_collisions(BBWorld *w) {
 static void set_entity_type_rec(BBWorld *w, int32_t ent_h, int32_t ctype, int32_t rec) {
     BBEntity *e = bb_ent_get(w, ent_h);
     if (!e) return;
+    int32_t prev = e->coll_type;
     e->coll_type = ctype;
+    /* Blitz3D resets collision previous-position on 0 -> non-zero (teleport pattern) */
+    if (prev == 0 && ctype != 0) {
+        bb_ent_update_world(w, ent_h);
+        e->old_world_pos = e->world_pos;
+        e->reset_pending = false;
+    }
     if (rec) {
         for (int32_t c = e->first_child; c > 0; c = w->entities[c].next_sibling) {
             set_entity_type_rec(w, c, ctype, 1);
@@ -376,7 +383,8 @@ void bb_update_world(BBWorld *w, float elapsed) {
     const float eps = 0.002f;
     for (int32_t si = 1; si <= w->entity_hwm; ++si) {
         BBEntity *src = &w->entities[si];
-        if (!src->used || !src->visible || src->coll_type == 0) continue;
+        /* Blitz3D UpdateWorld collides hidden entities too (e.g. hidden player collision pivots) */
+        if (!src->used || src->coll_type == 0) continue;
 
         /* Check if this entity participates as a source in any pair */
         bool is_src = false;

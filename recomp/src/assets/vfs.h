@@ -47,6 +47,11 @@ bool vfs_write_file(const char *rel_path, const void *data, size_t size);
 /* Free buffer allocated by vfs_read_file / vfs_read_os_file. */
 void vfs_free(void *ptr);
 
+/* List directory entries under a VFS path (case-insensitive listing).
+ * Writes NULL-terminated relative paths into out_buf array. Returns number of entries.
+ * Creates parent directories for `rel_path` if `create_dirs` is true and it doesn't exist. */
+size_t vfs_list_dir(const char *rel_path, char **out_buf, int max_entries, bool create_dirs);
+
 /* Strip hardcoded author path prefixes (e.g. "D:/BlitzSource/TriCycleRacer(s)/")
  * and normalize backslashes. Writes relative path (or basename fallback) into out_buf. */
 void vfs_strip_author_path(const char *raw_path, char *out_buf, size_t out_cap);

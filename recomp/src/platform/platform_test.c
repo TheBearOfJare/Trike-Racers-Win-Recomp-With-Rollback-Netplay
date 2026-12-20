@@ -118,6 +118,22 @@ static void test_keyboard_mouse_input(void) {
     CHECK(bb_plat_key_hit(TR_DIK_SPACE) == 0, "FlushKeys clears hits");
     plat_inject_key_event(TR_DIK_SPACE, 0);
 
+    /* Verify Arrow keys satisfy Gfx/options P1 numpad defaults (72/77/80/75) in live mode */
+    plat_inject_key_event(TR_DIK_UP, 1);
+    CHECK(bb_plat_key_down(TR_DIK_NUMPAD8) == 1, "Arrow UP drives live KeyDown(NUMPAD8=72)");
+    CHECK(bb_plat_key_hit(TR_DIK_NUMPAD8) == 1,  "Arrow UP drives live KeyHit(NUMPAD8=72)");
+    plat_inject_key_event(TR_DIK_UP, 0);
+    CHECK(bb_plat_key_down(TR_DIK_NUMPAD8) == 0, "Arrow UP release clears KeyDown(NUMPAD8=72)");
+    plat_inject_key_event(TR_DIK_RIGHT, 1);
+    CHECK(bb_plat_key_down(TR_DIK_NUMPAD6) == 1, "Arrow RIGHT drives live KeyDown(NUMPAD6=77)");
+    plat_inject_key_event(TR_DIK_RIGHT, 0);
+    plat_inject_key_event(TR_DIK_DOWN, 1);
+    CHECK(bb_plat_key_down(TR_DIK_NUMPAD2) == 1, "Arrow DOWN drives live KeyDown(NUMPAD2=80)");
+    plat_inject_key_event(TR_DIK_DOWN, 0);
+    plat_inject_key_event(TR_DIK_LEFT, 1);
+    CHECK(bb_plat_key_down(TR_DIK_NUMPAD4) == 1, "Arrow LEFT drives live KeyDown(NUMPAD4=75)");
+    plat_inject_key_event(TR_DIK_LEFT, 0);
+
     plat_inject_mouse_move(100, 200);
     plat_inject_mouse_move(115, 190);
     CHECK(bb_plat_mouse_x() == 115, "MouseX == 115");

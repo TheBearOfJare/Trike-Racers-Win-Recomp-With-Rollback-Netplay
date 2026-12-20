@@ -1268,24 +1268,45 @@ void plat_poll_gamepads(void) {
 /* bb_plat_* Keyboard / Mouse / Joy APIs (bb_subsystems.h)                    */
 /* -------------------------------------------------------------------------- */
 
+static int32_t dik_arrow_alias_for_numpad(int32_t dik) {
+    /* game_files/Gfx/options stores P1 directions as 72/77/80/75 (NUMPAD8/6/2/4).
+     * Accept standard arrow keys (200/205/208/203) seamlessly on modern keyboards. */
+    switch (dik) {
+    case TR_DIK_NUMPAD8: return TR_DIK_UP;
+    case TR_DIK_NUMPAD6: return TR_DIK_RIGHT;
+    case TR_DIK_NUMPAD2: return TR_DIK_DOWN;
+    case TR_DIK_NUMPAD4: return TR_DIK_LEFT;
+    default:             return 0;
+    }
+}
+
 int32_t bb_plat_key_down(int32_t key) {
+    int32_t alias;
     if (key <= 0 || key >= 256) return 0;
     if (plat_is_input_override_active()) {
         /* Strict determinism: never read live async OS keyboard state during sim/replay. */
         int hit = player_override_key_down(0, key) || player_override_key_down(1, key);
         return hit ? 1 : 0;
     }
-    return g_plat.key_down[key] ? 1 : 0;
+    if (g_plat.key_down[key]) return 1;
+    alias = dik_arrow_alias_for_numpad(key);
+    if (alias > 0 && g_plat.key_down[alias]) return 1;
+    return 0;
 }
 
 int32_t bb_plat_key_hit(int32_t key) {
-    int32_t count;
+    int32_t count, alias;
     if (key <= 0 || key >= 256) return 0;
     if (plat_is_input_override_active()) {
         return 0;
     }
     count = g_plat.key_hit[key];
     g_plat.key_hit[key] = 0;
+    alias = dik_arrow_alias_for_numpad(key);
+    if (alias > 0) {
+        count += g_plat.key_hit[alias];
+        g_plat.key_hit[alias] = 0;
+    }
     return count;
 }
 

@@ -907,22 +907,47 @@ void bb_align_to_vector(BBWorld *w, int32_t entity, float vx, float vy, float vz
         });
     }
 
+    BBVec3 right_old = bb_vec3_normalize((BBVec3){ rmat.m[0][0], rmat.m[1][0], rmat.m[2][0] });
+    BBVec3 up_old    = bb_vec3_normalize((BBVec3){ rmat.m[0][1], rmat.m[1][1], rmat.m[2][1] });
+    BBVec3 fwd_old   = bb_vec3_normalize((BBVec3){ rmat.m[0][2], rmat.m[1][2], rmat.m[2][2] });
+    if (!(bb_vec3_dot(right_old, right_old) >= 0.5f)) right_old = (BBVec3){1,0,0};
+    if (!(bb_vec3_dot(up_old, up_old) >= 0.5f))       up_old    = (BBVec3){0,1,0};
+    if (!(bb_vec3_dot(fwd_old, fwd_old) >= 0.5f))     fwd_old   = (BBVec3){0,0,1};
+
     BBVec3 right, up, fwd;
     if (axis == 2) {
+        /* Preserve entity yaw/forward when aligning up (+Y) to ground normal */
         up = target;
-        BBVec3 ref = (fabsf(up.z) < 0.99f) ? (BBVec3){0,0,1} : (BBVec3){1,0,0};
-        right = bb_vec3_normalize(bb_vec3_cross(up, ref));
-        fwd = bb_vec3_cross(right, up);
+        right = bb_vec3_normalize(bb_vec3_cross(up, fwd_old));
+        if (!(bb_vec3_dot(right, right) >= 0.5f)) {
+            fwd = bb_vec3_normalize(bb_vec3_cross(right_old, up));
+            if (!(bb_vec3_dot(fwd, fwd) >= 0.5f)) fwd = (BBVec3){0,0,1};
+            right = bb_vec3_normalize(bb_vec3_cross(up, fwd));
+        } else {
+            fwd = bb_vec3_normalize(bb_vec3_cross(right, up));
+        }
     } else if (axis == 1) {
+        /* Preserve entity up when aligning right (+X) */
         right = target;
-        BBVec3 ref = (fabsf(right.y) < 0.99f) ? (BBVec3){0,1,0} : (BBVec3){0,0,1};
-        fwd = bb_vec3_normalize(bb_vec3_cross(right, ref));
-        up = bb_vec3_cross(fwd, right);
+        fwd = bb_vec3_normalize(bb_vec3_cross(right, up_old));
+        if (!(bb_vec3_dot(fwd, fwd) >= 0.5f)) {
+            up = bb_vec3_normalize(bb_vec3_cross(fwd_old, right));
+            if (!(bb_vec3_dot(up, up) >= 0.5f)) up = (BBVec3){0,1,0};
+            fwd = bb_vec3_normalize(bb_vec3_cross(right, up));
+        } else {
+            up = bb_vec3_normalize(bb_vec3_cross(fwd, right));
+        }
     } else {
+        /* Preserve entity up/roll when aligning forward (+Z) */
         fwd = target;
-        BBVec3 ref = (fabsf(fwd.y) < 0.99f) ? (BBVec3){0,1,0} : (BBVec3){0,0,1};
-        right = bb_vec3_normalize(bb_vec3_cross(ref, fwd));
-        up = bb_vec3_cross(fwd, right);
+        right = bb_vec3_normalize(bb_vec3_cross(up_old, fwd));
+        if (!(bb_vec3_dot(right, right) >= 0.5f)) {
+            up = bb_vec3_normalize(bb_vec3_cross(fwd, right_old));
+            if (!(bb_vec3_dot(up, up) >= 0.5f)) up = (BBVec3){0,1,0};
+            right = bb_vec3_normalize(bb_vec3_cross(up, fwd));
+        } else {
+            up = bb_vec3_normalize(bb_vec3_cross(fwd, right));
+        }
     }
 
     BBMat4 nw = bb_mat4_identity();
