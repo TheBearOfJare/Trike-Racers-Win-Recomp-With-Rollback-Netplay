@@ -441,7 +441,16 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
             gs->indices      = &w->indices[sf->idx_start];
             gs->index_count  = sf->idx_count;
 
-            if (sf->brush > 0 && sf->brush <= w->brush_hwm && w->brushes[sf->brush].used) {
+            if (sf->has_brush) {
+                gs->tex0       = sf->brush_tex[0] ? sf->brush_tex[0] : e->tex[0];
+                gs->tex1       = sf->brush_tex[1] ? sf->brush_tex[1] : e->tex[1];
+                gs->color_r    = sf->brush_r / 255.0f;
+                gs->color_g    = sf->brush_g / 255.0f;
+                gs->color_b    = sf->brush_b / 255.0f;
+                gs->alpha      = sf->brush_alpha;
+                gs->fx         = sf->brush_fx;
+                gs->blend      = sf->brush_blend;
+            } else if (sf->brush > 0 && sf->brush <= w->brush_hwm && w->brushes[sf->brush].used) {
                 const BBBrush *br = &w->brushes[sf->brush];
                 gs->tex0       = br->tex[0] ? br->tex[0] : e->tex[0];
                 gs->tex1       = br->tex[1] ? br->tex[1] : e->tex[1];
@@ -449,8 +458,8 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
                 gs->color_g    = br->g / 255.0f;
                 gs->color_b    = br->b / 255.0f;
                 gs->alpha      = br->alpha;
-                gs->fx         = br->fx | e->fx;
-                gs->blend      = br->blend ? br->blend : e->blend;
+                gs->fx         = br->fx;
+                gs->blend      = br->blend;
             } else {
                 gs->tex0       = e->tex[0];
                 gs->tex1       = e->tex[1];

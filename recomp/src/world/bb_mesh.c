@@ -928,14 +928,15 @@ static int32_t find_or_create_skel(BBWorld *w, const char *file, const B3DModel 
             bd->parent = (raw_par >= 0 && raw_par < 256) ? node_to_bone[raw_par] : -1;
             bd->rest_pos = (BBVec3){ n->pos[0], n->pos[1], n->pos[2] };
             bd->rest_scale = (BBVec3){ n->scale[0], n->scale[1], n->scale[2] };
-            bd->rest_rot = (BBQuat){ n->rot[0], n->rot[1], n->rot[2], n->rot[3] };
+            /* Blitz3D B3D quaternions are stored conjugated relative to bb_mat4_from_quat_trs */
+            bd->rest_rot = (BBQuat){ n->rot[0], -n->rot[1], -n->rot[2], -n->rot[3] };
 
             uint32_t kc = n->key_count < BB_MAX_BONE_KEYS ? n->key_count : BB_MAX_BONE_KEYS;
             bd->key_count = kc;
             for (uint32_t k = 0; k < kc; ++k) {
                 bd->keys[k].frame = (float)n->keys[k].frame;
                 bd->keys[k].pos = (BBVec3){ n->keys[k].pos[0], n->keys[k].pos[1], n->keys[k].pos[2] };
-                bd->keys[k].rot = (BBQuat){ n->keys[k].rot[0], n->keys[k].rot[1], n->keys[k].rot[2], n->keys[k].rot[3] };
+                bd->keys[k].rot = (BBQuat){ n->keys[k].rot[0], -n->keys[k].rot[1], -n->keys[k].rot[2], -n->keys[k].rot[3] };
                 bd->keys[k].flags = n->keys[k].flags;
             }
 
@@ -1073,16 +1074,17 @@ static int32_t load_3ds_into_world(BBWorld *w, const char *file, int32_t parent)
         const M3DSObject *obj = &m.objects[oi];
         int32_t sf = bb_create_surface(w, root, 0);
         if (!sf) continue;
+        /* Match Blitz3D loader_3ds.cpp: 3DS is RH Z-up -> Blitz3D LH Y-up (swap Y/Z, flip V, reverse winding) */
         for (uint32_t vi = 0; vi < obj->vertex_count; ++vi) {
             const M3DSVertex *vt = &obj->vertices[vi];
-            int32_t idx = bb_add_vertex(w, sf, vt->x, vt->y, vt->z, vt->u, vt->v, 1.0f);
-            bb_vertex_normal(w, sf, idx, vt->nx, vt->ny, vt->nz);
+            int32_t idx = bb_add_vertex(w, sf, vt->x, vt->z, vt->y, vt->u, 1.0f - vt->v, 1.0f);
+            bb_vertex_normal(w, sf, idx, vt->nx, vt->nz, vt->ny);
         }
         for (uint32_t t = 0; t < obj->tri_count; ++t) {
             bb_add_triangle(w, sf,
                 (int32_t)obj->indices[t * 3 + 0],
-                (int32_t)obj->indices[t * 3 + 1],
-                (int32_t)obj->indices[t * 3 + 2]);
+                (int32_t)obj->indices[t * 3 + 2],
+                (int32_t)obj->indices[t * 3 + 1]);
         }
     }
 

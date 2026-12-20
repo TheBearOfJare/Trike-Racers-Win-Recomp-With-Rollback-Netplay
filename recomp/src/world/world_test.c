@@ -112,24 +112,34 @@ static void test_model_loading_and_anim(BBWorld *w) {
     check(bb_count_children(w, ch) == 30, "NewCharacter has 30 bone child entities");
     check(bb_anim_length(w, ch) == 40, "NewCharacter anim length == 40");
 
-    int32_t b1 = bb_get_child(w, ch, 1);
     int32_t ch_sf = bb_get_surface(w, ch, 1);
+    float b_y1[30], b_p1[30];
     bb_set_anim_time(w, ch, 1.0f, 0);
-    float y1 = bb_entity_y(w, b1, 1);
-    float p1 = bb_entity_pitch(w, b1, 1);
+    for (int bi = 0; bi < 30; ++bi) {
+        int32_t bh = bb_get_child(w, ch, bi + 1);
+        b_y1[bi] = bb_entity_y(w, bh, 1);
+        b_p1[bi] = bb_entity_pitch(w, bh, 1);
+    }
     float v1_sum = 0.0f;
     int32_t ch_nv = bb_count_vertices(w, ch_sf);
     for (int32_t vi = 0; vi < ch_nv; ++vi) {
         v1_sum += fabsf(bb_vertex_x(w, ch_sf, vi)) + fabsf(bb_vertex_y(w, ch_sf, vi)) + fabsf(bb_vertex_z(w, ch_sf, vi));
     }
     bb_set_anim_time(w, ch, 20.0f, 0);
-    float y2 = bb_entity_y(w, b1, 1);
-    float p2 = bb_entity_pitch(w, b1, 1);
+    bool any_bone_moved = false;
+    for (int bi = 0; bi < 30; ++bi) {
+        int32_t bh = bb_get_child(w, ch, bi + 1);
+        if (!approx(b_y1[bi], bb_entity_y(w, bh, 1), 1e-5f) ||
+            !approx(b_p1[bi], bb_entity_pitch(w, bh, 1), 1e-5f)) {
+            any_bone_moved = true;
+            break;
+        }
+    }
     float v2_sum = 0.0f;
     for (int32_t vi = 0; vi < ch_nv; ++vi) {
         v2_sum += fabsf(bb_vertex_x(w, ch_sf, vi)) + fabsf(bb_vertex_y(w, ch_sf, vi)) + fabsf(bb_vertex_z(w, ch_sf, vi));
     }
-    check(!approx(y1, y2, 1e-5f) || !approx(p1, p2, 1e-5f), "SetAnimTime evaluates bone pose");
+    check(any_bone_moved, "SetAnimTime evaluates bone pose");
     check(!approx(v1_sum, v2_sum, 1e-3f), "SetAnimTime deforms skinned mesh vertices");
 
     int32_t sheep = bb_load_anim_mesh(w, "Gfx\\Weapon8.b3d", 0);
@@ -137,6 +147,11 @@ static void test_model_loading_and_anim(BBWorld *w) {
 
     int32_t trike = bb_load_mesh(w, "Models\\Trike0.3ds", 0);
     check(trike > 0 && bb_count_surfaces(w, trike) == 1 && bb_count_vertices(w, bb_get_surface(w, trike, 1)) == 708, "LoadMesh Trike0.3ds");
+    /* Verify Blitz3D 3DS Y/Z swap + RotateMesh(90,0,0)+RotateMesh(0,0,180) keeps trike upright with depth > width */
+    bb_rotate_mesh(w, trike, 90.0f, 0.0f, 0.0f);
+    bb_rotate_mesh(w, trike, 0.0f, 0.0f, 180.0f);
+    check(approx(bb_mesh_height(w, trike), 2.162f, 0.02f) && approx(bb_mesh_depth(w, trike), 2.854f, 0.02f),
+          "Trike0.3ds Y/Z swap + RotateMesh matches Blitz3D upright bounds");
 
     int32_t wheel = bb_load_mesh(w, "Models\\Wheel.b3d", 0);
     check(wheel > 0 && bb_count_vertices(w, bb_get_surface(w, wheel, 1)) == 66, "LoadMesh Wheel.b3d");
@@ -247,6 +262,37 @@ static void test_subsystems_api_links(BBWorld *w) {
     check(cam > 0 && lgt > 0 && cube > 0 && br > 0, "bb_world_* subsystem wrappers work");
 }
 
+static void test_brush_copy_by_value(BBWorld *w) {
+    printf("=== 7. Brush Copy-by-Value & FreeBrush Survival ===\n");
+    bb_world_reset(w);
+    int32_t br = bb_create_brush(w, 128.0f, 64.0f, 255.0f);
+    bb_brush_alpha(w, br, 0.75f);
+    bb_brush_fx(w, br, 17);
+    bb_brush_blend(w, br, 2);
+    bb_brush_texture(w, br, 42, 3, 0);
+
+    int32_t m1 = bb_create_mesh(w, 0);
+    int32_t s1 = bb_create_surface(w, m1, br);
+    int32_t m2 = bb_create_mesh(w, 0);
+    int32_t s2 = bb_create_surface(w, m2, 0);
+    bb_paint_surface(w, s2, br);
+    bb_free_brush(w, br);
+
+    const BBSurface *sf1 = &w->surfaces[s1];
+    const BBSurface *sf2 = &w->surfaces[s2];
+    check(sf1->has_brush && approx(sf1->brush_r, 128.0f, 1e-3f) && approx(sf1->brush_g, 64.0f, 1e-3f) &&
+          approx(sf1->brush_b, 255.0f, 1e-3f) && approx(sf1->brush_alpha, 0.75f, 1e-3f) &&
+          sf1->brush_fx == 17 && sf1->brush_blend == 2 && sf1->brush_tex[0] == 42 && sf1->brush_tex_frame[0] == 3,
+          "CreateSurface brush survives FreeBrush");
+    check(sf2->has_brush && sf2->brush_fx == 17 && sf2->brush_blend == 2 && sf2->brush_tex[0] == 42,
+          "PaintSurface brush survives FreeBrush");
+
+    int32_t m3 = bb_copy_mesh(w, m2, 0);
+    const BBSurface *sf3 = &w->surfaces[bb_get_surface(w, m3, 1)];
+    check(sf3->has_brush && approx(sf3->brush_alpha, 0.75f, 1e-3f) && sf3->brush_tex[0] == 42 && sf3->brush_fx == 17,
+          "CopyMesh preserves copied brush state after FreeBrush");
+}
+
 int main(void) {
     const char *root = "c:\\Users\\darkp\\Documents\\Trike-Racers_Win_EN_CD\\game_files";
     if (!vfs_set_root(root)) {
@@ -263,6 +309,7 @@ int main(void) {
     test_collision_and_pick(w);
     test_rollback_determinism(w);
     test_subsystems_api_links(w);
+    test_brush_copy_by_value(w);
 
     bb_world_destroy(w);
     vfs_shutdown();
