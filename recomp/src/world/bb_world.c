@@ -523,12 +523,19 @@ static void attach_to_parent(BBWorld *w, int32_t handle, int32_t parent) {
     BBEntity *p = bb_ent_get(w, parent);
     if (!p) return;
     e->parent = parent;
-    e->prev_sibling = 0;
-    e->next_sibling = p->first_child;
-    if (p->first_child > 0) {
-        w->entities[p->first_child].prev_sibling = handle;
+    e->next_sibling = 0;
+    /* Append to tail to preserve Blitz3D FIFO GetChild(parent, 1..N) ordering */
+    if (p->first_child == 0) {
+        e->prev_sibling = 0;
+        p->first_child = handle;
+    } else {
+        int32_t tail = p->first_child;
+        while (w->entities[tail].next_sibling > 0) {
+            tail = w->entities[tail].next_sibling;
+        }
+        w->entities[tail].next_sibling = handle;
+        e->prev_sibling = tail;
     }
-    p->first_child = handle;
 }
 
 int32_t bb_ent_alloc(BBWorld *w, int32_t kind, int32_t parent) {
@@ -770,15 +777,7 @@ int32_t bb_find_child(const BBWorld *w, int32_t entity, const char *name) {
 
 void bb_position_entity(BBWorld *w, int32_t entity, float x, float y, float z, int32_t global) {
     BBEntity *e = bb_ent_get(w, entity);
-    if (!e) return;
-    if (entity == 354 || entity == 394 || entity == 434) {
-        static int npos = 0;
-        if (npos++ < 20) fprintf(stderr, "[POS] ent=%d parent=%d g=%d (%g,%g,%g)\n", entity, e->parent, global, x, y, z);
-    }
-    if (!isfinite(x) || !isfinite(y) || !isfinite(z)) {
-        static int nlog = 0;
-        if (nlog++ < 10) fprintf(stderr, "[NaN] bb_position_entity ent=%d (%s) g=%d in=(%g,%g,%g)\n", entity, e->name, global, x, y, z);
-    }
+    if (!e || !isfinite(x) || !isfinite(y) || !isfinite(z)) return;
     if (global && e->parent > 0 && bb_ent_get(w, e->parent)) {
         bb_ent_update_world(w, e->parent);
         BBMat4 inv_p = bb_mat4_inverse_affine(&w->entities[e->parent].world_mat);
@@ -791,15 +790,7 @@ void bb_position_entity(BBWorld *w, int32_t entity, float x, float y, float z, i
 
 void bb_translate_entity(BBWorld *w, int32_t entity, float x, float y, float z, int32_t global) {
     BBEntity *e = bb_ent_get(w, entity);
-    if (!e) return;
-    if (entity == 354 || entity == 394 || entity == 434) {
-        static int ntr = 0;
-        if (ntr++ < 20) fprintf(stderr, "[TR] ent=%d pos=(%g,%g,%g) d=(%g,%g,%g) g=%d\n", entity, e->pos.x, e->pos.y, e->pos.z, x, y, z, global);
-    }
-    if (!isfinite(x) || !isfinite(y) || !isfinite(z)) {
-        static int nlog = 0;
-        if (nlog++ < 10) fprintf(stderr, "[NaN] bb_translate_entity ent=%d (%s) g=%d in=(%g,%g,%g)\n", entity, e->name, global, x, y, z);
-    }
+    if (!e || !isfinite(x) || !isfinite(y) || !isfinite(z)) return;
     if (global && e->parent > 0 && bb_ent_get(w, e->parent)) {
         bb_ent_update_world(w, e->parent);
         BBMat4 inv_p = bb_mat4_inverse_affine(&w->entities[e->parent].world_mat);
@@ -813,11 +804,7 @@ void bb_translate_entity(BBWorld *w, int32_t entity, float x, float y, float z, 
 
 void bb_move_entity(BBWorld *w, int32_t entity, float x, float y, float z) {
     BBEntity *e = bb_ent_get(w, entity);
-    if (!e) return;
-    if (!isfinite(x) || !isfinite(y) || !isfinite(z)) {
-        static int nlog = 0;
-        if (nlog++ < 10) fprintf(stderr, "[NaN] bb_move_entity ent=%d (%s) in=(%g,%g,%g)\n", entity, e->name, x, y, z);
-    }
+    if (!e || !isfinite(x) || !isfinite(y) || !isfinite(z)) return;
     BBMat4 r = bb_mat4_from_trs((BBVec3){0,0,0}, e->rot, (BBVec3){1,1,1});
     BBVec3 d = bb_mat4_mul_vec(&r, (BBVec3){ x, y, z });
     e->pos.x += d.x; e->pos.y += d.y; e->pos.z += d.z;
@@ -826,11 +813,7 @@ void bb_move_entity(BBWorld *w, int32_t entity, float x, float y, float z) {
 
 void bb_rotate_entity(BBWorld *w, int32_t entity, float pitch, float yaw, float roll, int32_t global) {
     BBEntity *e = bb_ent_get(w, entity);
-    if (!e) return;
-    if (!isfinite(pitch) || !isfinite(yaw) || !isfinite(roll)) {
-        static int nlog = 0;
-        if (nlog++ < 10) fprintf(stderr, "[NaN] bb_rotate_entity ent=%d (%s) g=%d in=(%g,%g,%g)\n", entity, e->name, global, pitch, yaw, roll);
-    }
+    if (!e || !isfinite(pitch) || !isfinite(yaw) || !isfinite(roll)) return;
     if (global && e->parent > 0 && bb_ent_get(w, e->parent)) {
         bb_ent_update_world(w, e->parent);
         BBMat4 inv_p = bb_mat4_inverse_affine(&w->entities[e->parent].world_mat);
@@ -895,13 +878,9 @@ void bb_point_entity(BBWorld *w, int32_t entity, int32_t target, float roll) {
 
 void bb_align_to_vector(BBWorld *w, int32_t entity, float vx, float vy, float vz, int32_t axis, float rate) {
     BBEntity *e = bb_ent_get(w, entity);
-    if (!e) return;
-    if (entity == 357 || entity == 397 || entity == 437 || !isfinite(vx) || !isfinite(vy) || !isfinite(vz) || !isfinite(rate)) {
-        static int nlog = 0;
-        if (nlog++ < 10) fprintf(stderr, "[ALIGN] ent=%d pos=(%g,%g,%g) in=(%g,%g,%g) axis=%d rate=%g\n", entity, e->pos.x, e->pos.y, e->pos.z, vx, vy, vz, axis, rate);
-    }
+    if (!e || !isfinite(vx) || !isfinite(vy) || !isfinite(vz) || !isfinite(rate)) return;
     BBVec3 target = bb_vec3_normalize((BBVec3){ vx, vy, vz });
-    if (bb_vec3_dot(target, target) < 0.5f) return;
+    if (!(bb_vec3_dot(target, target) >= 0.5f)) return;
 
     bb_ent_update_world(w, entity);
     BBMat4 rmat = e->world_mat;
@@ -952,12 +931,7 @@ void bb_align_to_vector(BBWorld *w, int32_t entity, float vx, float vy, float vz
 float bb_entity_x(BBWorld *w, int32_t entity, int32_t global) {
     BBEntity *e = bb_ent_get(w, entity);
     if (!e) return 0.0f;
-    if (!global) {
-        if (entity == 354 || entity == 394 || entity == 434) {
-            static int n = 0; if (n++ < 15) fprintf(stderr, "[EX] ent=%d -> %g\n", entity, e->pos.x);
-        }
-        return e->pos.x;
-    }
+    if (!global) return e->pos.x;
     bb_ent_update_world(w, entity);
     return e->world_pos.x;
 }
@@ -1004,10 +978,6 @@ float bb_entity_roll(BBWorld *w, int32_t entity, int32_t global) {
 
 void bb_tform_point(BBWorld *w, float x, float y, float z, int32_t src_ent, int32_t dst_ent) {
     if (!w) return;
-    if (!isfinite(x) || !isfinite(y) || !isfinite(z)) {
-        static int nlog = 0;
-        if (nlog++ < 10) fprintf(stderr, "[NaN] bb_tform_point src=%d dst=%d in=(%g,%g,%g)\n", src_ent, dst_ent, x, y, z);
-    }
     BBVec3 p = { x, y, z };
     if (src_ent > 0 && bb_ent_get(w, src_ent)) {
         bb_ent_update_world(w, src_ent);
@@ -1209,6 +1179,97 @@ void bb_world_eval_skeleton(BBWorld *w, int32_t entity) {
     if (!e || e->skel_id <= 0 || e->skel_id > w->skel_count) return;
     const BBSkeletonTemplate *sk = &w->skeletons[e->skel_id];
     apply_bone_pose_recursive(w, sk, entity, e->anim_time);
+
+    /* Linear-blend skinning onto the root mesh's first surface */
+    if (sk->base_vert_count > 0 && sk->bone_count > 0 && sk->weight_count > 0 && e->surface_count > 0) {
+        int32_t sh = e->surfaces[0];
+        if (sh > 0 && sh <= BB_MAX_SURFACES && w->surfaces[sh].used) {
+            BBSurface *sf = &w->surfaces[sh];
+            uint32_t nv = sf->vert_count < sk->base_vert_count ? sf->vert_count : sk->base_vert_count;
+            if (nv > 0 && nv <= BB_MAX_SKEL_VERTS) {
+                BBMat4 glob[BB_MAX_BONES];
+                BBMat4 skin[BB_MAX_BONES];
+                bool computed[BB_MAX_BONES];
+                memset(computed, 0, sizeof(computed));
+
+                /* Compute hierarchical bone global transforms (top-down with memoization) */
+                for (uint32_t pass = 0; pass < sk->bone_count; ++pass) {
+                    bool progress = false;
+                    for (uint32_t bi = 0; bi < sk->bone_count; ++bi) {
+                        if (computed[bi]) continue;
+                        int32_t par = sk->bones[bi].parent;
+                        if (par >= 0 && (uint32_t)par < sk->bone_count && !computed[par]) continue;
+                        BBVec3 bp; BBQuat bq;
+                        eval_bone_key(&sk->bones[bi], e->anim_time, &bp, &bq);
+                        BBMat4 loc = bb_mat4_from_quat_trs(bp, bq, sk->bones[bi].rest_scale);
+                        if (par >= 0 && (uint32_t)par < sk->bone_count) {
+                            glob[bi] = bb_mat4_mul(&glob[par], &loc);
+                        } else {
+                            glob[bi] = loc;
+                        }
+                        skin[bi] = bb_mat4_mul(&glob[bi], &sk->inv_bind[bi]);
+                        computed[bi] = true;
+                        progress = true;
+                    }
+                    if (!progress) break;
+                }
+
+                BBVec3 acc_p[BB_MAX_SKEL_VERTS];
+                BBVec3 acc_n[BB_MAX_SKEL_VERTS];
+                float  acc_w[BB_MAX_SKEL_VERTS];
+                memset(acc_p, 0, nv * sizeof(BBVec3));
+                memset(acc_n, 0, nv * sizeof(BBVec3));
+                memset(acc_w, 0, nv * sizeof(float));
+
+                for (uint32_t bi = 0; bi < sk->bone_count; ++bi) {
+                    if (!computed[bi]) continue;
+                    const BBBoneDef *bd = &sk->bones[bi];
+                    const BBMat4 *sm = &skin[bi];
+                    for (uint32_t wi = 0; wi < bd->weight_count; ++wi) {
+                        const BBBoneWeight *bw = &sk->weights[bd->weight_start + wi];
+                        uint32_t vid = bw->vert_id;
+                        float wt = bw->weight;
+                        if (vid >= nv || wt <= 0.0f) continue;
+                        BBVec3 tp = bb_mat4_mul_point(sm, sk->base_pos[vid]);
+                        BBVec3 tn = bb_mat4_mul_vec(sm, sk->base_norm[vid]);
+                        acc_p[vid].x += tp.x * wt;
+                        acc_p[vid].y += tp.y * wt;
+                        acc_p[vid].z += tp.z * wt;
+                        acc_n[vid].x += tn.x * wt;
+                        acc_n[vid].y += tn.y * wt;
+                        acc_n[vid].z += tn.z * wt;
+                        acc_w[vid]   += wt;
+                    }
+                }
+
+                BBVertex *verts = &w->vertices[sf->vert_start];
+                for (uint32_t v = 0; v < nv; ++v) {
+                    if (acc_w[v] > 1e-6f) {
+                        float iw = 1.0f / acc_w[v];
+                        verts[v].x = acc_p[v].x * iw;
+                        verts[v].y = acc_p[v].y * iw;
+                        verts[v].z = acc_p[v].z * iw;
+                        BBVec3 nn = bb_vec3_normalize(acc_n[v]);
+                        if (bb_vec3_dot(nn, nn) > 0.5f) {
+                            verts[v].nx = nn.x;
+                            verts[v].ny = nn.y;
+                            verts[v].nz = nn.z;
+                        }
+                    } else {
+                        verts[v].x = sk->base_pos[v].x;
+                        verts[v].y = sk->base_pos[v].y;
+                        verts[v].z = sk->base_pos[v].z;
+                        verts[v].nx = sk->base_norm[v].x;
+                        verts[v].ny = sk->base_norm[v].y;
+                        verts[v].nz = sk->base_norm[v].z;
+                    }
+                }
+                sf->dirty_version = ++w->global_dirty_version;
+                e->aabb_dirty = true;
+            }
+        }
+    }
+
     e->dirty_version = ++w->global_dirty_version;
 }
 

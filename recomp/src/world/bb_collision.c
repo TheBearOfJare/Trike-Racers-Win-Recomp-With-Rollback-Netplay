@@ -4,7 +4,6 @@
 
 #include <float.h>
 #include <math.h>
-#include <stdio.h>
 #include <string.h>
 
 /* ---------------- Small Vector Helpers ---------------- */
@@ -392,7 +391,7 @@ void bb_update_world(BBWorld *w, float elapsed) {
         if (!is_src) continue;
 
         BBVec3 disp = v_sub(src->world_pos, src->old_world_pos);
-        if (v_len_sq(disp) < 1e-10f) {
+        if (!(v_len_sq(disp) >= 1e-10f)) {
             src->old_world_pos = src->world_pos;
             continue;
         }
@@ -406,7 +405,7 @@ void bb_update_world(BBWorld *w, float elapsed) {
 
         for (int iter = 0; iter < 5; ++iter) {
             float vlen = v_len(cur_vel);
-            if (vlen < 1e-6f) break;
+            if (!(vlen >= 1e-6f)) break;
 
             SweepState st;
             memset(&st, 0, sizeof(st));
@@ -489,14 +488,8 @@ void bb_update_world(BBWorld *w, float elapsed) {
         }
 
         BBVec3 final_wp = { cur_pos.x * rad.x, cur_pos.y * rad.y, cur_pos.z * rad.z };
-        if (!isfinite(final_wp.x) || !isfinite(final_wp.y) || !isfinite(final_wp.z)) {
-            static int nlog = 0;
-            if (nlog++ < 5) fprintf(stderr, "[NaN] bb_update_world ent=%d old=(%g,%g,%g) wp=(%g,%g,%g) disp=(%g,%g,%g)\n",
-                si, src->old_world_pos.x, src->old_world_pos.y, src->old_world_pos.z,
-                src->world_pos.x, src->world_pos.y, src->world_pos.z,
-                disp.x, disp.y, disp.z);
-        }
-        if (v_len_sq(v_sub(final_wp, src->world_pos)) > 1e-10f) {
+        if (isfinite(final_wp.x) && isfinite(final_wp.y) && isfinite(final_wp.z) &&
+            v_len_sq(v_sub(final_wp, src->world_pos)) > 1e-10f) {
             bb_position_entity(w, si, final_wp.x, final_wp.y, final_wp.z, 1);
             bb_ent_update_world(w, si);
         }
@@ -617,6 +610,48 @@ int32_t bb_line_pick(BBWorld *w, float x, float y, float z, float dx, float dy, 
                             w->pick.x = hp.x; w->pick.y = hp.y; w->pick.z = hp.z;
                             w->pick.nx = rn.x; w->pick.ny = rn.y; w->pick.nz = rn.z;
                             w->pick.time = rt;
+                        }
+                    }
+                }
+            } else if (e->kind == BB_ENT_TERRAIN && e->terrain_id > 0) {
+                const BBTerrainData *td = &w->terrains[e->terrain_id];
+                if (td->used) {
+                    BBMat4 inv_m = bb_mat4_inverse_affine(&e->world_mat);
+                    BBVec3 lo = bb_mat4_mul_point(&inv_m, orig);
+                    BBVec3 ld = bb_mat4_mul_vec(&inv_m, disp);
+                    int stride = td->grid_size + 1;
+                    float fx0 = lo.x, fx1 = lo.x + ld.x;
+                    float fz0 = lo.z, fz1 = lo.z + ld.z;
+                    int x0 = (int)floorf(fx0 < fx1 ? fx0 : fx1);
+                    int x1 = (int)floorf(fx0 > fx1 ? fx0 : fx1);
+                    int z0 = (int)floorf(fz0 < fz1 ? fz0 : fz1);
+                    int z1 = (int)floorf(fz0 > fz1 ? fz0 : fz1);
+                    if (x0 < 0) x0 = 0; if (x1 >= td->grid_size) x1 = td->grid_size - 1;
+                    if (z0 < 0) z0 = 0; if (z1 >= td->grid_size) z1 = td->grid_size - 1;
+                    for (int gz = z0; gz <= z1; ++gz) {
+                        for (int gx = x0; gx <= x1; ++gx) {
+                            BBVec3 p00 = bb_mat4_mul_point(&e->world_mat, (BBVec3){ (float)gx,     td->heights[gz*stride + gx],       (float)gz });
+                            BBVec3 p10 = bb_mat4_mul_point(&e->world_mat, (BBVec3){ (float)(gx+1), td->heights[gz*stride + gx+1],     (float)gz });
+                            BBVec3 p01 = bb_mat4_mul_point(&e->world_mat, (BBVec3){ (float)gx,     td->heights[(gz+1)*stride + gx],   (float)(gz+1) });
+                            BBVec3 p11 = bb_mat4_mul_point(&e->world_mat, (BBVec3){ (float)(gx+1), td->heights[(gz+1)*stride + gx+1], (float)(gz+1) });
+                            float rt; BBVec3 rn;
+                            int32_t tid = (gz * td->grid_size + gx) * 2;
+                            if (ray_triangle_mt(orig, disp, p00, p01, p11, best_t, &rt, &rn)) {
+                                best_t = rt; hit_any = true;
+                                BBVec3 hp = v_add(orig, v_scale(disp, rt));
+                                w->pick.entity = i; w->pick.surface = 0; w->pick.triangle = tid;
+                                w->pick.x = hp.x; w->pick.y = hp.y; w->pick.z = hp.z;
+                                w->pick.nx = rn.x; w->pick.ny = rn.y; w->pick.nz = rn.z;
+                                w->pick.time = rt;
+                            }
+                            if (ray_triangle_mt(orig, disp, p00, p11, p10, best_t, &rt, &rn)) {
+                                best_t = rt; hit_any = true;
+                                BBVec3 hp = v_add(orig, v_scale(disp, rt));
+                                w->pick.entity = i; w->pick.surface = 0; w->pick.triangle = tid + 1;
+                                w->pick.x = hp.x; w->pick.y = hp.y; w->pick.z = hp.z;
+                                w->pick.nx = rn.x; w->pick.ny = rn.y; w->pick.nz = rn.z;
+                                w->pick.time = rt;
+                            }
                         }
                     }
                 }

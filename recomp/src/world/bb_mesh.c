@@ -862,17 +862,33 @@ static int32_t find_or_create_skel(BBWorld *w, const char *file, const B3DModel 
     sk->used = true;
     snprintf(sk->path, sizeof(sk->path), "%s", file);
 
-    /* Record animation header + bone definitions */
+    /* Map raw B3D node index -> compact bone index (-1 if not a bone) */
+    int32_t node_to_bone[256];
+    for (int i = 0; i < 256; ++i) node_to_bone[i] = -1;
+
+    /* Record animation header + bind-pose mesh vertices + bone definitions */
     for (uint32_t i = 0; i < bm->node_count; ++i) {
         const B3DNode *n = &bm->nodes[i];
         if (n->has_anim) {
             sk->anim_frames = n->anim.frames;
             sk->anim_fps = n->anim.fps;
         }
+        if (n->has_mesh && sk->base_vert_count == 0 && n->mesh.vertex_count > 0) {
+            uint32_t nv = n->mesh.vertex_count < BB_MAX_SKEL_VERTS ? n->mesh.vertex_count : BB_MAX_SKEL_VERTS;
+            sk->base_vert_count = nv;
+            for (uint32_t v = 0; v < nv; ++v) {
+                const B3DVertex *vt = &n->mesh.vertices[v];
+                sk->base_pos[v]  = (BBVec3){ vt->x, vt->y, vt->z };
+                sk->base_norm[v] = (BBVec3){ vt->nx, vt->ny, vt->nz };
+            }
+        }
         if (n->has_bone && sk->bone_count < BB_MAX_BONES) {
-            BBBoneDef *bd = &sk->bones[sk->bone_count++];
+            int32_t bi = (int32_t)sk->bone_count++;
+            if (i < 256) node_to_bone[i] = bi;
+            BBBoneDef *bd = &sk->bones[bi];
             snprintf(bd->name, sizeof(bd->name), "%s", n->name);
-            bd->parent = n->parent_index;
+            int32_t raw_par = n->parent_index;
+            bd->parent = (raw_par >= 0 && raw_par < 256) ? node_to_bone[raw_par] : -1;
             bd->rest_pos = (BBVec3){ n->pos[0], n->pos[1], n->pos[2] };
             bd->rest_scale = (BBVec3){ n->scale[0], n->scale[1], n->scale[2] };
             bd->rest_rot = (BBQuat){ n->rot[0], n->rot[1], n->rot[2], n->rot[3] };
@@ -896,6 +912,29 @@ static int32_t find_or_create_skel(BBWorld *w, const char *file, const B3DModel 
             bd->weight_count = wc;
             sk->weight_count += wc;
         }
+    }
+
+    /* Compute rest global & inverse bind matrices for linear-blend skinning */
+    BBMat4 bind_glob[BB_MAX_BONES];
+    bool computed[BB_MAX_BONES];
+    memset(computed, 0, sizeof(computed));
+    for (uint32_t pass = 0; pass < sk->bone_count; ++pass) {
+        bool progress = false;
+        for (uint32_t bi = 0; bi < sk->bone_count; ++bi) {
+            if (computed[bi]) continue;
+            int32_t par = sk->bones[bi].parent;
+            if (par >= 0 && (uint32_t)par < sk->bone_count && !computed[par]) continue;
+            BBMat4 loc = bb_mat4_from_quat_trs(sk->bones[bi].rest_pos, sk->bones[bi].rest_rot, sk->bones[bi].rest_scale);
+            if (par >= 0 && (uint32_t)par < sk->bone_count) {
+                bind_glob[bi] = bb_mat4_mul(&bind_glob[par], &loc);
+            } else {
+                bind_glob[bi] = loc;
+            }
+            sk->inv_bind[bi] = bb_mat4_inverse_affine(&bind_glob[bi]);
+            computed[bi] = true;
+            progress = true;
+        }
+        if (!progress) break;
     }
     return id;
 }
@@ -974,6 +1013,9 @@ static int32_t load_b3d_into_world(BBWorld *w, const char *file, int32_t parent,
                     be->rot = bb_mat4_to_euler_deg(&lm);
                 }
             }
+            /* Pose mesh at initial keyframe (frame 1) if keyframes exist */
+            re->anim_time = 1.0f;
+            bb_world_eval_skeleton(w, root);
         }
     }
 

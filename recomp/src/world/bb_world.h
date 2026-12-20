@@ -25,6 +25,7 @@ extern "C" {
 #define BB_MAX_BONES             64
 #define BB_MAX_BONE_KEYS         16
 #define BB_MAX_BONE_WEIGHTS      1024
+#define BB_MAX_SKEL_VERTS        1024
 #define BB_MAX_ANIM_SEQS         8
 #define BB_MAX_NAME_LEN          64
 #define BB_MAX_SURF_PER_MESH     16
@@ -280,10 +281,13 @@ typedef struct BBSkeletonTemplate {
     float anim_fps;
     uint32_t bone_count;
     BBBoneDef bones[BB_MAX_BONES];
+    BBMat4 inv_bind[BB_MAX_BONES];
     uint32_t weight_count;
     BBBoneWeight weights[BB_MAX_BONE_WEIGHTS];
-    /* Base bind-pose vertices cached for CPU skinning evaluation */
-    int32_t base_mesh_surface;
+    /* Base bind-pose vertices cached for CPU linear-blend skinning */
+    uint32_t base_vert_count;
+    BBVec3 base_pos[BB_MAX_SKEL_VERTS];
+    BBVec3 base_norm[BB_MAX_SKEL_VERTS];
 } BBSkeletonTemplate;
 
 /* Pick & TForm global state */

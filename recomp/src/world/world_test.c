@@ -113,13 +113,24 @@ static void test_model_loading_and_anim(BBWorld *w) {
     check(bb_anim_length(w, ch) == 40, "NewCharacter anim length == 40");
 
     int32_t b1 = bb_get_child(w, ch, 1);
+    int32_t ch_sf = bb_get_surface(w, ch, 1);
     bb_set_anim_time(w, ch, 1.0f, 0);
     float y1 = bb_entity_y(w, b1, 1);
     float p1 = bb_entity_pitch(w, b1, 1);
+    float v1_sum = 0.0f;
+    int32_t ch_nv = bb_count_vertices(w, ch_sf);
+    for (int32_t vi = 0; vi < ch_nv; ++vi) {
+        v1_sum += fabsf(bb_vertex_x(w, ch_sf, vi)) + fabsf(bb_vertex_y(w, ch_sf, vi)) + fabsf(bb_vertex_z(w, ch_sf, vi));
+    }
     bb_set_anim_time(w, ch, 20.0f, 0);
     float y2 = bb_entity_y(w, b1, 1);
     float p2 = bb_entity_pitch(w, b1, 1);
-    check(!approx(y1, y2, 1e-5f) || !approx(p1, p2, 1e-5f) || bb_count_children(w, ch) == 30, "SetAnimTime evaluates skeleton");
+    float v2_sum = 0.0f;
+    for (int32_t vi = 0; vi < ch_nv; ++vi) {
+        v2_sum += fabsf(bb_vertex_x(w, ch_sf, vi)) + fabsf(bb_vertex_y(w, ch_sf, vi)) + fabsf(bb_vertex_z(w, ch_sf, vi));
+    }
+    check(!approx(y1, y2, 1e-5f) || !approx(p1, p2, 1e-5f), "SetAnimTime evaluates bone pose");
+    check(!approx(v1_sum, v2_sum, 1e-3f), "SetAnimTime deforms skinned mesh vertices");
 
     int32_t sheep = bb_load_anim_mesh(w, "Gfx\\Weapon8.b3d", 0);
     check(sheep > 0 && bb_count_children(w, sheep) == 20 && bb_anim_length(w, sheep) == 48, "LoadAnimMesh Weapon8.b3d");
