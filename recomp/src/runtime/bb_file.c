@@ -39,11 +39,24 @@ typedef struct BBDirSlot {
 static BBFileSlot g_files[BB_MAX_FILES];
 static BBDirSlot  g_dirs[BB_MAX_DIRS];
 static char       g_cwd[BB_MAX_PATH];
+static char       g_data_root[BB_MAX_PATH];
 
 static void normalize_slashes(char *p) {
     for (; *p; ++p) {
         if (*p == '/') *p = '\\';
     }
+}
+
+void bb_file_set_data_root(const char *root_dir) {
+    if (!root_dir) {
+        g_data_root[0] = '\0';
+        return;
+    }
+    strncpy(g_data_root, root_dir, sizeof(g_data_root) - 1u);
+    g_data_root[sizeof(g_data_root) - 1u] = '\0';
+    normalize_slashes(g_data_root);
+    size_t n = strlen(g_data_root);
+    while (n > 0 && g_data_root[n - 1] == '\\') g_data_root[--n] = '\0';
 }
 
 static void join_rel_path(const char *path, char *out, size_t cap) {
@@ -275,6 +288,41 @@ uint32_t bb_file_current_dir(BBState *s) {
     return bb_str_new_cstr(s, out);
 }
 
+static int os_is_dir(const char *os_path) {
+#ifdef _WIN32
+    DWORD attr = GetFileAttributesA(os_path);
+    return (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY)) ? 1 : 0;
+#else
+    (void)os_path;
+    return 0;
+#endif
+}
+
+static int resolve_dir_os(const char *rel, char *out, size_t cap) {
+    char cand[BB_MAX_PATH];
+    if (g_data_root[0] != '\0') {
+        if (rel && rel[0]) snprintf(cand, sizeof(cand), "%s\\%s", g_data_root, rel);
+        else               snprintf(cand, sizeof(cand), "%s", g_data_root);
+        size_t n = strlen(cand);
+        while (n > 0 && cand[n - 1] == '\\') cand[--n] = '\0';
+        if (os_is_dir(cand)) {
+            strncpy(out, cand, cap - 1u);
+            out[cap - 1u] = '\0';
+            return 1;
+        }
+    }
+    if (vfs_resolve_write(rel, cand, sizeof(cand), false)) {
+        size_t n = strlen(cand);
+        while (n > 0 && cand[n - 1] == '\\') cand[--n] = '\0';
+        if (os_is_dir(cand)) {
+            strncpy(out, cand, cap - 1u);
+            out[cap - 1u] = '\0';
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void bb_file_change_dir(const char *path) {
     if (!path || !path[0]) {
         g_cwd[0] = '\0';
@@ -295,14 +343,19 @@ void bb_file_change_dir(const char *path) {
         char *slash = strrchr(g_cwd, '\\');
         if (slash) *slash = '\0';
         else g_cwd[0] = '\0';
-    } else if (strncmp(tmp, ".\\", 2) == 0) {
-        strncpy(g_cwd, tmp + 2, sizeof(g_cwd) - 1u);
-        g_cwd[sizeof(g_cwd) - 1u] = '\0';
     } else {
-        char joined[BB_MAX_PATH];
-        join_rel_path(tmp, joined, sizeof(joined));
-        strncpy(g_cwd, joined, sizeof(g_cwd) - 1u);
-        g_cwd[sizeof(g_cwd) - 1u] = '\0';
+        char rel[BB_MAX_PATH], os[BB_MAX_PATH];
+        if (strncmp(tmp, ".\\", 2) == 0) {
+            strncpy(rel, tmp + 2, sizeof(rel) - 1u);
+            rel[sizeof(rel) - 1u] = '\0';
+        } else {
+            join_rel_path(tmp, rel, sizeof(rel));
+        }
+        /* Match Blitz3D/Win32 SetCurrentDirectoryA: ignore non-directories! */
+        if (resolve_dir_os(rel, os, sizeof(os))) {
+            strncpy(g_cwd, rel, sizeof(g_cwd) - 1u);
+            g_cwd[sizeof(g_cwd) - 1u] = '\0';
+        }
     }
 }
 
@@ -310,9 +363,7 @@ int32_t bb_file_read_dir(const char *path) {
 #ifdef _WIN32
     char rel[BB_MAX_PATH], os[BB_MAX_PATH], pat[BB_MAX_PATH];
     join_rel_path(path, rel, sizeof(rel));
-    if (!vfs_resolve_write(rel, os, sizeof(os), false)) return 0;
-    size_t n = strlen(os);
-    while (n > 0 && (os[n - 1] == '\\' || os[n - 1] == '/')) os[--n] = '\0';
+    if (!resolve_dir_os(rel, os, sizeof(os))) return 0;
     snprintf(pat, sizeof(pat), "%s\\*", os);
 
     for (int i = 0; i < BB_MAX_DIRS; ++i) {

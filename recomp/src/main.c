@@ -367,6 +367,8 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
             gs->index_count  = 6u;
             gs->tex0         = e->tex[0];
             gs->tex1         = e->tex[1];
+            gs->tex0_frame   = e->tex_frame[0];
+            gs->tex1_frame   = e->tex_frame[1];
             gs->color_r      = 1.0f;
             gs->color_g      = 1.0f;
             gs->color_b      = 1.0f;
@@ -444,6 +446,8 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
             if (sf->has_brush) {
                 gs->tex0       = sf->brush_tex[0] ? sf->brush_tex[0] : e->tex[0];
                 gs->tex1       = sf->brush_tex[1] ? sf->brush_tex[1] : e->tex[1];
+                gs->tex0_frame = sf->brush_tex[0] ? sf->brush_tex_frame[0] : e->tex_frame[0];
+                gs->tex1_frame = sf->brush_tex[1] ? sf->brush_tex_frame[1] : e->tex_frame[1];
                 gs->color_r    = sf->brush_r / 255.0f;
                 gs->color_g    = sf->brush_g / 255.0f;
                 gs->color_b    = sf->brush_b / 255.0f;
@@ -454,6 +458,8 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
                 const BBBrush *br = &w->brushes[sf->brush];
                 gs->tex0       = br->tex[0] ? br->tex[0] : e->tex[0];
                 gs->tex1       = br->tex[1] ? br->tex[1] : e->tex[1];
+                gs->tex0_frame = br->tex[0] ? br->tex_frame[0] : e->tex_frame[0];
+                gs->tex1_frame = br->tex[1] ? br->tex_frame[1] : e->tex_frame[1];
                 gs->color_r    = br->r / 255.0f;
                 gs->color_g    = br->g / 255.0f;
                 gs->color_b    = br->b / 255.0f;
@@ -463,6 +469,8 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
             } else {
                 gs->tex0       = e->tex[0];
                 gs->tex1       = e->tex[1];
+                gs->tex0_frame = e->tex_frame[0];
+                gs->tex1_frame = e->tex_frame[1];
                 gs->color_r    = 1.0f;
                 gs->color_g    = 1.0f;
                 gs->color_b    = 1.0f;
@@ -495,8 +503,49 @@ static struct {
     int        trace_count;
 } g_app;
 
+static int g_sym_ring[32];
+static uint32_t g_sym_ring_pos = 0u;
+
+static void dump_sym_ring(void) {
+    fprintf(stderr, "[ring] last 32 rt calls before exit:\n");
+    for (uint32_t i = 0; i < 32u; ++i) {
+        fprintf(stderr, " %d", g_sym_ring[(g_sym_ring_pos + i) & 31u]);
+    }
+    fprintf(stderr, "\n");
+    fflush(stderr);
+}
+
+static LONG WINAPI crash_handler(EXCEPTION_POINTERS *ep) {
+    fprintf(stderr, "[CRASH] code=0x%08lx addr=%p\n",
+            (unsigned long)ep->ExceptionRecord->ExceptionCode,
+            ep->ExceptionRecord->ExceptionAddress);
+    dump_sym_ring();
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
 static void on_rt_trace(BBState *s, int sym_id) {
     g_app.trace_count++;
+    g_sym_ring[g_sym_ring_pos++ & 31u] = sym_id;
+    /* Trace string-arg file/dir calls to pinpoint AlphaGUI .gui loading */
+    if (sym_id == 59 || sym_id == 93 || sym_id == 94 || sym_id == 117 ||
+        sym_id == 180 || sym_id == 194 || sym_id == 195 || sym_id == 246) {
+        uint32_t esp0 = s->esp;
+        uint32_t sa0 = bb_r32(s, esp0);
+        const char *c0 = (sym_id != 93 && sa0 >= BB_STR_BASE && sa0 < BB_STR_BASE + s->arena.str_used) ? bb_str_cstr(s, sa0) : NULL;
+        fprintf(stderr, "[io] sym=%d arg0=%s (0x%x)\n", sym_id, c0 ? c0 : "?", sa0);
+        void (*saved)(BBState *, int) = s->cb.on_rt_call;
+        s->cb.on_rt_call = NULL;
+        bb_rt_call(s, sym_id);
+        s->cb.on_rt_call = saved;
+        if (sym_id == 93) {
+            const char *ret = (s->eax >= BB_STR_BASE && s->eax < BB_STR_BASE + s->arena.str_used) ? bb_str_cstr(s, s->eax) : "?";
+            fprintf(stderr, "[io]   -> cwd=\"%s\"\n", ret);
+        } else {
+            fprintf(stderr, "[io]   -> eax=%d (0x%x)\n", (int)s->eax, s->eax);
+        }
+        fflush(stderr);
+        return;
+    }
     if (g_app.trace_count <= 20 || (g_app.trace_count % 500000) == 0) {
         fprintf(stderr, "[trace #%d] sym=%d esp=0x%x eax=0x%x\n",
                 g_app.trace_count, sym_id, s->esp, s->eax);
@@ -517,6 +566,13 @@ static void on_frame_flip(BBState *s, int mode) {
         }
     }
     g_app.frame_count++;
+    if (g_app.frame_count == 1 && !g_app.opts.headless) {
+        int32_t lw = bb_gfx_graphics_width();
+        int32_t lh = bb_gfx_graphics_height();
+        if (lw > 0 && lh > 0) {
+            plat_set_logical_size(lw, lh);
+        }
+    }
     if (g_app.opts.trace && (g_app.frame_count <= 5 || g_app.frame_count == 99 || g_app.frame_count == 100)) {
         fprintf(stderr, "[flip #%d] draw_calls=%u gfx_errs=%u entities=%d surfs=%d verts=%u\n",
                 g_app.frame_count, gfx_get_draw_calls(), gfx_get_error_count(),
@@ -538,6 +594,22 @@ static void on_frame_flip(BBState *s, int mode) {
             fprintf(stderr, "  fade: cur=%.3f dir=%.3f complete=%u\n",
                     bb_rf32(s, BB_ADDR__vfadecurrent), bb_rf32(s, BB_ADDR__vfadedir),
                     bb_r32(s, BB_ADDR__vfadecomplete));
+            /* Dump ALL entities around cam#552 (AlphaGUI) and cam#555 (fade) */
+            for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+                BBEntity *e = &w->entities[i];
+                if (!e->used) continue;
+                if (e->parent == 552 || e->parent == 553 || e->parent == 554 || e->parent == 555 || i >= 540) {
+                    int32_t sh = e->surface_count > 0 ? e->surfaces[0] : 0;
+                    const BBSurface *sf = (sh > 0 && sh <= w->surface_hwm) ? &w->surfaces[sh] : NULL;
+                    fprintf(stderr, "  ent#%d kind=%d par=%d vis=%d ord=%d sc=%d a=%.2f fx=%d pos=(%.1f,%.1f,%.1f) scl=(%.1f,%.1f,%.1f) etex=%d hb=%d btex=%d bfx=%d bbl=%d brgb=(%.0f,%.0f,%.0f) ba=%.2f\n",
+                            i, e->kind, e->parent, e->visible ? 1 : 0, e->order, e->surface_count,
+                            e->alpha, e->fx, e->pos.x, e->pos.y, e->pos.z, e->scale.x, e->scale.y, e->scale.z,
+                            e->tex[0], sf ? (int)sf->has_brush : -1, sf ? sf->brush_tex[0] : -1,
+                            sf ? sf->brush_fx : -1, sf ? sf->brush_blend : -1,
+                            sf ? sf->brush_r : -1.0f, sf ? sf->brush_g : -1.0f, sf ? sf->brush_b : -1.0f,
+                            sf ? sf->brush_alpha : -1.0f);
+                }
+            }
             /* Check first 5 mesh items alpha & surface counts */
             int printed = 0;
             for (int32_t i = 1; i <= w->entity_hwm && printed < 6; ++i) {
@@ -623,13 +695,14 @@ int main(int argc, char **argv) {
             return 1;
         }
     } else {
-        if (!plat_create_window(800, 600, 0, "Tricycle Racers Recomp")) {
+        if (!plat_create_window(1024, 768, 0, "Tricycle Racers Recomp")) {
             fprintf(stderr, "[recomp] Failed to create Win32 window\n");
             audio_shutdown();
             plat_shutdown();
             vfs_shutdown();
             return 1;
         }
+        plat_set_logical_size(1024, 768);
         gfx_set_window((HWND)plat_get_hwnd());
     }
 
@@ -668,8 +741,11 @@ int main(int argc, char **argv) {
     state.cb.on_frame_flip    = on_frame_flip;
     state.cb.on_runtime_error = on_runtime_error;
     if (g_app.opts.trace) {
+        atexit(dump_sym_ring);
+        SetUnhandledExceptionFilter(crash_handler);
         state.cb.on_rt_call = on_rt_trace;
     }
+    bb_file_set_data_root(g_app.opts.data_dir);
     bb_game_data_init(&state);
 
     TRRollbackBridge bridge;

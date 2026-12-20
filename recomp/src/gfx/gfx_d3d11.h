@@ -113,6 +113,8 @@ typedef struct GfxSurfaceDesc {
     uint32_t         index_count;
     int32_t          tex0;          /* Texture handle (0 = none)              */
     int32_t          tex1;          /* Secondary texture handle (0 = none)    */
+    int32_t          tex0_frame;    /* Anim texture frame index for tex0      */
+    int32_t          tex1_frame;    /* Anim texture frame index for tex1      */
     int32_t          tex0_blend;    /* 0=replace,1=alpha,2=mul,3=add,5=mul2   */
     int32_t          tex1_blend;
     float            color_r, color_g, color_b; /* 0..1 surface/brush color   */

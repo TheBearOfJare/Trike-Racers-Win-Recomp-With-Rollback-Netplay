@@ -161,6 +161,18 @@ void     plat_enable_dpi_awareness(void);
 int      plat_create_window(int32_t width, int32_t height, int32_t mode, const char *title);
 void     plat_destroy_window(void);
 
+/* Configure the game's logical graphics resolution (e.g. 800x600 or 640x480).
+ * Mouse coordinates from Win32 client area are scaled cleanly into [0..w-1, 0..h-1]
+ * whenever the user resizes the window or DPI scaling differs. */
+void     plat_set_logical_size(int32_t width, int32_t height);
+int32_t  plat_get_logical_width(void);
+int32_t  plat_get_logical_height(void);
+void     plat_client_to_logical(int32_t cx, int32_t cy, int32_t *out_lx, int32_t *out_ly);
+void     plat_logical_to_client(int32_t lx, int32_t ly, int32_t *out_cx, int32_t *out_cy);
+
+/* Resize and optionally center the existing windowed client area (DPI-aware). */
+int      plat_set_window_client_size(int32_t width, int32_t height, int center);
+
 /* Returns HWND cast as void* so header avoids pulling in <windows.h>. */
 void    *plat_get_hwnd(void);
 int32_t  plat_get_width(void);
@@ -175,6 +187,9 @@ void     plat_set_resize_callback(plat_resize_cb cb, void *user);
 /* Pump all pending Win32 messages and refresh XInput gamepad state.
  * Returns 0 if quit was requested, 1 otherwise. */
 int      plat_pump_events(void);
+/* Throttled pump safe to call from tight MilliSecs() busy-wait loops (no-op
+ * during rollback overrides or re-entrant message dispatch). */
+void     plat_pump_if_due(void);
 
 /* Suppress modal MessageBox dialogs in headless/automated test runs. */
 void     plat_set_headless_dialogs(int suppress);

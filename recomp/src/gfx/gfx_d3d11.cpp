@@ -524,6 +524,8 @@ struct GfxState {
     /* States */
     ID3D11RasterizerState   *rs_cull_back = nullptr;
     ID3D11RasterizerState   *rs_cull_none = nullptr;
+    ID3D11RasterizerState   *rs_cull_back_noclip = nullptr;
+    ID3D11RasterizerState   *rs_cull_none_noclip = nullptr;
     ID3D11DepthStencilState *ds_rw        = nullptr;
     ID3D11DepthStencilState *ds_ro        = nullptr;
     ID3D11DepthStencilState *ds_off       = nullptr;
@@ -717,8 +719,16 @@ static void build_tex_transform_rows(const GfxTexture &t, float row0[4], float r
 static bool load_image_rgba_helper(const char *file, TRImage *out) {
     memset(out, 0, sizeof(*out));
     if (file && file[0]) {
+        const char *p = file;
+        if ((p[0] == '.' && (p[1] == '/' || p[1] == '\\'))) p += 2;
+        if (tex_load_vfs(p, out)) return true;
         if (tex_load_vfs(file, out)) return true;
         if (tex_load_os(file, out)) return true;
+        if (!strchr(p, '/') && !strchr(p, '\\')) {
+            std::string gfx_path = std::string("Gfx\\") + p;
+            if (tex_load_vfs(gfx_path.c_str(), out)) return true;
+        }
+        fprintf(stderr, "[gfx_d3d11] MISSING texture: '%s' -> magenta fallback\n", file);
     }
     return tex_make_missing_fallback(out);
 }
@@ -994,6 +1004,11 @@ static bool create_pipelines_and_states() {
     g.device->CreateRasterizerState(&rd, &g.rs_cull_back);
     rd.CullMode = D3D11_CULL_NONE;
     g.device->CreateRasterizerState(&rd, &g.rs_cull_none);
+    rd.DepthClipEnable = FALSE;
+    rd.CullMode = D3D11_CULL_BACK;
+    g.device->CreateRasterizerState(&rd, &g.rs_cull_back_noclip);
+    rd.CullMode = D3D11_CULL_NONE;
+    g.device->CreateRasterizerState(&rd, &g.rs_cull_none_noclip);
 
     /* Depth-stencil states */
     D3D11_DEPTH_STENCIL_DESC dsd = {};
@@ -1420,6 +1435,8 @@ extern "C" void gfx_shutdown(void) {
     safe_release(g.ds_off);
     safe_release(g.ds_ro);
     safe_release(g.ds_rw);
+    safe_release(g.rs_cull_none_noclip);
+    safe_release(g.rs_cull_back_noclip);
     safe_release(g.rs_cull_none);
     safe_release(g.rs_cull_back);
     safe_release(g.vb_2d);
@@ -2128,9 +2145,10 @@ extern "C" void bb_gfx_render_world(float tween) {
             if (sf.tex0 > 0 && sf.tex0 < kMaxTextures && g.textures[sf.tex0].used) {
                 GfxTexture &tx = g.textures[sf.tex0];
                 if (!tx.frames.empty()) {
-                    sync_tex_frame(tx.frames[0], (tx.flags & GFX_TEX_MIPMAP) != 0);
-                    if (tx.frames[0].srv) {
-                        srv0 = tx.frames[0].srv;
+                    int32_t fi = clampi(sf.tex0_frame, 0, (int32_t)tx.frames.size() - 1);
+                    sync_tex_frame(tx.frames[fi], (tx.flags & GFX_TEX_MIPMAP) != 0);
+                    if (tx.frames[fi].srv) {
+                        srv0 = tx.frames[fi].srv;
                         samp0 = pick_sampler(tx.flags);
                         t0_on = 1;
                         if (tx.flags & GFX_TEX_MASKED) alpha_thresh = 0.5f;
@@ -2144,9 +2162,10 @@ extern "C" void bb_gfx_render_world(float tween) {
             if (sf.tex1 > 0 && sf.tex1 < kMaxTextures && g.textures[sf.tex1].used) {
                 GfxTexture &tx = g.textures[sf.tex1];
                 if (!tx.frames.empty()) {
-                    sync_tex_frame(tx.frames[0], (tx.flags & GFX_TEX_MIPMAP) != 0);
-                    if (tx.frames[0].srv) {
-                        srv1 = tx.frames[0].srv;
+                    int32_t fi = clampi(sf.tex1_frame, 0, (int32_t)tx.frames.size() - 1);
+                    sync_tex_frame(tx.frames[fi], (tx.flags & GFX_TEX_MIPMAP) != 0);
+                    if (tx.frames[fi].srv) {
+                        srv1 = tx.frames[fi].srv;
                         samp1 = pick_sampler(tx.flags);
                         t1_on = 1;
                         t1_uv_set = (float)tx.coords;
@@ -2181,7 +2200,12 @@ extern "C" void bb_gfx_render_world(float tween) {
                 g.ctx->Unmap(g.cb_object, 0);
             }
 
-            g.ctx->RSSetState((fx & GFX_FX_DISABLE_CULL) ? g.rs_cull_none : g.rs_cull_back);
+            bool no_depth_clip = (entry.bucket == 3); /* UI/overlay quads may sit exactly at near_z (e.g. z=1.0) */
+            if (no_depth_clip) {
+                g.ctx->RSSetState((fx & GFX_FX_DISABLE_CULL) ? g.rs_cull_none_noclip : g.rs_cull_back_noclip);
+            } else {
+                g.ctx->RSSetState((fx & GFX_FX_DISABLE_CULL) ? g.rs_cull_none : g.rs_cull_back);
+            }
 
             if (entry.bucket == 0 || entry.bucket == 3) {
                 g.ctx->OMSetDepthStencilState(g.ds_off, 0);
@@ -2835,8 +2859,28 @@ extern "C" void bb_gfx_color(int32_t r, int32_t g_, int32_t b) {
     g.cur_b = (uint8_t)clampi(b, 0, 255);
 }
 
+static inline void cpu_put_pixel(uint8_t *buf, int32_t w, int32_t h, int32_t x, int32_t y, uint8_t r, uint8_t g_, uint8_t b, uint8_t a) {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    uint8_t *p = buf + ((size_t)y * (size_t)w + (size_t)x) * 4u;
+    p[0] = r; p[1] = g_; p[2] = b; p[3] = a;
+}
+
 extern "C" void gfx_cls(void) {
     if (g.is_replay) return;
+    if (g.active_buffer != kBufBackBuffer) {
+        int32_t w = 0, h = 0;
+        uint8_t *p = resolve_cpu_buffer(g.active_buffer, &w, &h, true);
+        if (p) {
+            size_t count = (size_t)w * (size_t)h;
+            for (size_t i = 0; i < count; ++i) {
+                p[i * 4 + 0] = g.cls_r;
+                p[i * 4 + 1] = g.cls_g;
+                p[i * 4 + 2] = g.cls_b;
+                p[i * 4 + 3] = 255;
+            }
+        }
+        return;
+    }
     Cmd2D c = {};
     c.type = Cmd2DType::Cls;
     c.color = pack_rgba(g.cls_r, g.cls_g, g.cls_b, 255);
@@ -2847,6 +2891,12 @@ extern "C" void gfx_cls(void) {
 
 extern "C" void gfx_plot(int32_t x, int32_t y) {
     if (g.is_replay) return;
+    if (g.active_buffer != kBufBackBuffer) {
+        int32_t w = 0, h = 0;
+        uint8_t *p = resolve_cpu_buffer(g.active_buffer, &w, &h, true);
+        if (p) cpu_put_pixel(p, w, h, x, y, g.cur_r, g.cur_g, g.cur_b, 255);
+        return;
+    }
     Cmd2D c = {};
     c.type = Cmd2DType::Plot;
     c.color = pack_rgba(g.cur_r, g.cur_g, g.cur_b, 255);
@@ -2856,6 +2906,23 @@ extern "C" void gfx_plot(int32_t x, int32_t y) {
 
 extern "C" void gfx_line(int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
     if (g.is_replay) return;
+    if (g.active_buffer != kBufBackBuffer) {
+        int32_t w = 0, h = 0;
+        uint8_t *p = resolve_cpu_buffer(g.active_buffer, &w, &h, true);
+        if (p) {
+            int32_t dx = abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+            int32_t dy = -abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+            int32_t err = dx + dy;
+            for (;;) {
+                cpu_put_pixel(p, w, h, x1, y1, g.cur_r, g.cur_g, g.cur_b, 255);
+                if (x1 == x2 && y1 == y2) break;
+                int32_t e2 = 2 * err;
+                if (e2 >= dy) { err += dy; x1 += sx; }
+                if (e2 <= dx) { err += dx; y1 += sy; }
+            }
+        }
+        return;
+    }
     Cmd2D c = {};
     c.type = Cmd2DType::Line;
     c.color = pack_rgba(g.cur_r, g.cur_g, g.cur_b, 255);
@@ -2865,6 +2932,20 @@ extern "C" void gfx_line(int32_t x1, int32_t y1, int32_t x2, int32_t y2) {
 
 extern "C" void bb_gfx_rect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t solid) {
     if (g.is_replay) return;
+    if (g.active_buffer != kBufBackBuffer) {
+        int32_t bw = 0, bh = 0;
+        uint8_t *p = resolve_cpu_buffer(g.active_buffer, &bw, &bh, true);
+        if (p && w > 0 && h > 0) {
+            for (int32_t yy = y; yy < y + h; ++yy) {
+                for (int32_t xx = x; xx < x + w; ++xx) {
+                    if (solid || yy == y || yy == y + h - 1 || xx == x || xx == x + w - 1) {
+                        cpu_put_pixel(p, bw, bh, xx, yy, g.cur_r, g.cur_g, g.cur_b, 255);
+                    }
+                }
+            }
+        }
+        return;
+    }
     Cmd2D c = {};
     c.type = Cmd2DType::Rect;
     c.color = pack_rgba(g.cur_r, g.cur_g, g.cur_b, 255);
@@ -2874,6 +2955,25 @@ extern "C" void bb_gfx_rect(int32_t x, int32_t y, int32_t w, int32_t h, int32_t 
 
 extern "C" void gfx_oval(int32_t x, int32_t y, int32_t w, int32_t h, int32_t solid) {
     if (g.is_replay) return;
+    if (g.active_buffer != kBufBackBuffer) {
+        int32_t bw = 0, bh = 0;
+        uint8_t *p = resolve_cpu_buffer(g.active_buffer, &bw, &bh, true);
+        if (p && w > 0 && h > 0) {
+            float rx = w * 0.5f, ry = h * 0.5f;
+            float cx = x + rx, cy = y + ry;
+            for (int32_t yy = y; yy < y + h; ++yy) {
+                for (int32_t xx = x; xx < x + w; ++xx) {
+                    float nx = (xx + 0.5f - cx) / rx;
+                    float ny = (yy + 0.5f - cy) / ry;
+                    float d = nx * nx + ny * ny;
+                    if (solid ? (d <= 1.0f) : (d <= 1.0f && d >= 0.78f)) {
+                        cpu_put_pixel(p, bw, bh, xx, yy, g.cur_r, g.cur_g, g.cur_b, 255);
+                    }
+                }
+            }
+        }
+        return;
+    }
     Cmd2D c = {};
     c.type = Cmd2DType::Oval;
     c.color = pack_rgba(g.cur_r, g.cur_g, g.cur_b, 255);

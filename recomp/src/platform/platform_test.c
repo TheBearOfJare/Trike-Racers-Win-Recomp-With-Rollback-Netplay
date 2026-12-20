@@ -210,17 +210,47 @@ static void test_timer_and_system(void) {
 
 static void test_window_lifecycle(void) {
     HWND hwnd;
+    int32_t lx = 0, ly = 0, cx = 0, cy = 0;
     int ok = plat_create_window(640, 480, 0, "TricycleRacers Platform Test");
     CHECK(ok == 1, "plat_create_window succeeded");
     hwnd = (HWND)plat_get_hwnd();
     CHECK(hwnd != NULL, "plat_get_hwnd non-null");
     CHECK(plat_get_width() == 640 && plat_get_height() == 480, "window client size 640x480");
+
+    /* Verify DPI-aware resize & logical <-> client mouse coordinate scaling */
+    plat_set_logical_size(800, 600);
+    CHECK(plat_get_logical_width() == 800 && plat_get_logical_height() == 600, "logical size 800x600");
+    plat_client_to_logical(320, 240, &lx, &ly);
+    CHECK(lx == 400 && ly == 300, "client(320,240) on 640x480 -> logical(400,300)");
+    plat_logical_to_client(400, 300, &cx, &cy);
+    CHECK(cx == 320 && cy == 240, "logical(400,300) on 640x480 -> client(320,240)");
+
+    CHECK(plat_set_window_client_size(1024, 768, 1) == 1, "plat_set_window_client_size(1024,768) ok");
+    plat_pump_events();
+    CHECK(plat_get_width() >= 900 && plat_get_height() >= 650, "window resized close to 1024x768");
+
+    /* Verify WM_MOUSEMOVE + WM_LBUTTONDOWN map physical client coords to logical coords */
+    bb_plat_flush_mouse();
+    SendMessageA(hwnd, WM_MOUSEMOVE, 0, MAKELPARAM(plat_get_width() / 2, plat_get_height() / 2));
+    CHECK(bb_plat_mouse_x() >= 398 && bb_plat_mouse_x() <= 402, "WM_MOUSEMOVE scaled X ~400");
+    CHECK(bb_plat_mouse_y() >= 298 && bb_plat_mouse_y() <= 302, "WM_MOUSEMOVE scaled Y ~300");
+    SendMessageA(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(plat_get_width() / 4, plat_get_height() / 4));
+    CHECK(bb_plat_mouse_down(1) == 1, "WM_LBUTTONDOWN sets MouseDown(1)");
+    CHECK(bb_plat_mouse_hit(1) == 1,  "WM_LBUTTONDOWN sets MouseHit(1)");
+    CHECK(bb_plat_mouse_x() >= 198 && bb_plat_mouse_x() <= 202, "WM_LBUTTONDOWN scaled X ~200");
+    CHECK(bb_plat_mouse_y() >= 148 && bb_plat_mouse_y() <= 152, "WM_LBUTTONDOWN scaled Y ~150");
+    SendMessageA(hwnd, WM_LBUTTONUP, 0, MAKELPARAM(plat_get_width() / 4, plat_get_height() / 4));
+    CHECK(bb_plat_mouse_down(1) == 0, "WM_LBUTTONUP clears MouseDown(1)");
+
     bb_plat_app_title("Updated Title", "");
     CHECK(plat_pump_events() == 1, "pump_events returns 1 before close");
 
+    /* Verify throttled pump inside bb_plat_monotonic_ms() delivers WM_CLOSE */
     PostMessageA(hwnd, WM_CLOSE, 0, 0);
+    plat_delay(10);
+    (void)bb_plat_monotonic_ms();
+    CHECK(plat_should_quit() == 1, "should_quit set via throttled pump in monotonic_ms");
     CHECK(plat_pump_events() == 0, "pump_events returns 0 after WM_CLOSE");
-    CHECK(plat_should_quit() == 1, "should_quit set by WM_CLOSE");
     plat_destroy_window();
     CHECK(plat_get_hwnd() == NULL, "hwnd null after destroy");
 }

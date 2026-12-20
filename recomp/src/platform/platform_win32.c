@@ -60,6 +60,9 @@ typedef struct TRXInputState {
 typedef DWORD (WINAPI *PFN_XInputGetState)(DWORD dwUserIndex, TRXInputState *pState);
 typedef BOOL  (WINAPI *PFN_SetProcessDpiAwarenessContext)(HANDLE value);
 typedef BOOL  (WINAPI *PFN_SetProcessDPIAware)(void);
+typedef UINT  (WINAPI *PFN_GetDpiForWindow)(HWND hwnd);
+typedef UINT  (WINAPI *PFN_GetDpiForSystem)(void);
+typedef BOOL  (WINAPI *PFN_AdjustWindowRectExForDpi)(LPRECT lpRect, DWORD dwStyle, BOOL bMenu, DWORD dwExStyle, UINT dpi);
 
 /* -------------------------------------------------------------------------- */
 /* DirectInput DIK <-> VK <-> Hardware Scan Code Table                        */
@@ -217,11 +220,15 @@ typedef struct PlatState {
     HWND           hwnd;
     int32_t        width;
     int32_t        height;
+    int32_t        logical_w;
+    int32_t        logical_h;
     int            fullscreen;
     int            minimized;
     int            has_focus;
     int            should_quit;
     int            pointer_hidden;
+    int            in_pump;
+    uint32_t       last_pump_ms;
     char           title[256];
     char           close_prompt[256];
     plat_resize_cb resize_cb;
@@ -331,6 +338,52 @@ static void push_key_char(int32_t ch) {
     }
     g_plat.key_queue[g_plat.key_q_tail] = ch;
     g_plat.key_q_tail = next;
+}
+
+static uint32_t query_window_dpi(HWND hwnd) {
+    HMODULE user32 = GetModuleHandleA("user32.dll");
+    if (user32) {
+        if (hwnd) {
+            PFN_GetDpiForWindow pfn_win =
+                (PFN_GetDpiForWindow)(uintptr_t)GetProcAddress(user32, "GetDpiForWindow");
+            if (pfn_win) {
+                UINT dpi = pfn_win(hwnd);
+                if (dpi >= 72u && dpi <= 480u) return (uint32_t)dpi;
+            }
+        }
+        {
+            PFN_GetDpiForSystem pfn_sys =
+                (PFN_GetDpiForSystem)(uintptr_t)GetProcAddress(user32, "GetDpiForSystem");
+            if (pfn_sys) {
+                UINT dpi = pfn_sys();
+                if (dpi >= 72u && dpi <= 480u) return (uint32_t)dpi;
+            }
+        }
+    }
+    {
+        HDC hdc = GetDC(hwnd);
+        int dpi = hdc ? GetDeviceCaps(hdc, LOGPIXELSX) : 96;
+        if (hdc) ReleaseDC(hwnd, hdc);
+        return (dpi >= 72 && dpi <= 480) ? (uint32_t)dpi : 96u;
+    }
+}
+
+static void adjust_window_rect_dpi(RECT *rc, DWORD style, DWORD ex_style, uint32_t dpi) {
+    HMODULE user32 = GetModuleHandleA("user32.dll");
+    if (user32) {
+        PFN_AdjustWindowRectExForDpi pfn_adj =
+            (PFN_AdjustWindowRectExForDpi)(uintptr_t)GetProcAddress(user32, "AdjustWindowRectExForDpi");
+        if (pfn_adj && pfn_adj(rc, style, FALSE, ex_style, (UINT)dpi)) {
+            return;
+        }
+    }
+    AdjustWindowRectEx(rc, style, FALSE, ex_style);
+}
+
+static void on_client_mouse_move(int32_t cx, int32_t cy) {
+    int32_t lx = cx, ly = cy;
+    plat_client_to_logical(cx, cy, &lx, &ly);
+    plat_inject_mouse_move(lx, ly);
 }
 
 static void clear_live_input_states(void) {
@@ -521,35 +574,74 @@ static LRESULT CALLBACK tr_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         }
         return 0;
 
+    case WM_GETMINMAXINFO: {
+        MINMAXINFO *mmi = (MINMAXINFO *)lParam;
+        if (mmi) {
+            mmi->ptMinTrackSize.x = 320;
+            mmi->ptMinTrackSize.y = 240;
+        }
+        return 0;
+    }
+
+    case WM_DPICHANGED: {
+        const RECT *suggested = (const RECT *)lParam;
+        if (suggested && !g_plat.fullscreen) {
+            SetWindowPos(hwnd, NULL,
+                         suggested->left, suggested->top,
+                         suggested->right - suggested->left,
+                         suggested->bottom - suggested->top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+        return 0;
+    }
+
     case WM_MOUSEMOVE:
-        plat_inject_mouse_move((int32_t)GET_X_LPARAM(lParam),
-                               (int32_t)GET_Y_LPARAM(lParam));
+        on_client_mouse_move((int32_t)GET_X_LPARAM(lParam),
+                             (int32_t)GET_Y_LPARAM(lParam));
         return 0;
 
     case WM_LBUTTONDOWN:
+        g_plat.has_focus = 1;
+        if (GetFocus() != hwnd) SetFocus(hwnd);
         SetCapture(hwnd);
+        on_client_mouse_move((int32_t)GET_X_LPARAM(lParam),
+                             (int32_t)GET_Y_LPARAM(lParam));
         plat_inject_mouse_button(1, 1);
         return 0;
     case WM_LBUTTONUP:
         if (GetCapture() == hwnd) ReleaseCapture();
+        on_client_mouse_move((int32_t)GET_X_LPARAM(lParam),
+                             (int32_t)GET_Y_LPARAM(lParam));
         plat_inject_mouse_button(1, 0);
         return 0;
 
     case WM_RBUTTONDOWN:
+        g_plat.has_focus = 1;
+        if (GetFocus() != hwnd) SetFocus(hwnd);
         SetCapture(hwnd);
+        on_client_mouse_move((int32_t)GET_X_LPARAM(lParam),
+                             (int32_t)GET_Y_LPARAM(lParam));
         plat_inject_mouse_button(2, 1);
         return 0;
     case WM_RBUTTONUP:
         if (GetCapture() == hwnd) ReleaseCapture();
+        on_client_mouse_move((int32_t)GET_X_LPARAM(lParam),
+                             (int32_t)GET_Y_LPARAM(lParam));
         plat_inject_mouse_button(2, 0);
         return 0;
 
     case WM_MBUTTONDOWN:
+        g_plat.has_focus = 1;
+        if (GetFocus() != hwnd) SetFocus(hwnd);
         SetCapture(hwnd);
+        on_client_mouse_move((int32_t)GET_X_LPARAM(lParam),
+                             (int32_t)GET_Y_LPARAM(lParam));
         plat_inject_mouse_button(3, 1);
         return 0;
     case WM_MBUTTONUP:
         if (GetCapture() == hwnd) ReleaseCapture();
+        on_client_mouse_move((int32_t)GET_X_LPARAM(lParam),
+                             (int32_t)GET_Y_LPARAM(lParam));
         plat_inject_mouse_button(3, 0);
         return 0;
 
@@ -725,17 +817,57 @@ int plat_create_window(int32_t width, int32_t height, int32_t mode, const char *
             g_plat.height = win_h;
         }
     } else {
+        uint32_t dpi = query_window_dpi(NULL);
+        HMONITOR mon = MonitorFromPoint((POINT){ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
+        MONITORINFO mi;
+        int work_x = 0, work_y = 0;
+        int work_w = GetSystemMetrics(SM_CXSCREEN);
+        int work_h = GetSystemMetrics(SM_CYSCREEN);
+        mi.cbSize = sizeof(mi);
+        if (GetMonitorInfoA(mon, &mi)) {
+            work_x = mi.rcWork.left;
+            work_y = mi.rcWork.top;
+            work_w = mi.rcWork.right - mi.rcWork.left;
+            work_h = mi.rcWork.bottom - mi.rcWork.top;
+        }
+
         style = WS_OVERLAPPEDWINDOW | WS_VISIBLE;
         ex_style = WS_EX_APPWINDOW;
         rc.left = 0;
         rc.top = 0;
         rc.right = width;
         rc.bottom = height;
-        AdjustWindowRectEx(&rc, style, FALSE, ex_style);
+        adjust_window_rect_dpi(&rc, style, ex_style, dpi);
         win_w = rc.right - rc.left;
         win_h = rc.bottom - rc.top;
+
+        /* Clamp to monitor work area while preserving aspect ratio if oversized */
+        if (work_w > 100 && work_h > 100 && (win_w > work_w || win_h > work_h)) {
+            int max_cw = work_w - ((rc.right - rc.left) - width);
+            int max_ch = work_h - ((rc.bottom - rc.top) - height);
+            if (max_cw > 320 && max_ch > 240) {
+                double sx = (double)max_cw / (double)width;
+                double sy = (double)max_ch / (double)height;
+                double sc = (sx < sy) ? sx : sy;
+                if (sc < 1.0) {
+                    width  = (int32_t)((double)width * sc);
+                    height = (int32_t)((double)height * sc);
+                    rc.left = 0; rc.top = 0; rc.right = width; rc.bottom = height;
+                    adjust_window_rect_dpi(&rc, style, ex_style, dpi);
+                    win_w = rc.right - rc.left;
+                    win_h = rc.bottom - rc.top;
+                }
+            }
+        }
+        win_x = work_x + (work_w - win_w) / 2;
+        win_y = work_y + (work_h - win_h) / 2;
         g_plat.width = width;
         g_plat.height = height;
+    }
+
+    if (g_plat.logical_w <= 0 || g_plat.logical_h <= 0) {
+        g_plat.logical_w = g_plat.width;
+        g_plat.logical_h = g_plat.height;
     }
 
     g_plat.hwnd = CreateWindowExA(
@@ -749,8 +881,115 @@ int plat_create_window(int32_t width, int32_t height, int32_t mode, const char *
 
     ShowWindow(g_plat.hwnd, SW_SHOW);
     UpdateWindow(g_plat.hwnd);
+    SetForegroundWindow(g_plat.hwnd);
+    SetFocus(g_plat.hwnd);
     g_plat.has_focus = 1;
+
+    /* Initialize mouse position cleanly inside logical bounds */
+    {
+        POINT pt;
+        if (GetCursorPos(&pt) && ScreenToClient(g_plat.hwnd, &pt) &&
+            pt.x >= 0 && pt.x < g_plat.width && pt.y >= 0 && pt.y < g_plat.height) {
+            plat_client_to_logical(pt.x, pt.y, &g_plat.mouse_x, &g_plat.mouse_y);
+        } else {
+            g_plat.mouse_x = g_plat.logical_w / 2;
+            g_plat.mouse_y = g_plat.logical_h / 2;
+        }
+        g_plat.mouse_last_x = g_plat.mouse_x;
+        g_plat.mouse_last_y = g_plat.mouse_y;
+        g_plat.mouse_has_pos = 1;
+    }
     return 1;
+}
+
+void plat_set_logical_size(int32_t width, int32_t height) {
+    if (width > 0) g_plat.logical_w = width;
+    if (height > 0) g_plat.logical_h = height;
+}
+
+int32_t plat_get_logical_width(void) {
+    return (g_plat.logical_w > 0) ? g_plat.logical_w : g_plat.width;
+}
+
+int32_t plat_get_logical_height(void) {
+    return (g_plat.logical_h > 0) ? g_plat.logical_h : g_plat.height;
+}
+
+void plat_client_to_logical(int32_t cx, int32_t cy, int32_t *out_lx, int32_t *out_ly) {
+    int32_t lw = plat_get_logical_width();
+    int32_t lh = plat_get_logical_height();
+    int32_t cw = g_plat.width;
+    int32_t ch = g_plat.height;
+    int32_t lx = cx, ly = cy;
+    if (lw > 0 && cw > 0 && lw != cw) {
+        lx = (int32_t)(((int64_t)cx * (int64_t)lw) / (int64_t)cw);
+    }
+    if (lh > 0 && ch > 0 && lh != ch) {
+        ly = (int32_t)(((int64_t)cy * (int64_t)lh) / (int64_t)ch);
+    }
+    if (lw > 0) {
+        if (lx < 0) lx = 0;
+        if (lx >= lw) lx = lw - 1;
+    }
+    if (lh > 0) {
+        if (ly < 0) ly = 0;
+        if (ly >= lh) ly = lh - 1;
+    }
+    if (out_lx) *out_lx = lx;
+    if (out_ly) *out_ly = ly;
+}
+
+void plat_logical_to_client(int32_t lx, int32_t ly, int32_t *out_cx, int32_t *out_cy) {
+    int32_t lw = plat_get_logical_width();
+    int32_t lh = plat_get_logical_height();
+    int32_t cw = g_plat.width;
+    int32_t ch = g_plat.height;
+    int32_t cx = lx, cy = ly;
+    if (lw > 0 && cw > 0 && lw != cw) {
+        cx = (int32_t)(((int64_t)lx * (int64_t)cw) / (int64_t)lw);
+    }
+    if (lh > 0 && ch > 0 && lh != ch) {
+        cy = (int32_t)(((int64_t)ly * (int64_t)ch) / (int64_t)lh);
+    }
+    if (out_cx) *out_cx = cx;
+    if (out_cy) *out_cy = cy;
+}
+
+int plat_set_window_client_size(int32_t width, int32_t height, int center) {
+    DWORD style, ex_style;
+    RECT rc;
+    uint32_t dpi;
+    int win_w, win_h;
+    int win_x = 0, win_y = 0;
+    UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+
+    if (!g_plat.hwnd || g_plat.fullscreen || width <= 0 || height <= 0) return 0;
+
+    style    = (DWORD)GetWindowLongPtrA(g_plat.hwnd, GWL_STYLE);
+    ex_style = (DWORD)GetWindowLongPtrA(g_plat.hwnd, GWL_EXSTYLE);
+    dpi      = query_window_dpi(g_plat.hwnd);
+    rc.left = 0; rc.top = 0; rc.right = width; rc.bottom = height;
+    adjust_window_rect_dpi(&rc, style, ex_style, dpi);
+    win_w = rc.right - rc.left;
+    win_h = rc.bottom - rc.top;
+
+    if (center) {
+        HMONITOR mon = MonitorFromWindow(g_plat.hwnd, MONITOR_DEFAULTTOPRIMARY);
+        MONITORINFO mi;
+        mi.cbSize = sizeof(mi);
+        if (GetMonitorInfoA(mon, &mi)) {
+            int work_w = mi.rcWork.right - mi.rcWork.left;
+            int work_h = mi.rcWork.bottom - mi.rcWork.top;
+            if (win_w > work_w) win_w = work_w;
+            if (win_h > work_h) win_h = work_h;
+            win_x = mi.rcWork.left + (work_w - win_w) / 2;
+            win_y = mi.rcWork.top  + (work_h - win_h) / 2;
+        }
+    } else {
+        flags |= SWP_NOMOVE;
+    }
+
+    return SetWindowPos(g_plat.hwnd, NULL, win_x, win_y, win_w, win_h, flags) ? 1 : 0;
 }
 
 void plat_destroy_window(void) {
@@ -779,25 +1018,7 @@ void plat_set_resize_callback(plat_resize_cb cb, void *user) {
     g_plat.resize_user = user;
 }
 
-int plat_pump_events(void) {
-    MSG msg;
-    while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
-        if (msg.message == WM_QUIT) {
-            g_plat.should_quit = 1;
-            continue;
-        }
-        TranslateMessage(&msg);
-        DispatchMessageA(&msg);
-    }
-    plat_poll_gamepads();
-    return g_plat.should_quit ? 0 : 1;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Monotonic Clock                                                            */
-/* -------------------------------------------------------------------------- */
-
-uint32_t bb_plat_monotonic_ms(void) {
+static uint32_t monotonic_ms_raw(void) {
     LARGE_INTEGER now;
     int64_t delta, freq, q, r;
     if (!g_plat.initialized || g_plat.qpc_freq.QuadPart <= 0) {
@@ -810,6 +1031,46 @@ uint32_t bb_plat_monotonic_ms(void) {
     q = delta / freq;
     r = delta % freq;
     return (uint32_t)(q * 1000 + (r * 1000) / freq);
+}
+
+int plat_pump_events(void) {
+    MSG msg;
+    if (g_plat.in_pump) {
+        return g_plat.should_quit ? 0 : 1;
+    }
+    g_plat.in_pump = 1;
+    while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
+        if (msg.message == WM_QUIT) {
+            g_plat.should_quit = 1;
+            continue;
+        }
+        TranslateMessage(&msg);
+        DispatchMessageA(&msg);
+    }
+    plat_poll_gamepads();
+    g_plat.last_pump_ms = monotonic_ms_raw();
+    g_plat.in_pump = 0;
+    return g_plat.should_quit ? 0 : 1;
+}
+
+void plat_pump_if_due(void) {
+    uint32_t now;
+    if (!g_plat.initialized || !g_plat.hwnd || g_plat.in_pump) return;
+    if (plat_is_input_override_active()) return;
+    now = monotonic_ms_raw();
+    if ((uint32_t)(now - g_plat.last_pump_ms) >= 4u) {
+        plat_pump_events();
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Monotonic Clock                                                            */
+/* -------------------------------------------------------------------------- */
+
+uint32_t bb_plat_monotonic_ms(void) {
+    /* Keep Win32 message queue responsive even during tight MilliSecs() wait loops. */
+    plat_pump_if_due();
+    return monotonic_ms_raw();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1079,13 +1340,27 @@ void bb_plat_flush_mouse(void) {
 }
 
 void bb_plat_move_mouse(int32_t x, int32_t y) {
+    int32_t lw = plat_get_logical_width();
+    int32_t lh = plat_get_logical_height();
+    if (lw > 0) {
+        if (x < 0) x = 0;
+        if (x >= lw) x = lw - 1;
+    }
+    if (lh > 0) {
+        if (y < 0) y = 0;
+        if (y >= lh) y = lh - 1;
+    }
     g_plat.mouse_x = x;
     g_plat.mouse_y = y;
     g_plat.mouse_last_x = x;
     g_plat.mouse_last_y = y;
     g_plat.mouse_has_pos = 1;
     if (g_plat.hwnd) {
-        POINT pt = { x, y };
+        int32_t cx = x, cy = y;
+        POINT pt;
+        plat_logical_to_client(x, y, &cx, &cy);
+        pt.x = cx;
+        pt.y = cy;
         ClientToScreen(g_plat.hwnd, &pt);
         SetCursorPos(pt.x, pt.y);
     }

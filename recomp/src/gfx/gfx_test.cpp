@@ -177,6 +177,19 @@ int main() {
         printf("PASS: Texture CPU shadow buffer Lock/Write/Read/Unlock\n");
     }
 
+    /* Verify SetBuffer(TextureBuffer) + Rect draws into the texture (not BackBuffer) */
+    bb_gfx_set_buffer(tbuf);
+    bb_gfx_color(0x12, 0x34, 0x56);
+    bb_gfx_rect(2, 2, 4, 4, 1);
+    bb_gfx_set_buffer(bb_gfx_back_buffer());
+    uint32_t tp = gfx_read_pixel(3, 3, tbuf);
+    if (tp != 0xFF123456u) {
+        printf("FAIL: SetBuffer(TextureBuffer)+Rect got=0x%08X expected=0xFF123456\n", tp);
+        fails++;
+    } else {
+        printf("PASS: SetBuffer(TextureBuffer)+Rect rasterization\n");
+    }
+
     /* Verify VFS + real asset load (if game_files is accessible) */
     if (vfs_set_root("game_files")) {
         int32_t gtex = bb_gfx_load_texture("Gfx\\Sky0_0.png", GFX_TEX_COLOR | GFX_TEX_CLAMP_U | GFX_TEX_CLAMP_V);

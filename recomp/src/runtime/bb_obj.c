@@ -20,6 +20,7 @@
 #define BBTYPE_FLT  2
 #define BBTYPE_STR  3
 #define BBTYPE_OBJ  5
+#define BBTYPE_VEC  6
 
 #define BB_TYPE_OFF_FIELDCNT   0x2Cu
 #define BB_TYPE_OFF_FIELDTYPES 0x30u
@@ -89,6 +90,21 @@ static void obj_release_fields(BBState *s, uint32_t obj_addr, uint32_t type_addr
         } else if (kind == BBTYPE_OBJ) {
             bb_w32(s, faddr, 0u);
             bb_obj_release(s, fval);
+        } else if (kind == BBTYPE_VEC) {
+            int32_t vsz = (int32_t)bb_r32(s, ftype_ptr + 4u);
+            uint32_t etype = bb_r32(s, ftype_ptr + 8u);
+            int32_t ekind = etype ? (int32_t)bb_r32(s, etype + BB_TYPE_OFF_KIND) : BBTYPE_INT;
+            if (ekind == BBTYPE_STR || ekind == BBTYPE_OBJ) {
+                for (int32_t j = 0; j < vsz; ++j) {
+                    uint32_t ev = bb_r32(s, fval + (uint32_t)j * 4u);
+                    if (ev != 0u) {
+                        if (ekind == BBTYPE_STR) bb_str_release(s, ev);
+                        else                     bb_obj_release(s, ev);
+                    }
+                }
+            }
+            bb_w32(s, faddr, 0u);
+            bb_arena_free(s, BB_ARENA_OBJ, fval);
         } else {
             bb_w32(s, faddr, 0u);
         }
@@ -123,6 +139,20 @@ uint32_t bb_obj_new(BBState *s, uint32_t type_addr) {
     bb_w32(s, obj + BB_OBJ_OFF_FIELDS, fields);
     bb_w32(s, obj + BB_OBJ_OFF_TYPE,   type_addr);
     bb_w32(s, obj + BB_OBJ_OFF_REFCNT, 1u);
+
+    /* Allocate Blitz3D inline vector fields (BBTYPE_VEC, kind == 6). */
+    for (int32_t i = 0; i < field_cnt; ++i) {
+        uint32_t ftype_ptr = bb_r32(s, type_addr + BB_TYPE_OFF_FIELDTYPES + (uint32_t)i * 4u);
+        if (ftype_ptr == 0u) continue;
+        if ((int32_t)bb_r32(s, ftype_ptr + BB_TYPE_OFF_KIND) == BBTYPE_VEC) {
+            int32_t vsz = (int32_t)bb_r32(s, ftype_ptr + 4u);
+            if (vsz > 0) {
+                uint32_t vec = bb_arena_alloc(s, BB_ARENA_OBJ, (uint32_t)vsz * 4u);
+                bb_w32(s, fields + (uint32_t)i * 4u, vec);
+            }
+        }
+    }
+
     list_insert_before(s, obj, used);
     return obj;
 }
