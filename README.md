@@ -8,7 +8,7 @@ A modern native Windows 10/11 x64 reimplementation of **Tricycle Racers** (2005,
 - **Per-Monitor V2 DPI-aware windowing**, DIK scancode ↔ VK mapping, dynamic XInput gamepad support
 - **Pure WinMM waveOut software audio mixer**
 
-Work to support online multiplayer lobby races is currently in progress but not yet ready.
+Work to support online multiplayer lobby races is currently in progress but not yet ready. Local lan play (up to 8 players currently) is almost ready.
 ---
 
 ## Quick Start
