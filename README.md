@@ -41,6 +41,7 @@ cmake --build recomp\build --parallel
 |------|---------|-------------|
 | **Single Player** | `recomp\build\TrikeRacersRecomp.exe` | Main menu, 1P race setup, play |
 | **Local 2-Player** | `recomp\build\TrikeRacersRecomp.exe --rollback 12` | Hotseat or split-screen with rollback netcode |
+| **Local Multiplayer lobby (up to 8 players)** | `recomp\build\TrikeRacersRecomp.exe --lobby` (or press f2 after launching the game normally)| Hotseat or split-screen with rollback netcode |
 | **Host (Online)** | `recomp\build\TrikeRacersRecomp.exe --host 7000 --rollback 12` | Start a rollback server |
 | **Join (Online)** | `recomp\build\TrikeRacersRecomp.exe --join <ip>:7000 --rollback 12` | Connect to a rollback server |
 | **Headless Capture** | `recomp\build\TrikeRacersRecomp.exe --headless --warp --capture output.bmp --capture-frames 350` | Render frames to BMP for testing |
