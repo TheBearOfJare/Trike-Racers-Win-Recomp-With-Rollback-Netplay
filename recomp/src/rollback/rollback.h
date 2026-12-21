@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 #ifndef RB_MAX_PLAYERS
-#define RB_MAX_PLAYERS 2
+#define RB_MAX_PLAYERS 8
 #endif
 
 #ifndef RB_MAX_ROLLBACK
@@ -40,7 +40,7 @@ extern "C" {
 #define RB_TICK_MS 20
 
 #define RB_SNAPSHOT_SLOTS (RB_MAX_ROLLBACK + 2)
-#define RB_SYNTH_QUEUE_CAP 64
+#define RB_SYNTH_QUEUE_CAP 256
 
 /* Return codes */
 #define RB_OK                     0
@@ -86,12 +86,14 @@ typedef struct RBCallbacks {
 
 typedef struct RBConfig {
     RBCallbacks callbacks;
-    size_t      max_state_size;   /* Byte capacity per snapshot slot */
-    int         local_player;     /* 0 or 1 */
-    int         remote_player;    /* 1 or 0 (set < 0 for offline single-player mode) */
-    int         rollback_window;  /* [1, RB_MAX_ROLLBACK]; 0 -> RB_DEFAULT_ROLLBACK */
-    int         input_delay;      /* [0, RB_MAX_INPUT_DELAY]; <0 -> RB_DEFAULT_INPUT_DELAY */
-    uint32_t    base_time_ms;     /* Base value for virtual MilliSecs clock */
+    size_t      max_state_size;               /* Byte capacity per snapshot slot */
+    int         num_players;                  /* [1, RB_MAX_PLAYERS]; 0 -> defaults to 2 */
+    int         local_player;                 /* [0, num_players - 1] */
+    int         remote_player;                /* Legacy 2P remote slot (<0 for offline/auto multi-player) */
+    uint8_t     player_active[RB_MAX_PLAYERS];/* Optional mask; all 0 -> slots [0..num_players-1] active */
+    int         rollback_window;              /* [1, RB_MAX_ROLLBACK]; 0 -> RB_DEFAULT_ROLLBACK */
+    int         input_delay;                  /* [0, RB_MAX_INPUT_DELAY]; <0 -> RB_DEFAULT_INPUT_DELAY */
+    uint32_t    base_time_ms;                 /* Base value for virtual MilliSecs clock */
 } RBConfig;
 
 typedef struct RBStats {
@@ -130,6 +132,7 @@ typedef struct RBSnapshotSlot {
 } RBSnapshotSlot;
 
 typedef struct RBSynthDelayEntry {
+    int     player;
     int32_t frame;
     int32_t deliver_at;
     RBInput input;
@@ -137,20 +140,28 @@ typedef struct RBSynthDelayEntry {
 
 typedef struct RBSession {
     RBConfig    cfg;
+    int         num_players;
+    uint8_t     player_active[RB_MAX_PLAYERS];
+
     uint8_t    *snapshot_pool;
     RBSnapshotSlot snapshots[RB_SNAPSHOT_SLOTS];
 
     RBInputEntry    inputs[RB_MAX_PLAYERS][RB_INPUT_RING_SIZE];
     RBChecksumEntry checksums[RB_INPUT_RING_SIZE];
 
-    int32_t current_frame;             /* Next frame index to step (starts at 0) */
-    int32_t confirmed_frame;           /* Highest frame whose post-step state is confirmed (-1 initially) */
-    int32_t local_contiguous_frame;    /* Highest contiguous confirmed local input frame */
-    int32_t remote_contiguous_frame;   /* Highest contiguous confirmed remote input frame */
-    int32_t earliest_mispredict;       /* Lowest frame needing rollback (-1 if none) */
-    int32_t last_local_submitted;      /* Highest local input frame submitted */
-    int32_t last_remote_received;      /* Highest remote input frame received */
-    int32_t remote_reported_frame;     /* Latest current_frame reported by remote peer */
+    int32_t current_frame;                            /* Next frame index to step (starts at 0) */
+    int32_t confirmed_frame;                          /* Highest frame whose post-step state is confirmed (-1 initially) */
+    int32_t player_contiguous_frame[RB_MAX_PLAYERS];  /* Highest contiguous confirmed input per slot */
+    int32_t player_last_received[RB_MAX_PLAYERS];     /* Highest confirmed input frame received per slot */
+    int32_t remote_frame[RB_MAX_PLAYERS];             /* Latest current_frame reported per slot */
+
+    /* Legacy 2P summary fields (kept synced for backwards compatibility) */
+    int32_t local_contiguous_frame;
+    int32_t remote_contiguous_frame;
+    int32_t earliest_mispredict;                      /* Lowest frame needing rollback (-1 if none) */
+    int32_t last_local_submitted;
+    int32_t last_remote_received;
+    int32_t remote_reported_frame;
 
     /* Frame advantage smoothing for gentle pacing/drift correction */
     float    advantage_samples[16];
@@ -190,12 +201,16 @@ int  rb_init(RBSession *rb, const RBConfig *cfg);
 void rb_shutdown(RBSession *rb);
 int  rb_reset(RBSession *rb);
 
-/* Input submission */
+/* N-player input submission & history retrieval (1..RB_MAX_PLAYERS) */
+int rb_add_player_input(RBSession *rb, int player, int32_t frame, RBInput input);
+int rb_add_player_input_for_frame(RBSession *rb, int player, int32_t frame, RBInput input);
+int rb_get_player_input_range(const RBSession *rb, int player, int32_t end_frame, int max_count,
+                              int32_t *out_start_frame, RBInput *out_inputs, int *out_count);
+
+/* Backwards-compatible 2P / local input helpers */
 int rb_add_local_input(RBSession *rb, RBInput input);
 int rb_add_local_input_for_frame(RBSession *rb, int32_t frame, RBInput input);
 int rb_add_remote_input(RBSession *rb, int32_t frame, RBInput input);
-
-/* Retrieve confirmed/predicted input history (for redundant UDP sends) */
 int rb_get_local_input_range(const RBSession *rb, int32_t end_frame, int max_count,
                              int32_t *out_start_frame, RBInput *out_inputs, int *out_count);
 
@@ -212,12 +227,20 @@ int rb_verify_checksum(RBSession *rb, int32_t frame, uint32_t expected_checksum,
 
 /* Time / pacing helpers */
 uint32_t rb_get_sim_time_ms(const RBSession *rb);
+void     rb_update_player_frame(RBSession *rb, int player, int32_t remote_frame, float remote_adv);
 void     rb_update_remote_frame(RBSession *rb, int32_t remote_frame, float remote_adv);
 float    rb_get_frame_advantage(const RBSession *rb);
 int      rb_recommended_stall_frames(const RBSession *rb);
 
 /* Offline loopback stress-test helpers */
 void rb_inject_synthetic_delay(RBSession *rb, int delay_frames);
+int  rb_verify_determinism_n(const RBConfig *cfg,
+                             const RBInput *const traces[RB_MAX_PLAYERS],
+                             int num_players,
+                             int num_frames,
+                             int forced_rollback_stride,
+                             uint32_t *out_final_checksum,
+                             RBStats *out_stats);
 int  rb_verify_determinism(const RBConfig *cfg,
                            const RBInput *p0_trace,
                            const RBInput *p1_trace,

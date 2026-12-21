@@ -74,6 +74,7 @@ set(TR_GENERATED_SOURCES
 add_executable(TrikeRacersRecomp
     src/main.c
     src/rollback_bridge.c
+    src/lobby_menu.c
     ${TR_ASSET_SOURCES}
     ${TR_RUNTIME_SOURCES}
     ${TR_WORLD_SOURCES}

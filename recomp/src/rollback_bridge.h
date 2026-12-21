@@ -22,7 +22,8 @@ extern "C" {
 
 #define TR_BRIDGE_SNAP_MAGIC   0x54525331u /* "TRS1" */
 #define TR_BRIDGE_SNAP_VERSION 1u
-#define TR_BRIDGE_DEFAULT_CAP  (4u * 1024u * 1024u) /* 4 MB per snapshot slot */
+#define TR_BRIDGE_DEFAULT_CAP  (4u * 1024u * 1024u) /* minimum 4 MB per snapshot slot */
+#define TR_BRIDGE_SNAP_HDR_SZ  16u
 
 typedef void (*TRSimTickFn)(BBState *s, BBWorld *w, int is_replay, void *user);
 
@@ -30,9 +31,11 @@ typedef struct TRRollbackBridgeConfig {
     int         mode;             /* NET_MODE_OFFLINE / HOST / JOIN */
     uint16_t    port;
     const char *join_host;
+    int         num_players;      /* 1..RB_MAX_PLAYERS (0 -> 2) */
+    int         local_slot;       /* 0 for host, 1..7 for joining client */
     int         rollback_window;  /* 1..RB_MAX_ROLLBACK (0 -> default 8) */
     int         input_delay;      /* 0..RB_MAX_INPUT_DELAY (<0 -> default 2) */
-    size_t      max_state_size;   /* 0 -> TR_BRIDGE_DEFAULT_CAP */
+    size_t      max_state_size;   /* 0 -> dynamic via rb_bridge_recommended_cap() */
     uint32_t    base_time_ms;
     uint32_t    seed;
     TRSimTickFn tick_fn;          /* optional custom tick (NULL = default race tick) */
@@ -51,7 +54,12 @@ typedef struct TRRollbackBridge {
     void      *tick_user;
     uint8_t   *scratch;
     size_t     scratch_cap;
+    RBInput    last_inputs[RB_MAX_PLAYERS];
 } TRRollbackBridge;
+
+/* Compute a safe per-snapshot byte cap from live BBState + BBWorld sizes
+ * (resolving the 4 MB vs ~27.3 MB max BBWorld snapshot mismatch). */
+size_t   rb_bridge_recommended_cap(const BBState *bb, const BBWorld *world);
 
 int      rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
                         const TRRollbackBridgeConfig *cfg);

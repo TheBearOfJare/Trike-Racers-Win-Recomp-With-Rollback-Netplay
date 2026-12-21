@@ -110,6 +110,16 @@ static const RBSnapshotSlot *get_snap_slot_const(const RBSession *rb, int32_t fr
     return NULL;
 }
 
+static int has_active_remote(const RBSession *rb) {
+    int p;
+    for (p = 0; p < rb->num_players; ++p) {
+        if (rb->player_active[p] && p != rb->cfg.local_player) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int save_snapshot(RBSession *rb, int32_t frame) {
     RBSnapshotSlot *slot = &rb->snapshots[snap_idx(frame)];
     size_t written = rb->cfg.callbacks.save_state(rb->cfg.callbacks.user,
@@ -154,11 +164,18 @@ static void record_confirmed_checksum(RBSession *rb, int32_t frame, uint32_t che
 
 /* Predict player p's input at frame f by repeating the latest confirmed input <= f. */
 static RBInput resolve_player_input(const RBSession *rb, int player, int32_t frame, int *out_predicted) {
-    int32_t idx = ring_idx(frame);
-    const RBInputEntry *e = &rb->inputs[player][idx];
+    int32_t idx;
+    const RBInputEntry *e;
     int32_t search;
     int steps;
 
+    if (player < 0 || player >= rb->num_players || !rb->player_active[player]) {
+        if (out_predicted) *out_predicted = 0;
+        return rb_input_zero();
+    }
+
+    idx = ring_idx(frame);
+    e = &rb->inputs[player][idx];
     if (e->frame == frame && e->confirmed) {
         if (out_predicted) *out_predicted = 0;
         return e->input;
@@ -177,42 +194,46 @@ static RBInput resolve_player_input(const RBSession *rb, int player, int32_t fra
 }
 
 static void advance_contiguous(RBSession *rb) {
-    int lp = rb->cfg.local_player;
-    int rp = rb->cfg.remote_player;
+    int p;
+    int32_t min_remote = 0x3FFFFFFF;
+    int any_remote = 0;
 
-    while (1) {
-        int32_t next = rb->local_contiguous_frame + 1;
-        RBInputEntry *e = &rb->inputs[lp][ring_idx(next)];
-        if (e->frame == next && e->confirmed) {
-            rb->local_contiguous_frame = next;
-        } else {
-            break;
+    for (p = 0; p < rb->num_players; ++p) {
+        if (!rb->player_active[p]) {
+            rb->player_contiguous_frame[p] = 0x3FFFFFFF;
+            continue;
         }
-    }
-
-    if (rp >= 0 && rp < RB_MAX_PLAYERS) {
         while (1) {
-            int32_t next = rb->remote_contiguous_frame + 1;
-            RBInputEntry *e = &rb->inputs[rp][ring_idx(next)];
+            int32_t next = rb->player_contiguous_frame[p] + 1;
+            RBInputEntry *e = &rb->inputs[p][ring_idx(next)];
             if (e->frame == next && e->confirmed) {
-                rb->remote_contiguous_frame = next;
+                rb->player_contiguous_frame[p] = next;
             } else {
                 break;
             }
         }
+        if (p != rb->cfg.local_player) {
+            any_remote = 1;
+            if (rb->player_contiguous_frame[p] < min_remote) {
+                min_remote = rb->player_contiguous_frame[p];
+            }
+        }
     }
+
+    rb->local_contiguous_frame  = rb->player_contiguous_frame[rb->cfg.local_player];
+    rb->remote_contiguous_frame = any_remote ? min_remote : 0x3FFFFFFF;
 }
 
 static void update_confirmed_frames(RBSession *rb) {
     int32_t max_conf;
+    int p;
     advance_contiguous(rb);
 
     max_conf = rb->current_frame - 1;
-    if (rb->local_contiguous_frame < max_conf) {
-        max_conf = rb->local_contiguous_frame;
-    }
-    if (rb->cfg.remote_player >= 0 && rb->remote_contiguous_frame < max_conf) {
-        max_conf = rb->remote_contiguous_frame;
+    for (p = 0; p < rb->num_players; ++p) {
+        if (rb->player_active[p] && rb->player_contiguous_frame[p] < max_conf) {
+            max_conf = rb->player_contiguous_frame[p];
+        }
     }
 
     /* Do not confirm past an unresolved misprediction. */
@@ -232,11 +253,10 @@ static void update_confirmed_frames(RBSession *rb) {
     }
 }
 
-static int apply_remote_input_now(RBSession *rb, int32_t frame, RBInput input) {
-    int rp = rb->cfg.remote_player;
+static int apply_player_input_now(RBSession *rb, int player, int32_t frame, RBInput input) {
     RBInputEntry *e;
 
-    if (rp < 0 || rp >= RB_MAX_PLAYERS || frame < 0) {
+    if (player < 0 || player >= rb->num_players || !rb->player_active[player] || frame < 0) {
         return RB_OK;
     }
 
@@ -250,7 +270,7 @@ static int apply_remote_input_now(RBSession *rb, int32_t frame, RBInput input) {
         return RB_OK;
     }
 
-    e = &rb->inputs[rp][ring_idx(frame)];
+    e = &rb->inputs[player][ring_idx(frame)];
     if (e->frame == frame && e->confirmed) {
         return RB_OK; /* Duplicate confirmed input (expected with redundant UDP packets). */
     }
@@ -273,7 +293,15 @@ static int apply_remote_input_now(RBSession *rb, int32_t frame, RBInput input) {
     e->frame     = frame;
     e->input     = input;
     e->confirmed = 1;
-    if (frame > rb->last_remote_received) {
+
+    if (frame > rb->player_last_received[player]) {
+        rb->player_last_received[player] = frame;
+    }
+    if (player == rb->cfg.local_player) {
+        if (frame > rb->last_local_submitted) {
+            rb->last_local_submitted = frame;
+        }
+    } else if (frame > rb->last_remote_received) {
         rb->last_remote_received = frame;
     }
     advance_contiguous(rb);
@@ -284,7 +312,7 @@ static void flush_synthetic_delay(RBSession *rb) {
     while (rb->synth_count > 0) {
         RBSynthDelayEntry *q = &rb->synth_queue[rb->synth_head];
         if (q->deliver_at <= rb->current_frame) {
-            apply_remote_input_now(rb, q->frame, q->input);
+            apply_player_input_now(rb, q->player, q->frame, q->input);
             rb->synth_head = (rb->synth_head + 1) % RB_SYNTH_QUEUE_CAP;
             rb->synth_count--;
         } else {
@@ -304,9 +332,12 @@ static void seed_initial_inputs(RBSession *rb) {
         for (i = 0; i < RB_INPUT_RING_SIZE; ++i) {
             rb->inputs[p][i].frame = -1;
         }
+        rb->player_contiguous_frame[p] = rb->player_active[p] ? (rb->cfg.input_delay - 1) : 0x3FFFFFFF;
+        rb->player_last_received[p]    = rb->cfg.input_delay - 1;
+        rb->remote_frame[p]            = 0;
     }
     for (f = 0; f < rb->cfg.input_delay; ++f) {
-        for (p = 0; p < RB_MAX_PLAYERS; ++p) {
+        for (p = 0; p < rb->num_players; ++p) {
             RBInputEntry *e = &rb->inputs[p][ring_idx(f)];
             e->frame      = f;
             e->input      = zero;
@@ -316,7 +347,7 @@ static void seed_initial_inputs(RBSession *rb) {
         }
     }
     rb->local_contiguous_frame  = rb->cfg.input_delay - 1;
-    rb->remote_contiguous_frame = (rb->cfg.remote_player >= 0) ? (rb->cfg.input_delay - 1) : 0x3FFFFFFF;
+    rb->remote_contiguous_frame = has_active_remote(rb) ? (rb->cfg.input_delay - 1) : 0x3FFFFFFF;
     rb->last_local_submitted    = rb->cfg.input_delay - 1;
     rb->last_remote_received    = rb->cfg.input_delay - 1;
 }
@@ -327,6 +358,10 @@ static void seed_initial_inputs(RBSession *rb) {
 
 int rb_init(RBSession *rb, const RBConfig *cfg) {
     int i;
+    int p;
+    int any_mask = 0;
+    int np;
+
     if (!rb || !cfg) {
         return RB_ERR_INVALID_ARG;
     }
@@ -336,15 +371,42 @@ int rb_init(RBSession *rb, const RBConfig *cfg) {
     if (cfg->max_state_size == 0) {
         return RB_ERR_INVALID_ARG;
     }
-    if (cfg->local_player < 0 || cfg->local_player >= RB_MAX_PLAYERS) {
+
+    np = (cfg->num_players <= 0) ? 2 : cfg->num_players;
+    if (np < 1 || np > RB_MAX_PLAYERS) {
         return RB_ERR_INVALID_ARG;
     }
-    if (cfg->remote_player >= RB_MAX_PLAYERS || cfg->remote_player == cfg->local_player) {
+    if (cfg->local_player < 0 || cfg->local_player >= np) {
+        return RB_ERR_INVALID_ARG;
+    }
+    if (np == 2 && (cfg->remote_player >= np || cfg->remote_player == cfg->local_player)) {
         return RB_ERR_INVALID_ARG;
     }
 
     memset(rb, 0, sizeof(*rb));
     rb->cfg = *cfg;
+    rb->cfg.num_players = np;
+    rb->num_players     = np;
+
+    for (p = 0; p < np; ++p) {
+        if (cfg->player_active[p]) {
+            any_mask = 1;
+            break;
+        }
+    }
+    if (any_mask) {
+        for (p = 0; p < np; ++p) {
+            rb->player_active[p] = cfg->player_active[p] ? 1u : 0u;
+        }
+        rb->player_active[cfg->local_player] = 1u;
+    } else if (np == 2 && cfg->remote_player < 0) {
+        /* Legacy offline single-player mode */
+        rb->player_active[cfg->local_player] = 1u;
+    } else {
+        for (p = 0; p < np; ++p) {
+            rb->player_active[p] = 1u;
+        }
+    }
 
     if (rb->cfg.rollback_window <= 0) {
         rb->cfg.rollback_window = RB_DEFAULT_ROLLBACK;
@@ -426,25 +488,35 @@ int rb_reset(RBSession *rb) {
 /* Inputs                                                                     */
 /* -------------------------------------------------------------------------- */
 
-int rb_add_local_input_for_frame(RBSession *rb, int32_t frame, RBInput input) {
-    RBInputEntry *e;
-    int lp;
-    if (!rb || !rb->initialized || frame < 0) {
+int rb_add_player_input_for_frame(RBSession *rb, int player, int32_t frame, RBInput input) {
+    if (!rb || !rb->initialized || player < 0 || player >= rb->num_players || frame < 0) {
         return RB_ERR_INVALID_ARG;
     }
-    lp = rb->cfg.local_player;
-    e  = &rb->inputs[lp][ring_idx(frame)];
-    if (e->frame != frame) {
-        e->used = 0;
+    return apply_player_input_now(rb, player, frame, input);
+}
+
+int rb_add_player_input(RBSession *rb, int player, int32_t frame, RBInput input) {
+    if (!rb || !rb->initialized || player < 0 || player >= rb->num_players || frame < 0) {
+        return RB_ERR_INVALID_ARG;
     }
-    e->frame     = frame;
-    e->input     = input;
-    e->confirmed = 1;
-    if (frame > rb->last_local_submitted) {
-        rb->last_local_submitted = frame;
+    if (player != rb->cfg.local_player && rb->synth_delay_frames > 0 && rb->synth_count < RB_SYNTH_QUEUE_CAP) {
+        RBSynthDelayEntry *q = &rb->synth_queue[rb->synth_tail];
+        q->player     = player;
+        q->frame      = frame;
+        q->deliver_at = rb->current_frame + rb->synth_delay_frames;
+        q->input      = input;
+        rb->synth_tail = (rb->synth_tail + 1) % RB_SYNTH_QUEUE_CAP;
+        rb->synth_count++;
+        return RB_OK;
     }
-    advance_contiguous(rb);
-    return RB_OK;
+    return apply_player_input_now(rb, player, frame, input);
+}
+
+int rb_add_local_input_for_frame(RBSession *rb, int32_t frame, RBInput input) {
+    if (!rb || !rb->initialized) {
+        return RB_ERR_INVALID_ARG;
+    }
+    return apply_player_input_now(rb, rb->cfg.local_player, frame, input);
 }
 
 int rb_add_local_input(RBSession *rb, RBInput input) {
@@ -455,29 +527,25 @@ int rb_add_local_input(RBSession *rb, RBInput input) {
 }
 
 int rb_add_remote_input(RBSession *rb, int32_t frame, RBInput input) {
+    int rp;
     if (!rb || !rb->initialized || frame < 0) {
         return RB_ERR_INVALID_ARG;
     }
-    if (rb->synth_delay_frames > 0 && rb->synth_count < RB_SYNTH_QUEUE_CAP) {
-        RBSynthDelayEntry *q = &rb->synth_queue[rb->synth_tail];
-        q->frame      = frame;
-        q->deliver_at = rb->current_frame + rb->synth_delay_frames;
-        q->input      = input;
-        rb->synth_tail = (rb->synth_tail + 1) % RB_SYNTH_QUEUE_CAP;
-        rb->synth_count++;
+    rp = rb->cfg.remote_player;
+    if (rp < 0 || rp >= rb->num_players) {
         return RB_OK;
     }
-    return apply_remote_input_now(rb, frame, input);
+    return rb_add_player_input(rb, rp, frame, input);
 }
 
-int rb_get_local_input_range(const RBSession *rb, int32_t end_frame, int max_count,
-                             int32_t *out_start_frame, RBInput *out_inputs, int *out_count) {
-    int lp;
+int rb_get_player_input_range(const RBSession *rb, int player, int32_t end_frame, int max_count,
+                              int32_t *out_start_frame, RBInput *out_inputs, int *out_count) {
     int32_t start;
     int count;
     int i;
 
-    if (!rb || !rb->initialized || !out_start_frame || !out_inputs || !out_count || max_count <= 0) {
+    if (!rb || !rb->initialized || !out_start_frame || !out_inputs || !out_count ||
+        player < 0 || player >= rb->num_players || max_count <= 0) {
         return RB_ERR_INVALID_ARG;
     }
     if (end_frame < 0) {
@@ -485,8 +553,8 @@ int rb_get_local_input_range(const RBSession *rb, int32_t end_frame, int max_cou
         *out_count       = 0;
         return RB_OK;
     }
-    if (end_frame > rb->last_local_submitted) {
-        end_frame = rb->last_local_submitted;
+    if (end_frame > rb->player_last_received[player]) {
+        end_frame = rb->player_last_received[player];
     }
     if (end_frame < 0) {
         *out_start_frame = 0;
@@ -498,14 +566,12 @@ int rb_get_local_input_range(const RBSession *rb, int32_t end_frame, int max_cou
     if (start < 0) {
         start = 0;
     }
-    lp    = rb->cfg.local_player;
     count = 0;
     for (i = start; i <= end_frame; ++i) {
-        const RBInputEntry *e = &rb->inputs[lp][ring_idx(i)];
+        const RBInputEntry *e = &rb->inputs[player][ring_idx(i)];
         if (e->frame == i && e->confirmed) {
             out_inputs[count++] = e->input;
         } else {
-            /* Stop at gap to keep the returned range strictly contiguous. */
             if (count == 0) {
                 start = i + 1;
             } else {
@@ -518,6 +584,15 @@ int rb_get_local_input_range(const RBSession *rb, int32_t end_frame, int max_cou
     return RB_OK;
 }
 
+int rb_get_local_input_range(const RBSession *rb, int32_t end_frame, int max_count,
+                             int32_t *out_start_frame, RBInput *out_inputs, int *out_count) {
+    if (!rb || !rb->initialized) {
+        return RB_ERR_INVALID_ARG;
+    }
+    return rb_get_player_input_range(rb, rb->cfg.local_player, end_frame, max_count,
+                                     out_start_frame, out_inputs, out_count);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Rollback & Stepping                                                        */
 /* -------------------------------------------------------------------------- */
@@ -526,7 +601,7 @@ int rb_can_advance(const RBSession *rb) {
     if (!rb || !rb->initialized) {
         return 0;
     }
-    if (rb->cfg.remote_player < 0) {
+    if (!has_active_remote(rb)) {
         return 1;
     }
     /* Wait if stepping further could require rolling back deeper than rollback_window. */
@@ -574,15 +649,19 @@ int rb_flush_rollbacks(RBSession *rb) {
         RBInput frame_inputs[RB_MAX_PLAYERS];
         int p;
         for (p = 0; p < RB_MAX_PLAYERS; ++p) {
-            int predicted = 0;
-            RBInputEntry *e = &rb->inputs[p][ring_idx(f)];
-            frame_inputs[p] = resolve_player_input(rb, p, f, &predicted);
-            if (e->frame != f) {
-                e->confirmed = 0;
+            if (p < rb->num_players && rb->player_active[p]) {
+                int predicted = 0;
+                RBInputEntry *e = &rb->inputs[p][ring_idx(f)];
+                frame_inputs[p] = resolve_player_input(rb, p, f, &predicted);
+                if (e->frame != f) {
+                    e->confirmed = 0;
+                }
+                e->frame      = f;
+                e->used       = 1;
+                e->used_input = frame_inputs[p];
+            } else {
+                frame_inputs[p] = rb_input_zero();
             }
-            e->frame      = f;
-            e->used       = 1;
-            e->used_input = frame_inputs[p];
         }
         rb->cfg.callbacks.step_frame(rb->cfg.callbacks.user, frame_inputs, 1);
         rb->stats.replay_frames++;
@@ -617,15 +696,19 @@ int rb_step(RBSession *rb) {
     }
 
     for (p = 0; p < RB_MAX_PLAYERS; ++p) {
-        int predicted = 0;
-        RBInputEntry *e = &rb->inputs[p][ring_idx(rb->current_frame)];
-        frame_inputs[p] = resolve_player_input(rb, p, rb->current_frame, &predicted);
-        if (e->frame != rb->current_frame) {
-            e->confirmed = 0;
+        if (p < rb->num_players && rb->player_active[p]) {
+            int predicted = 0;
+            RBInputEntry *e = &rb->inputs[p][ring_idx(rb->current_frame)];
+            frame_inputs[p] = resolve_player_input(rb, p, rb->current_frame, &predicted);
+            if (e->frame != rb->current_frame) {
+                e->confirmed = 0;
+            }
+            e->frame      = rb->current_frame;
+            e->used       = 1;
+            e->used_input = frame_inputs[p];
+        } else {
+            frame_inputs[p] = rb_input_zero();
         }
-        e->frame      = rb->current_frame;
-        e->used       = 1;
-        e->used_input = frame_inputs[p];
     }
 
     rb->cfg.callbacks.step_frame(rb->cfg.callbacks.user, frame_inputs, 0);
@@ -716,22 +799,37 @@ uint32_t rb_get_sim_time_ms(const RBSession *rb) {
     return rb->cfg.base_time_ms + (uint32_t)(rb->current_frame * RB_TICK_MS);
 }
 
-void rb_update_remote_frame(RBSession *rb, int32_t remote_frame, float remote_adv) {
+void rb_update_player_frame(RBSession *rb, int player, int32_t remote_frame, float remote_adv) {
     float local_adv;
-    if (!rb || !rb->initialized) {
+    if (!rb || !rb->initialized || player < 0 || player >= rb->num_players) {
         return;
+    }
+    if (remote_frame > rb->remote_frame[player]) {
+        rb->remote_frame[player] = remote_frame;
     }
     if (remote_frame > rb->remote_reported_frame) {
         rb->remote_reported_frame = remote_frame;
     }
     rb->remote_advantage = remote_adv;
 
-    local_adv = (float)(rb->current_frame - rb->remote_reported_frame);
+    local_adv = (float)(rb->current_frame - remote_frame);
     rb->advantage_samples[rb->advantage_idx] = (local_adv - remote_adv) * 0.5f;
     rb->advantage_idx = (rb->advantage_idx + 1) & 15;
     if (rb->advantage_count < 16) {
         rb->advantage_count++;
     }
+}
+
+void rb_update_remote_frame(RBSession *rb, int32_t remote_frame, float remote_adv) {
+    int rp;
+    if (!rb || !rb->initialized) {
+        return;
+    }
+    rp = (rb->cfg.remote_player >= 0) ? rb->cfg.remote_player : ((rb->cfg.local_player == 0) ? 1 : 0);
+    if (rp >= rb->num_players) {
+        rp = 0;
+    }
+    rb_update_player_frame(rb, rp, remote_frame, remote_adv);
 }
 
 float rb_get_frame_advantage(const RBSession *rb) {
@@ -748,7 +846,7 @@ float rb_get_frame_advantage(const RBSession *rb) {
 
 int rb_recommended_stall_frames(const RBSession *rb) {
     float adv;
-    if (!rb || !rb->initialized || rb->cfg.remote_player < 0) {
+    if (!rb || !rb->initialized || !has_active_remote(rb)) {
         return 0;
     }
     adv = rb_get_frame_advantage(rb);
@@ -772,13 +870,13 @@ void rb_inject_synthetic_delay(RBSession *rb, int delay_frames) {
     rb->synth_delay_frames = delay_frames;
 }
 
-int rb_verify_determinism(const RBConfig *cfg,
-                          const RBInput *p0_trace,
-                          const RBInput *p1_trace,
-                          int num_frames,
-                          int forced_rollback_stride,
-                          uint32_t *out_final_checksum,
-                          RBStats *out_stats) {
+int rb_verify_determinism_n(const RBConfig *cfg,
+                            const RBInput *const traces[RB_MAX_PLAYERS],
+                            int num_players,
+                            int num_frames,
+                            int forced_rollback_stride,
+                            uint32_t *out_final_checksum,
+                            RBStats *out_stats) {
     RBSession rb;
     RBConfig run_cfg;
     uint8_t *initial_state = NULL;
@@ -790,10 +888,16 @@ int rb_verify_determinism(const RBConfig *cfg,
     uint32_t snap_len = 0;
     int rc = RB_OK;
     int f;
+    int p;
     int delay;
 
-    if (!cfg || !p0_trace || !p1_trace || num_frames <= 0) {
+    if (!cfg || !traces || num_players < 1 || num_players > RB_MAX_PLAYERS || num_frames <= 0) {
         return RB_ERR_INVALID_ARG;
+    }
+    for (p = 0; p < num_players; ++p) {
+        if (!traces[p]) {
+            return RB_ERR_INVALID_ARG;
+        }
     }
 
     initial_state = (uint8_t *)malloc(cfg->max_state_size);
@@ -812,9 +916,14 @@ int rb_verify_determinism(const RBConfig *cfg,
 
     /* Run 1: ground truth with zero delay and immediate authoritative inputs. */
     run_cfg = *cfg;
+    run_cfg.num_players   = num_players;
     run_cfg.local_player  = 0;
-    run_cfg.remote_player = 1;
+    run_cfg.remote_player = (num_players == 2) ? 1 : -1;
     run_cfg.input_delay   = 0;
+    memset(run_cfg.player_active, 0, sizeof(run_cfg.player_active));
+    for (p = 0; p < num_players; ++p) {
+        run_cfg.player_active[p] = 1u;
+    }
     if (run_cfg.rollback_window <= 0) {
         run_cfg.rollback_window = RB_DEFAULT_ROLLBACK;
     }
@@ -825,15 +934,18 @@ int rb_verify_determinism(const RBConfig *cfg,
     }
 
     for (f = 0; f < num_frames; ++f) {
-        rb_add_local_input_for_frame(&rb, f, p0_trace[f]);
-        rb_add_remote_input(&rb, f, p1_trace[f]);
+        for (p = 0; p < num_players; ++p) {
+            rb_add_player_input_for_frame(&rb, p, f, traces[p][f]);
+        }
         rc = rb_step(&rb);
         if (rc != RB_OK) {
+            if (out_stats) *out_stats = rb.stats;
             rb_shutdown(&rb);
             goto cleanup;
         }
         rc = rb_get_confirmed_checksum(&rb, f, &gt_checksums[f]);
         if (rc != RB_OK) {
+            if (out_stats) *out_stats = rb.stats;
             rb_shutdown(&rb);
             goto cleanup;
         }
@@ -841,6 +953,7 @@ int rb_verify_determinism(const RBConfig *cfg,
 
     rc = rb_get_snapshot(&rb, num_frames, &snap_ptr, &snap_len);
     if (rc != RB_OK) {
+        if (out_stats) *out_stats = rb.stats;
         rb_shutdown(&rb);
         goto cleanup;
     }
@@ -854,7 +967,7 @@ int rb_verify_determinism(const RBConfig *cfg,
         goto cleanup;
     }
 
-    /* Run 2: forced delayed remote inputs triggering continuous rollbacks. */
+    /* Run 2: forced delayed remote inputs triggering continuous rollbacks across all remote slots. */
     {
         int32_t next_check = 0;
         delay = forced_rollback_stride;
@@ -875,10 +988,13 @@ int rb_verify_determinism(const RBConfig *cfg,
         rb_inject_synthetic_delay(&rb, delay);
 
         for (f = 0; f < num_frames; ++f) {
-            rb_add_local_input_for_frame(&rb, f, p0_trace[f]);
-            rb_add_remote_input(&rb, f, p1_trace[f]);
+            rb_add_local_input_for_frame(&rb, f, traces[0][f]);
+            for (p = 1; p < num_players; ++p) {
+                rb_add_player_input(&rb, p, f, traces[p][f]);
+            }
             rc = rb_step(&rb);
             if (rc != RB_OK) {
+                if (out_stats) *out_stats = rb.stats;
                 rb_shutdown(&rb);
                 goto cleanup;
             }
@@ -892,6 +1008,7 @@ int rb_verify_determinism(const RBConfig *cfg,
                 next_check++;
             }
             if (rc != RB_OK) {
+                if (out_stats) *out_stats = rb.stats;
                 rb_shutdown(&rb);
                 goto cleanup;
             }
@@ -900,15 +1017,17 @@ int rb_verify_determinism(const RBConfig *cfg,
         /* Disable synthetic delay and deliver remaining in-flight remote inputs. */
         rb_inject_synthetic_delay(&rb, 0);
         for (f = (num_frames - delay > 0 ? num_frames - delay : 0); f < num_frames; ++f) {
-            rb_add_remote_input(&rb, f, p1_trace[f]);
+            for (p = 1; p < num_players; ++p) {
+                rb_add_player_input(&rb, p, f, traces[p][f]);
+            }
         }
         rc = rb_flush_rollbacks(&rb);
         if (rc != RB_OK) {
+            if (out_stats) *out_stats = rb.stats;
             rb_shutdown(&rb);
             goto cleanup;
         }
 
-        /* Verify every remaining newly confirmed frame matches ground truth bit-for-bit. */
         while (next_check < num_frames) {
             int desync = 0;
             int crc = rb_verify_checksum(&rb, next_check, gt_checksums[next_check], &desync);
@@ -920,7 +1039,6 @@ int rb_verify_determinism(const RBConfig *cfg,
         }
     }
 
-    /* Verify final snapshot matches ground truth byte-for-byte. */
     if (rc == RB_OK) {
         rc = rb_get_snapshot(&rb, num_frames, &snap_ptr, &snap_len);
         if (rc == RB_OK) {
@@ -944,4 +1062,16 @@ cleanup:
     free(gt_checksums);
     free(gt_final);
     return rc;
+}
+
+int rb_verify_determinism(const RBConfig *cfg,
+                          const RBInput *p0_trace,
+                          const RBInput *p1_trace,
+                          int num_frames,
+                          int forced_rollback_stride,
+                          uint32_t *out_final_checksum,
+                          RBStats *out_stats) {
+    const RBInput *traces[RB_MAX_PLAYERS] = { p0_trace, p1_trace };
+    return rb_verify_determinism_n(cfg, traces, 2, num_frames,
+                                   forced_rollback_stride, out_final_checksum, out_stats);
 }

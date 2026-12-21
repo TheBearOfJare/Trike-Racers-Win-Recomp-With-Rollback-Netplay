@@ -138,6 +138,9 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
     s->g_sim_time_ms = s->sim_base_ms + (int32_t)(s->sim_tick * BB_SIM_TICK_MS);
     s->sim_tick += 1u;
 
+    for (int p = 0; p < RB_MAX_PLAYERS; ++p) {
+        br->last_inputs[p] = inputs[p];
+    }
     for (int p = 0; p < 2; ++p) {
         s->inputs[p].buttons  = (uint8_t)(inputs[p].buttons & 0xFFu);
         s->inputs[p].steer    = inputs[p].steer;
@@ -164,6 +167,18 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
 /* Lifecycle & Tick                                                           */
 /* -------------------------------------------------------------------------- */
 
+size_t rb_bridge_recommended_cap(const BBState *bb, const BBWorld *world) {
+    size_t sim_sz   = bb ? bb_sim_snapshot_size(bb) : 0u;
+    size_t world_sz = world ? bb_world_snapshot_max_size() : 0u;
+    size_t total    = TR_BRIDGE_SNAP_HDR_SZ + sim_sz + world_sz + (1u * 1024u * 1024u);
+    if (total < TR_BRIDGE_DEFAULT_CAP) {
+        total = TR_BRIDGE_DEFAULT_CAP;
+    }
+    /* Align up to 64 KB */
+    total = (total + 0xFFFFu) & ~(size_t)0xFFFFu;
+    return total;
+}
+
 int rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
                    const TRRollbackBridgeConfig *cfg) {
     if (!br || !bb || !world || !cfg) return 0;
@@ -174,7 +189,14 @@ int rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
     br->tick_fn = cfg->tick_fn ? cfg->tick_fn : default_game_tick;
     br->tick_user = cfg->tick_user;
 
-    size_t cap = cfg->max_state_size ? cfg->max_state_size : TR_BRIDGE_DEFAULT_CAP;
+    int np = (cfg->num_players > 0) ? cfg->num_players : 2;
+    if (np < 1) np = 1;
+    if (np > RB_MAX_PLAYERS) np = RB_MAX_PLAYERS;
+    int local_slot = (cfg->mode == NET_MODE_JOIN)
+        ? ((cfg->local_slot >= 1 && cfg->local_slot < np) ? cfg->local_slot : 1)
+        : 0;
+
+    size_t cap = cfg->max_state_size ? cfg->max_state_size : rb_bridge_recommended_cap(bb, world);
     RBConfig rbc;
     memset(&rbc, 0, sizeof(rbc));
     rbc.callbacks.user       = br;
@@ -182,8 +204,9 @@ int rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
     rbc.callbacks.load_state = cb_load_state;
     rbc.callbacks.step_frame = cb_step_frame;
     rbc.max_state_size       = cap;
-    rbc.local_player         = (cfg->mode == NET_MODE_JOIN) ? 1 : 0;
-    rbc.remote_player        = (cfg->mode == NET_MODE_OFFLINE) ? -1 : (1 - rbc.local_player);
+    rbc.num_players          = np;
+    rbc.local_player         = local_slot;
+    rbc.remote_player        = (cfg->mode == NET_MODE_OFFLINE || np > 2) ? -1 : (1 - local_slot);
     rbc.rollback_window      = cfg->rollback_window;
     rbc.input_delay          = cfg->input_delay;
     rbc.base_time_ms         = cfg->base_time_ms;
@@ -295,7 +318,11 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
     int rc = rb_add_local_input(&br->rb, *local_input);
     if (rc != RB_OK) return rc;
     if (br->net_open) {
-        net_udp_send_inputs(&br->net, &br->rb, br->rb.last_local_submitted);
+        if (br->net.is_host && br->rb.num_players > 2) {
+            net_udp_send_frame_bundle(&br->net, &br->rb, br->rb.last_local_submitted);
+        } else {
+            net_udp_send_inputs(&br->net, &br->rb, br->rb.last_local_submitted);
+        }
     }
     rc = rb_step(&br->rb);
     if (rc == RB_OK && br->net_open) {
@@ -579,13 +606,15 @@ int rb_bridge_selftest(void) {
                 uint64_t hh = rb_bridge_hash(&bh);
                 uint64_t hc = rb_bridge_hash(&bc);
                 if (hh != hc || bh.rb.stats.desyncs != 0 || bc.rb.stats.desyncs != 0) {
-                    fprintf(stderr, "[selftest] FAIL: UDP loopback mismatch (host=0x%016llx cli=0x%016llx desync=%u/%u) frames=%d/%d tick=%u/%u sim=0x%016llx/0x%016llx world=0x%08x/0x%08x\n",
+                    fprintf(stderr, "[selftest] FAIL: UDP loopback mismatch (host=0x%016llx cli=0x%016llx desync=%u/%u) frames=%d/%d conf=%d/%d h_contig=[%d,%d] c_contig=[%d,%d] h_rx=%u/%u c_rx=%u/%u\n",
                             (unsigned long long)hh, (unsigned long long)hc,
                             bh.rb.stats.desyncs, bc.rb.stats.desyncs,
                             bh.rb.current_frame, bc.rb.current_frame,
-                            s1.sim_tick, s2.sim_tick,
-                            (unsigned long long)bb_sim_hash(&s1), (unsigned long long)bb_sim_hash(&s2),
-                            bb_world_hash(w1), bb_world_hash(w2));
+                            bh.rb.confirmed_frame, bc.rb.confirmed_frame,
+                            bh.rb.player_contiguous_frame[0], bh.rb.player_contiguous_frame[1],
+                            bc.rb.player_contiguous_frame[0], bc.rb.player_contiguous_frame[1],
+                            bh.net.packets_recv, bh.net.packets_dropped_bad,
+                            bc.net.packets_recv, bc.net.packets_dropped_bad);
                     fails++;
                 } else {
                     printf("[selftest] PASS: UDP loopback 80 frames (host_rb=%u cli_rb=%u hash=0x%016llx)\n",
@@ -601,6 +630,190 @@ int rb_bridge_selftest(void) {
     bb_world_destroy(w2);
     bb_state_destroy(&s1);
     bb_state_destroy(&s2);
+
+    /* 4. 8-player host-relay LAN loopback test (lobby join -> ready -> MATCH_START -> 64 frames + loss) */
+    {
+        enum { NP8 = 8, FRAMES8 = 64 };
+        BBState ss[NP8];
+        BBWorld *ww[NP8];
+        int32_t ee[NP8][2];
+        TRRollbackBridge brs[NP8];
+        memset(brs, 0, sizeof(brs));
+        memset(ww, 0, sizeof(ww));
+        memset(ss, 0, sizeof(ss));
+
+        int ok_alloc = 1;
+        for (int p = 0; p < NP8; ++p) {
+            if (!bb_state_init(&ss[p], BB_MEM_SIZE) || !(ww[p] = bb_world_create())) {
+                ok_alloc = 0;
+                break;
+            }
+            setup_test_entities(ww[p], ee[p]);
+            ss[p].sim_rng_state = 0x8080u;
+        }
+        if (!ok_alloc) {
+            fprintf(stderr, "[selftest] FAIL: 8P allocation failed\n");
+            fails++;
+        } else {
+            TRRollbackBridgeConfig cfg8;
+            memset(&cfg8, 0, sizeof(cfg8));
+            cfg8.mode = NET_MODE_HOST;
+            cfg8.port = 0;
+            cfg8.num_players = NP8;
+            cfg8.local_slot = 0;
+            cfg8.rollback_window = 8;
+            cfg8.input_delay = 2;
+            cfg8.max_state_size = 1024u * 1024u;
+            cfg8.seed = 0x8080u;
+            cfg8.tick_fn = selftest_sim_tick;
+            cfg8.tick_user = ee[0];
+
+            if (!rb_bridge_init(&brs[0], &ss[0], ww[0], &cfg8)) {
+                fprintf(stderr, "[selftest] FAIL: 8P host init\n");
+                fails++;
+            } else {
+                net_udp_configure_lobby(&brs[0].net, "SelfTest LAN", "Host", NP8, 2);
+                uint16_t hport = net_udp_get_local_port(&brs[0].net);
+                int clients_ok = 1;
+                for (int p = 1; p < NP8; ++p) {
+                    TRRollbackBridgeConfig ccfg = cfg8;
+                    ccfg.mode = NET_MODE_JOIN;
+                    ccfg.port = hport;
+                    ccfg.join_host = "127.0.0.1";
+                    ccfg.local_slot = p;
+                    ccfg.tick_user = ee[p];
+                    if (!rb_bridge_init(&brs[p], &ss[p], ww[p], &ccfg)) {
+                        clients_ok = 0;
+                        break;
+                    }
+                    char nm[32];
+                    sprintf_s(nm, sizeof(nm), "P%d", p);
+                    net_udp_send_lobby_join(&brs[p].net, nm);
+                }
+
+                if (!clients_ok) {
+                    fprintf(stderr, "[selftest] FAIL: 8P client init\n");
+                    fails++;
+                } else {
+                    uint32_t t = 5000u;
+                    int d = 0;
+                    for (int it = 0; it < 40; ++it) {
+                        int ready_cnt = 1;
+                        for (int p = 0; p < NP8; ++p) {
+                            net_udp_pump_session(&brs[p].net, NULL, t, &d);
+                            if (p >= 1 && brs[p].net.state == NET_STATE_LOBBY) ready_cnt++;
+                        }
+                        if (net_udp_active_peer_count(&brs[0].net) == NP8 && ready_cnt == NP8) break;
+                        t += 10u;
+                    }
+                    for (int p = 1; p < NP8; ++p) {
+                        net_udp_send_lobby_ready(&brs[p].net, 1);
+                    }
+                    for (int it = 0; it < 20; ++it) {
+                        int r = 1;
+                        net_udp_pump_session(&brs[0].net, NULL, t, &d);
+                        for (int p = 1; p < NP8; ++p) {
+                            net_udp_pump_session(&brs[p].net, NULL, t, &d);
+                            if (!brs[0].net.peers[p].ready) r = 0;
+                        }
+                        if (r) break;
+                        t += 10u;
+                    }
+                    net_udp_send_match_start(&brs[0].net, 0x8080u, 2, 8, 2);
+                    for (int it = 0; it < 20; ++it) {
+                        int go = 1;
+                        for (int p = 1; p < NP8; ++p) {
+                            net_udp_pump_session(&brs[p].net, NULL, t, &d);
+                            if (brs[p].net.state != NET_STATE_CONNECTED) go = 0;
+                        }
+                        if (go) break;
+                        t += 10u;
+                    }
+
+                    /* Re-seat clients' local_player to match assigned_slot from MATCH_START */
+                    int all_conn = (brs[0].net.state == NET_STATE_CONNECTED);
+                    for (int p = 1; p < NP8; ++p) {
+                        if (brs[p].net.state != NET_STATE_CONNECTED || brs[p].net.local_slot != p) {
+                            all_conn = 0;
+                        }
+                    }
+                    if (!all_conn) {
+                        fprintf(stderr, "[selftest] FAIL: 8P lobby handshake failed (peers=%d)\n",
+                                net_udp_active_peer_count(&brs[0].net));
+                        fails++;
+                    } else {
+                        int dropped = 0;
+                        for (int f = 0; f < FRAMES8; ++f) {
+                            for (int g = 0; g < 10; ++g) {
+                                int can_all = 1;
+                                for (int p = 0; p < NP8; ++p) {
+                                    net_udp_pump_session(&brs[p].net, &brs[p].rb, t, &d);
+                                    if (!rb_can_advance(&brs[p].rb)) can_all = 0;
+                                }
+                                if (can_all) break;
+                                for (int p = 1; p < NP8; ++p) {
+                                    net_udp_send_inputs(&brs[p].net, &brs[p].rb, brs[p].rb.last_local_submitted);
+                                }
+                                net_udp_send_frame_bundle(&brs[0].net, &brs[0].rb, brs[0].rb.last_local_submitted);
+                                t += 10u;
+                            }
+                            for (int p = 0; p < NP8; ++p) {
+                                rb_add_local_input(&brs[p].rb, gen_test_input(p, f));
+                            }
+                            for (int p = 1; p < NP8; ++p) {
+                                if (((f * 7 + p * 3) % 11) == 0) { dropped++; continue; }
+                                net_udp_send_inputs(&brs[p].net, &brs[p].rb, brs[p].rb.last_local_submitted);
+                            }
+                            net_udp_pump_session(&brs[0].net, &brs[0].rb, t, &d);
+                            if ((f % 9) == 0) {
+                                dropped++;
+                            } else {
+                                net_udp_send_frame_bundle(&brs[0].net, &brs[0].rb, brs[0].rb.last_local_submitted);
+                            }
+                            for (int p = 0; p < NP8; ++p) {
+                                if (p >= 1) net_udp_pump_session(&brs[p].net, &brs[p].rb, t, &d);
+                                rb_step(&brs[p].rb);
+                            }
+                            t += 20u;
+                        }
+                        for (int it = 0; it < 20; ++it) {
+                            for (int p = 1; p < NP8; ++p) {
+                                net_udp_send_inputs(&brs[p].net, &brs[p].rb, brs[p].rb.last_local_submitted);
+                            }
+                            net_udp_pump_session(&brs[0].net, &brs[0].rb, t, &d);
+                            net_udp_send_frame_bundle(&brs[0].net, &brs[0].rb, brs[0].rb.last_local_submitted);
+                            for (int p = 0; p < NP8; ++p) {
+                                net_udp_pump_session(&brs[p].net, &brs[p].rb, t, &d);
+                                rb_flush_rollbacks(&brs[p].rb);
+                            }
+                            t += 10u;
+                        }
+                        uint64_t h_ref = rb_bridge_hash(&brs[0]);
+                        int mismatch = 0;
+                        for (int p = 1; p < NP8; ++p) {
+                            if (rb_bridge_hash(&brs[p]) != h_ref || brs[p].rb.stats.desyncs != 0) {
+                                mismatch = 1;
+                            }
+                        }
+                        if (mismatch || brs[0].rb.stats.desyncs != 0) {
+                            fprintf(stderr, "[selftest] FAIL: 8P host-relay hash mismatch (ref=0x%016llx)\n",
+                                    (unsigned long long)h_ref);
+                            fails++;
+                        } else {
+                            printf("[selftest] PASS: 8P host-relay LAN loopback (%d frames, dropped=%d, host_rb=%u, hash=0x%016llx)\n",
+                                   FRAMES8, dropped, brs[0].rb.stats.rollbacks, (unsigned long long)h_ref);
+                        }
+                    }
+                }
+            }
+        }
+        for (int p = 0; p < NP8; ++p) {
+            if (brs[p].initialized) rb_bridge_shutdown(&brs[p]);
+            if (ww[p]) bb_world_destroy(ww[p]);
+            if (ss[p].mem) bb_state_destroy(&ss[p]);
+        }
+    }
+
     printf("[selftest] Done (%d failures)\n", fails);
     return fails ? 1 : 0;
 }

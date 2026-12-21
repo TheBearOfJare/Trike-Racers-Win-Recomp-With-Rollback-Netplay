@@ -43,6 +43,16 @@ static void wr_f32(uint8_t *buf, size_t *off, float v) {
     wr_u32(buf, off, bits);
 }
 
+static void wr_str(uint8_t *buf, size_t *off, const char *s, size_t n) {
+    size_t len = 0;
+    if (s) {
+        len = strnlen(s, n - 1u);
+        memcpy(buf + *off, s, len);
+    }
+    memset(buf + *off + len, 0, n - len);
+    *off += n;
+}
+
 static uint8_t rd_u8(const uint8_t *buf, size_t *off) {
     return buf[(*off)++];
 }
@@ -67,6 +77,20 @@ static float rd_f32(const uint8_t *buf, size_t *off) {
     float v = 0.0f;
     memcpy(&v, &bits, sizeof(v));
     return v;
+}
+
+static void rd_str(const uint8_t *buf, size_t *off, char *dst, size_t n) {
+    memcpy(dst, buf + *off, n);
+    dst[n - 1u] = '\0';
+    *off += n;
+}
+
+static void copy_name(char dst[NET_NAME_LEN], const char *src) {
+    if (!src) {
+        dst[0] = '\0';
+        return;
+    }
+    strncpy_s(dst, NET_NAME_LEN, src, _TRUNCATE);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -111,6 +135,7 @@ uint32_t net_udp_now_ms(void) {
 size_t net_encode_packet(const NetPacket *pkt, uint8_t *dst, size_t cap) {
     size_t off = 0;
     uint8_t i;
+    uint8_t p;
 
     if (!pkt || !dst || cap < NET_HEADER_SIZE) {
         return 0;
@@ -140,15 +165,14 @@ size_t net_encode_packet(const NetPacket *pkt, uint8_t *dst, size_t cap) {
 
     case NET_PKT_INPUT: {
         uint8_t count = pkt->body.input.count;
-        if (count > RB_REDUNDANT_INPUTS) {
-            return 0;
-        }
-        if (cap < off + 21 + (size_t)count * 4u) return 0;
+        if (count > RB_REDUNDANT_INPUTS) return 0;
+        if (cap < off + 22 + (size_t)count * 4u) return 0;
         wr_u32(dst, &off, pkt->body.input.seq);
         wr_u32(dst, &off, (uint32_t)pkt->body.input.current_frame);
         wr_u32(dst, &off, (uint32_t)pkt->body.input.remote_ack_frame);
         wr_u32(dst, &off, (uint32_t)pkt->body.input.start_frame);
         wr_f32(dst, &off, pkt->body.input.frame_advantage);
+        wr_u8(dst, &off, pkt->body.input.player_slot);
         wr_u8(dst, &off, count);
         for (i = 0; i < count; ++i) {
             rb_input_pack(pkt->body.input.inputs[i], dst + off);
@@ -157,10 +181,32 @@ size_t net_encode_packet(const NetPacket *pkt, uint8_t *dst, size_t cap) {
         break;
     }
 
+    case NET_PKT_FRAME_BUNDLE: {
+        uint8_t np = pkt->body.bundle.num_players;
+        uint8_t count = pkt->body.bundle.count;
+        if (np == 0 || np > NET_MAX_PLAYERS || count > RB_REDUNDANT_INPUTS) return 0;
+        if (cap < off + 18 + (size_t)count * (1u + (size_t)np * 4u)) return 0;
+        wr_u32(dst, &off, pkt->body.bundle.seq);
+        wr_u32(dst, &off, (uint32_t)pkt->body.bundle.current_frame);
+        wr_u32(dst, &off, (uint32_t)pkt->body.bundle.start_frame);
+        wr_f32(dst, &off, pkt->body.bundle.frame_advantage);
+        wr_u8(dst, &off, np);
+        wr_u8(dst, &off, count);
+        for (i = 0; i < count; ++i) {
+            wr_u8(dst, &off, pkt->body.bundle.confirmed_mask[i]);
+            for (p = 0; p < np; ++p) {
+                rb_input_pack(pkt->body.bundle.inputs[i][p], dst + off);
+                off += 4;
+            }
+        }
+        break;
+    }
+
     case NET_PKT_CHECKSUM:
-        if (cap < off + 8) return 0;
+        if (cap < off + 9) return 0;
         wr_u32(dst, &off, (uint32_t)pkt->body.checksum.frame);
         wr_u32(dst, &off, pkt->body.checksum.checksum);
+        wr_u8(dst, &off, pkt->body.checksum.player_slot);
         break;
 
     case NET_PKT_PING:
@@ -170,8 +216,57 @@ size_t net_encode_packet(const NetPacket *pkt, uint8_t *dst, size_t cap) {
         break;
 
     case NET_PKT_DISCONNECT:
-        if (cap < off + 4) return 0;
+        if (cap < off + 5) return 0;
         wr_u32(dst, &off, pkt->body.disconnect.reason);
+        wr_u8(dst, &off, pkt->body.disconnect.player_slot);
+        break;
+
+    case NET_PKT_BEACON:
+        if (cap < off + NET_NAME_LEN * 2u + 6u) return 0;
+        wr_str(dst, &off, pkt->body.beacon.lobby_name, NET_NAME_LEN);
+        wr_str(dst, &off, pkt->body.beacon.host_name, NET_NAME_LEN);
+        wr_u16(dst, &off, pkt->body.beacon.game_port);
+        wr_u8(dst, &off, pkt->body.beacon.track_index);
+        wr_u8(dst, &off, pkt->body.beacon.player_count);
+        wr_u8(dst, &off, pkt->body.beacon.max_players);
+        wr_u8(dst, &off, pkt->body.beacon.in_race);
+        break;
+
+    case NET_PKT_LOBBY_JOIN:
+        if (cap < off + 4u + NET_NAME_LEN) return 0;
+        wr_u32(dst, &off, pkt->body.lobby_join.nonce);
+        wr_str(dst, &off, pkt->body.lobby_join.player_name, NET_NAME_LEN);
+        break;
+
+    case NET_PKT_LOBBY_STATE:
+        if (cap < off + NET_NAME_LEN + 5u + NET_MAX_PLAYERS * (2u + NET_NAME_LEN)) return 0;
+        wr_str(dst, &off, pkt->body.lobby_state.lobby_name, NET_NAME_LEN);
+        wr_u8(dst, &off, pkt->body.lobby_state.track_index);
+        wr_u8(dst, &off, pkt->body.lobby_state.num_players);
+        wr_u8(dst, &off, pkt->body.lobby_state.max_players);
+        wr_u8(dst, &off, pkt->body.lobby_state.in_race);
+        wr_u8(dst, &off, pkt->body.lobby_state.assigned_slot);
+        for (p = 0; p < NET_MAX_PLAYERS; ++p) {
+            wr_u8(dst, &off, pkt->body.lobby_state.slots[p].active);
+            wr_u8(dst, &off, pkt->body.lobby_state.slots[p].ready);
+            wr_str(dst, &off, pkt->body.lobby_state.slots[p].name, NET_NAME_LEN);
+        }
+        break;
+
+    case NET_PKT_LOBBY_READY:
+        if (cap < off + 2u) return 0;
+        wr_u8(dst, &off, pkt->body.lobby_ready.player_slot);
+        wr_u8(dst, &off, pkt->body.lobby_ready.ready);
+        break;
+
+    case NET_PKT_MATCH_START:
+        if (cap < off + 9u) return 0;
+        wr_u32(dst, &off, pkt->body.match_start.match_seed);
+        wr_u8(dst, &off, pkt->body.match_start.track_index);
+        wr_u8(dst, &off, pkt->body.match_start.num_players);
+        wr_u8(dst, &off, pkt->body.match_start.assigned_slot);
+        wr_u8(dst, &off, pkt->body.match_start.rollback_window);
+        wr_u8(dst, &off, pkt->body.match_start.input_delay);
         break;
 
     default:
@@ -187,6 +282,7 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
     uint8_t ver;
     uint8_t type;
     uint8_t i;
+    uint8_t p;
 
     if (!src || !out || len < NET_HEADER_SIZE) {
         return NET_ERR_BAD_PACKET;
@@ -223,12 +319,13 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
 
     case NET_PKT_INPUT: {
         uint8_t count;
-        if (len < off + 21) return NET_ERR_BAD_PACKET;
+        if (len < off + 22) return NET_ERR_BAD_PACKET;
         out->body.input.seq              = rd_u32(src, &off);
         out->body.input.current_frame    = (int32_t)rd_u32(src, &off);
         out->body.input.remote_ack_frame = (int32_t)rd_u32(src, &off);
         out->body.input.start_frame      = (int32_t)rd_u32(src, &off);
         out->body.input.frame_advantage  = rd_f32(src, &off);
+        out->body.input.player_slot      = rd_u8(src, &off);
         count = rd_u8(src, &off);
         if (count > RB_REDUNDANT_INPUTS || len < off + (size_t)count * 4u) {
             return NET_ERR_BAD_PACKET;
@@ -241,10 +338,37 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
         break;
     }
 
+    case NET_PKT_FRAME_BUNDLE: {
+        uint8_t np;
+        uint8_t count;
+        if (len < off + 18) return NET_ERR_BAD_PACKET;
+        out->body.bundle.seq             = rd_u32(src, &off);
+        out->body.bundle.current_frame   = (int32_t)rd_u32(src, &off);
+        out->body.bundle.start_frame     = (int32_t)rd_u32(src, &off);
+        out->body.bundle.frame_advantage = rd_f32(src, &off);
+        np    = rd_u8(src, &off);
+        count = rd_u8(src, &off);
+        if (np == 0 || np > NET_MAX_PLAYERS || count > RB_REDUNDANT_INPUTS ||
+            len < off + (size_t)count * (1u + (size_t)np * 4u)) {
+            return NET_ERR_BAD_PACKET;
+        }
+        out->body.bundle.num_players = np;
+        out->body.bundle.count       = count;
+        for (i = 0; i < count; ++i) {
+            out->body.bundle.confirmed_mask[i] = rd_u8(src, &off);
+            for (p = 0; p < np; ++p) {
+                out->body.bundle.inputs[i][p] = rb_input_unpack(src + off);
+                off += 4;
+            }
+        }
+        break;
+    }
+
     case NET_PKT_CHECKSUM:
-        if (len < off + 8) return NET_ERR_BAD_PACKET;
-        out->body.checksum.frame    = (int32_t)rd_u32(src, &off);
-        out->body.checksum.checksum = rd_u32(src, &off);
+        if (len < off + 9) return NET_ERR_BAD_PACKET;
+        out->body.checksum.frame       = (int32_t)rd_u32(src, &off);
+        out->body.checksum.checksum    = rd_u32(src, &off);
+        out->body.checksum.player_slot = rd_u8(src, &off);
         break;
 
     case NET_PKT_PING:
@@ -254,8 +378,59 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
         break;
 
     case NET_PKT_DISCONNECT:
-        if (len < off + 4) return NET_ERR_BAD_PACKET;
-        out->body.disconnect.reason = rd_u32(src, &off);
+        if (len < off + 5) return NET_ERR_BAD_PACKET;
+        out->body.disconnect.reason      = rd_u32(src, &off);
+        out->body.disconnect.player_slot = rd_u8(src, &off);
+        break;
+
+    case NET_PKT_BEACON:
+        if (len < off + NET_NAME_LEN * 2u + 6u) return NET_ERR_BAD_PACKET;
+        rd_str(src, &off, out->body.beacon.lobby_name, NET_NAME_LEN);
+        rd_str(src, &off, out->body.beacon.host_name, NET_NAME_LEN);
+        out->body.beacon.game_port    = rd_u16(src, &off);
+        out->body.beacon.track_index  = rd_u8(src, &off);
+        out->body.beacon.player_count = rd_u8(src, &off);
+        out->body.beacon.max_players  = rd_u8(src, &off);
+        out->body.beacon.in_race      = rd_u8(src, &off);
+        break;
+
+    case NET_PKT_LOBBY_JOIN:
+        if (len < off + 4u + NET_NAME_LEN) return NET_ERR_BAD_PACKET;
+        out->body.lobby_join.nonce = rd_u32(src, &off);
+        rd_str(src, &off, out->body.lobby_join.player_name, NET_NAME_LEN);
+        break;
+
+    case NET_PKT_LOBBY_STATE:
+        if (len < off + NET_NAME_LEN + 5u + NET_MAX_PLAYERS * (2u + NET_NAME_LEN)) {
+            return NET_ERR_BAD_PACKET;
+        }
+        rd_str(src, &off, out->body.lobby_state.lobby_name, NET_NAME_LEN);
+        out->body.lobby_state.track_index   = rd_u8(src, &off);
+        out->body.lobby_state.num_players   = rd_u8(src, &off);
+        out->body.lobby_state.max_players   = rd_u8(src, &off);
+        out->body.lobby_state.in_race       = rd_u8(src, &off);
+        out->body.lobby_state.assigned_slot = rd_u8(src, &off);
+        for (p = 0; p < NET_MAX_PLAYERS; ++p) {
+            out->body.lobby_state.slots[p].active = rd_u8(src, &off);
+            out->body.lobby_state.slots[p].ready  = rd_u8(src, &off);
+            rd_str(src, &off, out->body.lobby_state.slots[p].name, NET_NAME_LEN);
+        }
+        break;
+
+    case NET_PKT_LOBBY_READY:
+        if (len < off + 2u) return NET_ERR_BAD_PACKET;
+        out->body.lobby_ready.player_slot = rd_u8(src, &off);
+        out->body.lobby_ready.ready       = rd_u8(src, &off);
+        break;
+
+    case NET_PKT_MATCH_START:
+        if (len < off + 9u) return NET_ERR_BAD_PACKET;
+        out->body.match_start.match_seed      = rd_u32(src, &off);
+        out->body.match_start.track_index     = rd_u8(src, &off);
+        out->body.match_start.num_players     = rd_u8(src, &off);
+        out->body.match_start.assigned_slot   = rd_u8(src, &off);
+        out->body.match_start.rollback_window = rd_u8(src, &off);
+        out->body.match_start.input_delay     = rd_u8(src, &off);
         break;
 
     default:
@@ -269,11 +444,12 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
 /* Socket lifecycle                                                           */
 /* -------------------------------------------------------------------------- */
 
-int net_udp_open(NetUdp *net, uint16_t bind_port, int is_host) {
+static int open_udp_socket(NetUdp *net, uint16_t bind_port, int is_host, int broadcast, int reuse) {
     SOCKET s;
     struct sockaddr_in addr;
     int addr_len;
     u_long nonblocking = 1;
+    BOOL opt = TRUE;
 
     if (!net) {
         return NET_ERR_INVALID;
@@ -281,6 +457,11 @@ int net_udp_open(NetUdp *net, uint16_t bind_port, int is_host) {
     memset(net, 0, sizeof(*net));
     net->sock = (uintptr_t)INVALID_SOCKET;
     net->last_sent_checksum_frame = -1;
+    net->max_players = (int)NET_MAX_PLAYERS;
+    net->num_players = 1;
+    net->local_slot  = is_host ? 0 : -1;
+    copy_name(net->lobby_name, "Trike LAN");
+    copy_name(net->local_name, is_host ? "Host" : "Player");
 
     if (net_udp_wsa_init() != NET_OK) {
         return NET_ERR_WSA;
@@ -292,6 +473,12 @@ int net_udp_open(NetUdp *net, uint16_t bind_port, int is_host) {
         return NET_ERR_SOCKET;
     }
 
+    if (reuse) {
+        setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt));
+    }
+    if (broadcast) {
+        setsockopt(s, SOL_SOCKET, SO_BROADCAST, (const char *)&opt, sizeof(opt));
+    }
     if (ioctlsocket(s, FIONBIO, &nonblocking) != 0) {
         closesocket(s);
         net_udp_wsa_shutdown();
@@ -318,7 +505,20 @@ int net_udp_open(NetUdp *net, uint16_t bind_port, int is_host) {
     net->is_host = is_host ? 1 : 0;
     net->state   = is_host ? NET_STATE_IDLE : NET_STATE_CONNECTING;
     net->nonce   = net_udp_now_ms() ^ ((uint32_t)net->local_port << 16) ^ 0xA5A55A5Au;
+    if (is_host) {
+        net->peers[0].active = 1u;
+        net->peers[0].ready  = 1u;
+        copy_name(net->peers[0].name, net->local_name);
+    }
     return NET_OK;
+}
+
+int net_udp_open(NetUdp *net, uint16_t bind_port, int is_host) {
+    return open_udp_socket(net, bind_port, is_host, 0, 0);
+}
+
+int net_udp_open_discovery(NetUdp *disc, uint16_t port) {
+    return open_udp_socket(disc, port, 0, 1, 1);
 }
 
 void net_udp_close(NetUdp *net) {
@@ -353,11 +553,39 @@ int net_udp_set_peer(NetUdp *net, const char *ipv4, uint16_t port) {
     return NET_OK;
 }
 
+void net_udp_configure_lobby(NetUdp *net, const char *lobby_name, const char *player_name,
+                             int max_players, int track_index) {
+    if (!net) return;
+    if (lobby_name && lobby_name[0]) copy_name(net->lobby_name, lobby_name);
+    if (player_name && player_name[0]) {
+        copy_name(net->local_name, player_name);
+        if (net->is_host) {
+            copy_name(net->peers[0].name, player_name);
+        }
+    }
+    if (max_players >= 2 && max_players <= (int)NET_MAX_PLAYERS) {
+        net->max_players = max_players;
+    }
+    if (track_index >= 0 && track_index <= 255) {
+        net->track_index = track_index;
+    }
+}
+
+int net_udp_active_peer_count(const NetUdp *net) {
+    int count = 0;
+    uint8_t p;
+    if (!net) return 0;
+    for (p = 0; p < NET_MAX_PLAYERS; ++p) {
+        if (net->peers[p].active) count++;
+    }
+    return count;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Sending helpers                                                            */
 /* -------------------------------------------------------------------------- */
 
-int net_udp_send_packet(NetUdp *net, const NetPacket *pkt) {
+int net_udp_send_to(NetUdp *net, uint32_t ip_net, uint16_t port_net, const NetPacket *pkt) {
     uint8_t buf[NET_MAX_PACKET_SIZE];
     size_t len;
     struct sockaddr_in to;
@@ -366,9 +594,6 @@ int net_udp_send_packet(NetUdp *net, const NetPacket *pkt) {
     if (!net || !pkt) {
         return NET_ERR_INVALID;
     }
-    if (!net->has_peer) {
-        return NET_ERR_NO_PEER;
-    }
     len = net_encode_packet(pkt, buf, sizeof(buf));
     if (len == 0) {
         return NET_ERR_INVALID;
@@ -376,8 +601,8 @@ int net_udp_send_packet(NetUdp *net, const NetPacket *pkt) {
 
     memset(&to, 0, sizeof(to));
     to.sin_family      = AF_INET;
-    to.sin_addr.s_addr = net->peer_ip_net;
-    to.sin_port        = net->peer_port_net;
+    to.sin_addr.s_addr = ip_net;
+    to.sin_port        = port_net;
 
     sent = sendto((SOCKET)net->sock, (const char *)buf, (int)len, 0,
                   (struct sockaddr *)&to, (int)sizeof(to));
@@ -387,6 +612,16 @@ int net_udp_send_packet(NetUdp *net, const NetPacket *pkt) {
     net->packets_sent++;
     net->last_tx_ms = net_udp_now_ms();
     return NET_OK;
+}
+
+int net_udp_send_packet(NetUdp *net, const NetPacket *pkt) {
+    if (!net || !pkt) {
+        return NET_ERR_INVALID;
+    }
+    if (!net->has_peer) {
+        return NET_ERR_NO_PEER;
+    }
+    return net_udp_send_to(net, net->peer_ip_net, net->peer_port_net, pkt);
 }
 
 int net_udp_send_hello(NetUdp *net, uint8_t rollback_window, uint8_t input_delay) {
@@ -431,24 +666,106 @@ int net_udp_send_inputs(NetUdp *net, const RBSession *rb, int32_t end_frame) {
         return NET_ERR_INVALID;
     }
 
-    pkt.type                         = NET_PKT_INPUT;
-    pkt.session_id                   = net->session_id;
-    pkt.body.input.seq               = ++net->tx_seq;
-    pkt.body.input.current_frame     = rb->current_frame;
-    pkt.body.input.remote_ack_frame  = rb->remote_contiguous_frame;
-    pkt.body.input.start_frame       = start_frame;
-    pkt.body.input.frame_advantage   = rb_get_frame_advantage(rb);
-    pkt.body.input.count             = (uint8_t)count;
+    pkt.type                        = NET_PKT_INPUT;
+    pkt.session_id                  = net->session_id;
+    pkt.body.input.seq              = ++net->tx_seq;
+    pkt.body.input.current_frame    = rb->current_frame;
+    pkt.body.input.remote_ack_frame = rb->remote_contiguous_frame;
+    pkt.body.input.start_frame      = start_frame;
+    pkt.body.input.frame_advantage  = rb_get_frame_advantage(rb);
+    pkt.body.input.player_slot      = (uint8_t)((rb->cfg.local_player >= 0) ? rb->cfg.local_player : 0);
+    pkt.body.input.count            = (uint8_t)count;
     return net_udp_send_packet(net, &pkt);
+}
+
+int net_udp_send_frame_bundle(NetUdp *net, const RBSession *rb, int32_t end_frame) {
+    NetPacket pkt;
+    int np;
+    int32_t start;
+    int32_t f;
+    int count = 0;
+    int p;
+    int sent_any = 0;
+    int last_rc = NET_OK;
+
+    if (!net || !rb || !net->is_host) {
+        return NET_ERR_INVALID;
+    }
+    np = rb->num_players;
+    if (np < 1 || np > (int)NET_MAX_PLAYERS) {
+        return NET_ERR_INVALID;
+    }
+    if (end_frame < 0) {
+        end_frame = rb->current_frame - 1;
+    }
+    if (end_frame < 0) {
+        return NET_OK;
+    }
+    start = end_frame - (RB_REDUNDANT_INPUTS - 1);
+    if (start < 0) {
+        start = 0;
+    }
+
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type                        = NET_PKT_FRAME_BUNDLE;
+    pkt.session_id                  = net->session_id;
+    pkt.body.bundle.seq             = ++net->tx_seq;
+    pkt.body.bundle.current_frame   = rb->current_frame;
+    pkt.body.bundle.start_frame     = start;
+    pkt.body.bundle.frame_advantage = rb_get_frame_advantage(rb);
+    pkt.body.bundle.num_players     = (uint8_t)np;
+
+    for (f = start; f <= end_frame && count < RB_REDUNDANT_INPUTS; ++f) {
+        uint8_t mask = 0u;
+        for (p = 0; p < np; ++p) {
+            const RBInputEntry *e = &rb->inputs[p][f & (RB_INPUT_RING_SIZE - 1)];
+            if (e->frame == f && e->confirmed) {
+                pkt.body.bundle.inputs[count][p] = e->input;
+                mask |= (uint8_t)(1u << p);
+            } else {
+                pkt.body.bundle.inputs[count][p] = rb_input_zero();
+            }
+        }
+        pkt.body.bundle.confirmed_mask[count] = mask;
+        count++;
+    }
+    pkt.body.bundle.count = (uint8_t)count;
+
+    for (p = 1; p < (int)NET_MAX_PLAYERS; ++p) {
+        if (net->peers[p].active && net->peers[p].has_addr) {
+            int rc = net_udp_send_to(net, net->peers[p].ip_net, net->peers[p].port_net, &pkt);
+            sent_any = 1;
+            if (rc != NET_OK) {
+                last_rc = rc;
+            }
+        }
+    }
+    if (!sent_any && net->has_peer) {
+        return net_udp_send_packet(net, &pkt);
+    }
+    return last_rc;
 }
 
 int net_udp_send_checksum(NetUdp *net, int32_t frame, uint32_t checksum) {
     NetPacket pkt;
     memset(&pkt, 0, sizeof(pkt));
-    pkt.type                   = NET_PKT_CHECKSUM;
-    pkt.session_id             = net->session_id;
-    pkt.body.checksum.frame    = frame;
-    pkt.body.checksum.checksum = checksum;
+    pkt.type                      = NET_PKT_CHECKSUM;
+    pkt.session_id                = net->session_id;
+    pkt.body.checksum.frame       = frame;
+    pkt.body.checksum.checksum    = checksum;
+    pkt.body.checksum.player_slot = (uint8_t)((net->local_slot >= 0) ? net->local_slot : 0);
+
+    if (net->is_host) {
+        int p;
+        int sent_any = 0;
+        for (p = 1; p < (int)NET_MAX_PLAYERS; ++p) {
+            if (net->peers[p].active && net->peers[p].has_addr) {
+                net_udp_send_to(net, net->peers[p].ip_net, net->peers[p].port_net, &pkt);
+                sent_any = 1;
+            }
+        }
+        if (sent_any) return NET_OK;
+    }
     return net_udp_send_packet(net, &pkt);
 }
 
@@ -473,14 +790,209 @@ int net_udp_send_pong(NetUdp *net, uint32_t echo_timestamp_ms) {
 
 int net_udp_send_disconnect(NetUdp *net, uint32_t reason) {
     NetPacket pkt;
-    int rc;
+    int rc = NET_OK;
     memset(&pkt, 0, sizeof(pkt));
-    pkt.type                   = NET_PKT_DISCONNECT;
-    pkt.session_id             = net->session_id;
-    pkt.body.disconnect.reason = reason;
-    rc = net_udp_send_packet(net, &pkt);
+    pkt.type                        = NET_PKT_DISCONNECT;
+    pkt.session_id                  = net->session_id;
+    pkt.body.disconnect.reason      = reason;
+    pkt.body.disconnect.player_slot = (uint8_t)((net->local_slot >= 0) ? net->local_slot : 0);
+
+    if (net->is_host) {
+        int p;
+        for (p = 1; p < (int)NET_MAX_PLAYERS; ++p) {
+            if (net->peers[p].active && net->peers[p].has_addr) {
+                net_udp_send_to(net, net->peers[p].ip_net, net->peers[p].port_net, &pkt);
+            }
+        }
+    } else if (net->has_peer) {
+        rc = net_udp_send_packet(net, &pkt);
+    }
     net->state = NET_STATE_DISCONNECTED;
     return rc;
+}
+
+/* -------------------------------------------------------------------------- */
+/* LAN Lobby & Discovery                                                      */
+/* -------------------------------------------------------------------------- */
+
+int net_udp_send_beacon_to(NetUdp *disc, const NetLobbyBeacon *beacon, const char *ipv4, uint16_t port) {
+    NetPacket pkt;
+    struct in_addr addr;
+    if (!disc || !beacon || !ipv4 || port == 0) {
+        return NET_ERR_INVALID;
+    }
+    if (inet_pton(AF_INET, ipv4, &addr) != 1) {
+        return NET_ERR_INVALID;
+    }
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type                     = NET_PKT_BEACON;
+    pkt.session_id               = beacon->session_id;
+    copy_name(pkt.body.beacon.lobby_name, beacon->lobby_name);
+    copy_name(pkt.body.beacon.host_name, beacon->host_name);
+    pkt.body.beacon.game_port    = beacon->game_port;
+    pkt.body.beacon.track_index  = beacon->track_index;
+    pkt.body.beacon.player_count = beacon->player_count;
+    pkt.body.beacon.max_players  = beacon->max_players;
+    pkt.body.beacon.in_race      = beacon->in_race;
+    return net_udp_send_to(disc, addr.s_addr, htons(port), &pkt);
+}
+
+int net_udp_send_beacon(NetUdp *disc, const NetLobbyBeacon *beacon, uint16_t port) {
+    return net_udp_send_beacon_to(disc, beacon, "255.255.255.255", port ? port : NET_DISCOVERY_PORT);
+}
+
+void net_lobby_list_prune(NetLobbyList *list, uint32_t now_ms, uint32_t max_age_ms) {
+    int i = 0;
+    if (!list) return;
+    while (i < list->count) {
+        if ((uint32_t)(now_ms - list->items[i].last_seen_ms) > max_age_ms) {
+            list->items[i] = list->items[list->count - 1];
+            list->count--;
+        } else {
+            i++;
+        }
+    }
+}
+
+int net_udp_poll_beacons(NetUdp *disc, NetLobbyList *list, uint32_t now_ms) {
+    NetPacket pkt;
+    int rc;
+    int updated = 0;
+    if (!disc || !list) {
+        return NET_ERR_INVALID;
+    }
+    while ((rc = net_udp_poll(disc, &pkt)) > 0) {
+        char ip_str[64];
+        struct in_addr addr;
+        int found = -1;
+        int i;
+
+        if (pkt.type != NET_PKT_BEACON) {
+            continue;
+        }
+        addr.s_addr = htonl(pkt.from_ip_host);
+        if (!inet_ntop(AF_INET, &addr, ip_str, sizeof(ip_str))) {
+            ip_str[0] = '\0';
+        }
+        for (i = 0; i < list->count; ++i) {
+            if (list->items[i].game_port == pkt.body.beacon.game_port &&
+                strcmp(list->items[i].host_ip, ip_str) == 0 &&
+                list->items[i].session_id == pkt.session_id) {
+                found = i;
+                break;
+            }
+        }
+        if (found < 0 && list->count < (int)NET_MAX_LOBBIES) {
+            found = list->count++;
+        }
+        if (found >= 0) {
+            NetLobbyBeacon *b = &list->items[found];
+            copy_name(b->lobby_name, pkt.body.beacon.lobby_name);
+            copy_name(b->host_name, pkt.body.beacon.host_name);
+            strncpy_s(b->host_ip, sizeof(b->host_ip), ip_str, _TRUNCATE);
+            b->game_port    = pkt.body.beacon.game_port;
+            b->track_index  = pkt.body.beacon.track_index;
+            b->player_count = pkt.body.beacon.player_count;
+            b->max_players  = pkt.body.beacon.max_players;
+            b->in_race      = pkt.body.beacon.in_race;
+            b->last_seen_ms = now_ms;
+            b->session_id   = pkt.session_id;
+            updated++;
+        }
+    }
+    net_lobby_list_prune(list, now_ms, NET_BEACON_STALE_MS);
+    return (rc < 0) ? rc : updated;
+}
+
+int net_udp_send_lobby_join(NetUdp *net, const char *player_name) {
+    NetPacket pkt;
+    if (!net) return NET_ERR_INVALID;
+    if (player_name && player_name[0]) copy_name(net->local_name, player_name);
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type                  = NET_PKT_LOBBY_JOIN;
+    pkt.session_id            = net->session_id;
+    pkt.body.lobby_join.nonce = net->nonce;
+    copy_name(pkt.body.lobby_join.player_name, net->local_name);
+    net->state = NET_STATE_CONNECTING;
+    return net_udp_send_packet(net, &pkt);
+}
+
+int net_udp_send_lobby_ready(NetUdp *net, int ready) {
+    NetPacket pkt;
+    if (!net) return NET_ERR_INVALID;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type                   = NET_PKT_LOBBY_READY;
+    pkt.session_id             = net->session_id;
+    pkt.body.lobby_ready.player_slot = (uint8_t)((net->local_slot >= 0) ? net->local_slot : 0);
+    pkt.body.lobby_ready.ready       = ready ? 1u : 0u;
+    if (net->local_slot >= 0 && net->local_slot < (int)NET_MAX_PLAYERS) {
+        net->peers[net->local_slot].ready = pkt.body.lobby_ready.ready;
+    }
+    if (net->is_host) {
+        return net_udp_send_lobby_state(net);
+    }
+    return net_udp_send_packet(net, &pkt);
+}
+
+int net_udp_send_lobby_state(NetUdp *net) {
+    NetPacket pkt;
+    int p;
+    if (!net || !net->is_host) return NET_ERR_INVALID;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type                          = NET_PKT_LOBBY_STATE;
+    pkt.session_id                    = net->session_id;
+    copy_name(pkt.body.lobby_state.lobby_name, net->lobby_name);
+    pkt.body.lobby_state.track_index  = (uint8_t)net->track_index;
+    pkt.body.lobby_state.num_players  = (uint8_t)net_udp_active_peer_count(net);
+    pkt.body.lobby_state.max_players  = (uint8_t)net->max_players;
+    pkt.body.lobby_state.in_race      = (uint8_t)(net->in_race ? 1 : 0);
+    for (p = 0; p < (int)NET_MAX_PLAYERS; ++p) {
+        pkt.body.lobby_state.slots[p].active = net->peers[p].active;
+        pkt.body.lobby_state.slots[p].ready  = net->peers[p].ready;
+        copy_name(pkt.body.lobby_state.slots[p].name, net->peers[p].name);
+    }
+    for (p = 1; p < (int)NET_MAX_PLAYERS; ++p) {
+        if (net->peers[p].active && net->peers[p].has_addr) {
+            pkt.body.lobby_state.assigned_slot = (uint8_t)p;
+            net_udp_send_to(net, net->peers[p].ip_net, net->peers[p].port_net, &pkt);
+        }
+    }
+    return NET_OK;
+}
+
+int net_udp_send_match_start(NetUdp *net, uint32_t seed, int track_index,
+                             uint8_t rollback_window, uint8_t input_delay) {
+    NetPacket pkt;
+    int p;
+    int np;
+    if (!net || !net->is_host) return NET_ERR_INVALID;
+
+    net->match_seed            = seed ? seed : 0x1234u;
+    net->track_index           = track_index;
+    net->in_race               = 1;
+    net->match_rollback_window = rollback_window;
+    net->match_input_delay     = input_delay;
+    np = net_udp_active_peer_count(net);
+    if (np < 1) np = 1;
+    net->num_players = np;
+    net->state       = NET_STATE_CONNECTED;
+
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type                            = NET_PKT_MATCH_START;
+    pkt.session_id                      = net->session_id;
+    pkt.body.match_start.match_seed     = net->match_seed;
+    pkt.body.match_start.track_index    = (uint8_t)track_index;
+    pkt.body.match_start.num_players    = (uint8_t)np;
+    pkt.body.match_start.rollback_window = rollback_window;
+    pkt.body.match_start.input_delay    = input_delay;
+
+    for (p = 1; p < (int)NET_MAX_PLAYERS; ++p) {
+        if (net->peers[p].active && net->peers[p].has_addr) {
+            pkt.body.match_start.assigned_slot = (uint8_t)p;
+            net_udp_send_to(net, net->peers[p].ip_net, net->peers[p].port_net, &pkt);
+        }
+    }
+    return NET_OK;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -518,7 +1030,7 @@ int net_udp_poll(NetUdp *net, NetPacket *out_pkt) {
     out_pkt->from_ip_host = ntohl(from.sin_addr.s_addr);
     out_pkt->from_port    = ntohs(from.sin_port);
 
-    /* Host learns peer address on HELLO. */
+    /* Host learns primary peer address on legacy HELLO. */
     if (net->is_host && out_pkt->type == NET_PKT_HELLO && !net->has_peer) {
         net->peer_ip_net   = from.sin_addr.s_addr;
         net->peer_port_net = from.sin_port;
@@ -530,6 +1042,17 @@ int net_udp_poll(NetUdp *net, NetPacket *out_pkt) {
     return 1;
 }
 
+static int find_peer_by_addr(const NetUdp *net, uint32_t ip_net, uint16_t port_net) {
+    int p;
+    for (p = 1; p < (int)NET_MAX_PLAYERS; ++p) {
+        if (net->peers[p].active && net->peers[p].has_addr &&
+            net->peers[p].ip_net == ip_net && net->peers[p].port_net == port_net) {
+            return p;
+        }
+    }
+    return -1;
+}
+
 int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_desync) {
     NetPacket pkt;
     int rc;
@@ -537,21 +1060,31 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
     if (out_desync) {
         *out_desync = 0;
     }
-    if (!net || !rb) {
+    if (!net) {
         return NET_ERR_INVALID;
     }
 
     while ((rc = net_udp_poll(net, &pkt)) > 0) {
+        uint32_t from_ip_net   = htonl(pkt.from_ip_host);
+        uint16_t from_port_net = htons(pkt.from_port);
+
         switch (pkt.type) {
         case NET_PKT_HELLO:
-            if (net->is_host) {
+            if (net->is_host && rb) {
                 if (net->session_id == 0) {
                     net->session_id = now_ms ^ pkt.body.hello.nonce ^ 0x54523031u;
                 }
                 if (net->match_seed == 0) {
-                    net->match_seed = 0x1234u; /* Match Blitz3D default RNG seed. */
+                    net->match_seed = 0x1234u;
                 }
-                net->state = NET_STATE_CONNECTED;
+                net->peers[1].active   = 1u;
+                net->peers[1].ready    = 1u;
+                net->peers[1].has_addr = 1u;
+                net->peers[1].ip_net   = from_ip_net;
+                net->peers[1].port_net = from_port_net;
+                net->peers[1].nonce    = pkt.body.hello.nonce;
+                net->num_players       = 2;
+                net->state             = NET_STATE_CONNECTED;
                 net_udp_send_hello_ack(net, pkt.body.hello.nonce, net->match_seed,
                                        (uint8_t)rb->cfg.rollback_window,
                                        (uint8_t)rb->cfg.input_delay);
@@ -560,38 +1093,164 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
 
         case NET_PKT_HELLO_ACK:
             if (!net->is_host && pkt.body.hello_ack.nonce == net->nonce) {
-                net->session_id = pkt.session_id;
-                net->match_seed = pkt.body.hello_ack.seed;
-                net->state      = NET_STATE_CONNECTED;
+                net->session_id  = pkt.session_id;
+                net->match_seed  = pkt.body.hello_ack.seed;
+                net->local_slot  = pkt.body.hello_ack.player_slot;
+                net->num_players = 2;
+                net->state       = NET_STATE_CONNECTED;
             }
             break;
 
-        case NET_PKT_INPUT: {
-            uint8_t i;
-            if (pkt.body.input.seq > net->rx_highest_seq) {
-                net->rx_highest_seq = pkt.body.input.seq;
-            }
-            rb_update_remote_frame(rb, pkt.body.input.current_frame,
-                                   pkt.body.input.frame_advantage);
-            for (i = 0; i < pkt.body.input.count; ++i) {
-                rb_add_remote_input(rb,
-                                    pkt.body.input.start_frame + (int32_t)i,
-                                    pkt.body.input.inputs[i]);
+        case NET_PKT_LOBBY_JOIN:
+            if (net->is_host && !net->in_race) {
+                int slot = find_peer_by_addr(net, from_ip_net, from_port_net);
+                int p;
+                if (net->session_id == 0) {
+                    net->session_id = now_ms ^ pkt.body.lobby_join.nonce ^ 0x54524C31u;
+                }
+                if (slot < 0) {
+                    for (p = 1; p < net->max_players; ++p) {
+                        if (!net->peers[p].active) {
+                            slot = p;
+                            break;
+                        }
+                    }
+                }
+                if (slot >= 1) {
+                    net->peers[slot].active     = 1u;
+                    net->peers[slot].ready      = 0u;
+                    net->peers[slot].has_addr   = 1u;
+                    net->peers[slot].ip_net     = from_ip_net;
+                    net->peers[slot].port_net   = from_port_net;
+                    net->peers[slot].nonce      = pkt.body.lobby_join.nonce;
+                    net->peers[slot].last_rx_ms = now_ms;
+                    copy_name(net->peers[slot].name, pkt.body.lobby_join.player_name);
+                    if (!net->has_peer) {
+                        net->peer_ip_net   = from_ip_net;
+                        net->peer_port_net = from_port_net;
+                        net->has_peer      = 1;
+                    }
+                    net->num_players = net_udp_active_peer_count(net);
+                    net->state       = NET_STATE_LOBBY;
+                    net_udp_send_lobby_state(net);
+                }
             }
             break;
-        }
 
-        case NET_PKT_CHECKSUM: {
-            int crc = rb_record_remote_checksum(rb, pkt.body.checksum.frame,
-                                                pkt.body.checksum.checksum);
-            if (crc == RB_ERR_DESYNC && out_desync) {
-                *out_desync = 1;
+        case NET_PKT_LOBBY_STATE:
+            if (!net->is_host) {
+                int p;
+                net->session_id  = pkt.session_id;
+                net->track_index = pkt.body.lobby_state.track_index;
+                net->num_players = pkt.body.lobby_state.num_players;
+                net->max_players = pkt.body.lobby_state.max_players;
+                net->in_race     = pkt.body.lobby_state.in_race;
+                if (pkt.body.lobby_state.assigned_slot < NET_MAX_PLAYERS) {
+                    net->local_slot = pkt.body.lobby_state.assigned_slot;
+                }
+                copy_name(net->lobby_name, pkt.body.lobby_state.lobby_name);
+                for (p = 0; p < (int)NET_MAX_PLAYERS; ++p) {
+                    net->peers[p].active = pkt.body.lobby_state.slots[p].active;
+                    net->peers[p].ready  = pkt.body.lobby_state.slots[p].ready;
+                    copy_name(net->peers[p].name, pkt.body.lobby_state.slots[p].name);
+                }
+                if (net->state != NET_STATE_CONNECTED) {
+                    net->state = NET_STATE_LOBBY;
+                }
             }
             break;
-        }
+
+        case NET_PKT_LOBBY_READY:
+            if (net->is_host) {
+                int slot = find_peer_by_addr(net, from_ip_net, from_port_net);
+                if (slot >= 1) {
+                    net->peers[slot].ready      = pkt.body.lobby_ready.ready ? 1u : 0u;
+                    net->peers[slot].last_rx_ms = now_ms;
+                    net_udp_send_lobby_state(net);
+                }
+            }
+            break;
+
+        case NET_PKT_MATCH_START:
+            if (!net->is_host) {
+                net->session_id            = pkt.session_id;
+                net->match_seed            = pkt.body.match_start.match_seed;
+                net->track_index           = pkt.body.match_start.track_index;
+                net->num_players           = pkt.body.match_start.num_players;
+                net->local_slot            = pkt.body.match_start.assigned_slot;
+                net->match_rollback_window = pkt.body.match_start.rollback_window;
+                net->match_input_delay     = pkt.body.match_start.input_delay;
+                net->in_race               = 1;
+                net->state                 = NET_STATE_CONNECTED;
+            }
+            break;
+
+        case NET_PKT_INPUT:
+            if (rb) {
+                uint8_t i;
+                int slot = pkt.body.input.player_slot;
+                if (net->is_host) {
+                    int found = find_peer_by_addr(net, from_ip_net, from_port_net);
+                    if (found >= 1) {
+                        slot = found;
+                        if (pkt.body.input.seq > net->peers[found].rx_highest_seq) {
+                            net->peers[found].rx_highest_seq = pkt.body.input.seq;
+                        }
+                        net->peers[found].last_rx_ms = now_ms;
+                    }
+                }
+                if (pkt.body.input.seq > net->rx_highest_seq) {
+                    net->rx_highest_seq = pkt.body.input.seq;
+                }
+                if (slot >= 0 && slot < rb->num_players && slot != rb->cfg.local_player) {
+                    rb_update_player_frame(rb, slot, pkt.body.input.current_frame,
+                                           pkt.body.input.frame_advantage);
+                    for (i = 0; i < pkt.body.input.count; ++i) {
+                        rb_add_player_input(rb, slot,
+                                            pkt.body.input.start_frame + (int32_t)i,
+                                            pkt.body.input.inputs[i]);
+                    }
+                }
+            }
+            break;
+
+        case NET_PKT_FRAME_BUNDLE:
+            if (rb && !net->is_host) {
+                uint8_t fi;
+                uint8_t p;
+                if (pkt.body.bundle.seq > net->rx_highest_seq) {
+                    net->rx_highest_seq = pkt.body.bundle.seq;
+                }
+                rb_update_player_frame(rb, 0, pkt.body.bundle.current_frame,
+                                       pkt.body.bundle.frame_advantage);
+                for (fi = 0; fi < pkt.body.bundle.count; ++fi) {
+                    int32_t f = pkt.body.bundle.start_frame + (int32_t)fi;
+                    uint8_t mask = pkt.body.bundle.confirmed_mask[fi];
+                    for (p = 0; p < pkt.body.bundle.num_players && p < rb->num_players; ++p) {
+                        if ((int)p != rb->cfg.local_player && (mask & (uint8_t)(1u << p)) != 0u) {
+                            rb_add_player_input(rb, (int)p, f, pkt.body.bundle.inputs[fi][p]);
+                        }
+                    }
+                }
+            }
+            break;
+
+        case NET_PKT_CHECKSUM:
+            if (rb) {
+                int crc = rb_record_remote_checksum(rb, pkt.body.checksum.frame,
+                                                    pkt.body.checksum.checksum);
+                if (crc == RB_ERR_DESYNC && out_desync) {
+                    *out_desync = 1;
+                }
+            }
+            break;
 
         case NET_PKT_PING:
-            net_udp_send_pong(net, pkt.body.ping.timestamp_ms);
+            net_udp_send_to(net, from_ip_net, from_port_net, &(NetPacket){
+                .type = NET_PKT_PONG,
+                .session_id = net->session_id,
+                .body = { .ping = { .timestamp_ms = pkt.body.ping.timestamp_ms } }
+            });
             break;
 
         case NET_PKT_PONG: {
@@ -602,12 +1261,32 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
             } else {
                 net->rtt_ms = net->rtt_ms * 0.75f + sample * 0.25f;
             }
+            if (net->is_host) {
+                int found = find_peer_by_addr(net, from_ip_net, from_port_net);
+                if (found >= 1) {
+                    net->peers[found].rtt_ms    = sample;
+                    net->peers[found].rtt_valid = 1u;
+                }
+            }
             break;
         }
 
         case NET_PKT_DISCONNECT:
             net->last_disconnect_reason = pkt.body.disconnect.reason;
-            net->state = NET_STATE_DISCONNECTED;
+            if (net->is_host && net->num_players > 2) {
+                int found = find_peer_by_addr(net, from_ip_net, from_port_net);
+                if (found >= 1) {
+                    net->peers[found].active   = 0u;
+                    net->peers[found].ready    = 0u;
+                    net->peers[found].has_addr = 0u;
+                    net->num_players = net_udp_active_peer_count(net);
+                    if (!net->in_race) {
+                        net_udp_send_lobby_state(net);
+                    }
+                }
+            } else {
+                net->state = NET_STATE_DISCONNECTED;
+            }
             break;
 
         default:
@@ -616,7 +1295,7 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
     }
 
     /* Send newly confirmed frame checksum if available. */
-    if (net->state == NET_STATE_CONNECTED && rb->confirmed_frame > net->last_sent_checksum_frame) {
+    if (rb && net->state == NET_STATE_CONNECTED && rb->confirmed_frame > net->last_sent_checksum_frame) {
         uint32_t cs = 0;
         if (rb_get_confirmed_checksum(rb, rb->confirmed_frame, &cs) == RB_OK) {
             net_udp_send_checksum(net, rb->confirmed_frame, cs);
@@ -660,6 +1339,7 @@ int net_parse_cli(int argc, const char *const *argv, NetCliOptions *out, char *e
     out->mode            = NET_MODE_OFFLINE;
     out->input_delay     = -1;
     out->rollback_window = -1;
+    out->max_players     = -1;
     if (err_buf && err_cap > 0) {
         err_buf[0] = '\0';
     }
@@ -681,6 +1361,27 @@ int net_parse_cli(int argc, const char *const *argv, NetCliOptions *out, char *e
             }
             out->mode        = NET_MODE_HOST;
             out->listen_port = (uint16_t)port;
+        } else if (strcmp(arg, "--lan-host") == 0) {
+            if (i + 1 >= argc || argv[i + 1][0] == '\0') {
+                set_err(err_buf, err_cap, "Missing argument for --lan-host <name>");
+                return NET_ERR_INVALID;
+            }
+            if (out->mode == NET_MODE_JOIN) {
+                set_err(err_buf, err_cap, "Cannot combine --lan-host and --join");
+                return NET_ERR_INVALID;
+            }
+            copy_name(out->lobby_name, argv[++i]);
+            out->mode = NET_MODE_HOST;
+            if (out->listen_port == 0) {
+                out->listen_port = 7000u;
+            }
+        } else if (strcmp(arg, "--max-players") == 0) {
+            int mp = 0;
+            if (i + 1 >= argc || !parse_int_strict(argv[++i], &mp) || mp < 2 || mp > (int)NET_MAX_PLAYERS) {
+                set_err(err_buf, err_cap, "Invalid --max-players <2..8>");
+                return NET_ERR_INVALID;
+            }
+            out->max_players = mp;
         } else if (strcmp(arg, "--join") == 0) {
             const char *spec;
             const char *colon;

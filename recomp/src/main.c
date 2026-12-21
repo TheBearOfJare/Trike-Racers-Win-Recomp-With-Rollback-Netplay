@@ -1,155 +1,1000 @@
 /*
- * main.c — Entry point, CLI parsing, and game initialization
+ * main.c - Entry point for TrikeRacersRecomp.exe (x64 Win10/11 native build).
+ *
+ * Wires together:
+ *   - VFS (game_files/ read-only, recomp_save/ writable)
+ *   - Win32 platform (DPI-aware window, DIK/mouse/XInput, QPC timer)
+ *   - WinMM audio mixer (44.1 kHz stereo, silent fallback when headless)
+ *   - D3D11 renderer (WARP fallback, BMP capture, GfxSceneProvider adapter)
+ *   - BBWorld (deterministic 3D scene, meshes, terrain, anim, collision/pick)
+ *   - BBState + lifted #1111 game code (bb_fn___MAIN)
+ *   - TRRollbackBridge (--host/--join/--delay/--rollback/--selftest-rollback)
  */
 
+#define _CRT_SECURE_NO_WARNINGS
+#include "runtime/bb_runtime.h"
+#include "generated/game_recomp.h"
+#include "generated/game_data.h"
+#include "assets/vfs.h"
+#include "assets/tex_loader.h"
+#include "world/bb_world.h"
+#include "world/bb_mesh.h"
+#include "world/bb_collision.h"
+#include "gfx/gfx_d3d11.h"
+#include "platform/platform_win32.h"
+#include "platform/audio_winmm.h"
+#include "rollback_bridge.h"
+#include "lobby_menu.h"
+
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
 #include <string.h>
-#include <stdbool.h>
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
+/* -------------------------------------------------------------------------- */
+/* CLI Options                                                                */
+/* -------------------------------------------------------------------------- */
 
-#include "runtime/bb_api.h"
-#include "runtime/bb_subsystems.h"
-#include "assets/vfs.h"
-#include "platform/platform_win32.h"
-#include "gfx/gfx_d3d11.h"
-#include "world/bb_world.h"
-#include "rollback/rollback.h"
-#include "rollback/net_udp.h"
+typedef struct AppOptions {
+    const char *data_dir;
+    const char *save_dir;
+    const char *capture_bmp;
+    int         capture_frames;
+    int         max_frames;
+    int         click_frame;
+    int         click_x;
+    int         click_y;
+    int         click_frame2;
+    int         click_x2;
+    int         click_y2;
+    int         click_frame3;
+    int         click_x3;
+    int         click_y3;
+    int         click_frame4;
+    int         click_x4;
+    int         click_y4;
+    int         headless;
+    int         force_warp;
+    int         selftest_rollback;
+    int         trace;
+    int         net_mode;
+    uint16_t    port;
+    const char *join_host;
+    int         delay;
+    int         rollback;
+    int         open_lobby;
+    const char *lan_host_name;
+    int         max_players;
+    const char *discovery_url;
+} AppOptions;
 
-#define MAX_ARGS 64
-#define MAX_ARG_LEN 256
+static int parse_args(int argc, char **argv, AppOptions *o) {
+    memset(o, 0, sizeof(*o));
+    o->data_dir    = "game_files";
+    o->save_dir    = "recomp_save";
+    o->delay       = RB_DEFAULT_INPUT_DELAY;
+    o->rollback    = RB_DEFAULT_ROLLBACK;
+    o->net_mode    = NET_MODE_OFFLINE;
+    o->max_players = 8;
 
-static char g_data_dir[MAX_ARG_LEN] = "game_files\\";
-static char g_save_dir[MAX_ARG_LEN] = "recomp_save\\";
-static int32_t g_host_port = -1;
-static char g_join_addr[64] = "";
-static int32_t g_delay_frames = 0;
-static int32_t g_rollback_frames = 0;
-static bool g_headless = false;
-static bool g_warp = false;
-static char g_capture_file[MAX_ARG_LEN] = "";
-static int32_t g_capture_frames = 0;
-static int32_t g_max_frames = 0;
-static bool g_selftest_rollback = false;
-static bool g_trace = false;
-
-static void print_help(void) {
-    printf("Tricycle Racers — Native Win10/11 x64 Static Recompilation & Rollback\n");
-    printf("\nUsage: TrikeRacersRecomp.exe [options]\n");
-    printf("\nOptions:\n");
-    printf("  --data <dir>           Game data directory (default: game_files\\)\n");
-    printf("  --save <dir>           Save directory for tracks/options (default: recomp_save\\)\n");
-    printf("  --host <port>          Start rollback server on port (e.g., 7000)\n");
-    printf("  --join <ip:port>       Connect to rollback server (e.g., 192.168.1.100:7000)\n");
-    printf("  --delay <frames>       Input delay for rollback (default: 0)\n");
-    printf("  --rollback <frames>    Rollback frames (12 recommended, default: 0)\n");
-    printf("  --headless             No window, offscreen rendering\n");
-    printf("  --warp                 Use WARP software fallback\n");
-    printf("  --capture <bmp>        Output BMP file path for headless capture\n");
-    printf("  --capture-frames <n>   Number of frames to capture\n");
-    printf("  --max-frames <n>       Maximum frames before exit (0 = unlimited)\n");
-    printf("  --selftest-rollback    Run rollback self-test suite\n");
-    printf("  --trace                Enable verbose tracing/debug output\n");
-    printf("  -h, --help             Show this help message and exit\n");
-    printf("\nControls (default bindings in Gfx\\options):\n");
-    printf("  Player 1: Numpad 8/6/2/4 + Right Ctrl (or Arrow keys if configured)\n");
-    printf("  Player 2: WASD + Left Ctrl\n");
-    printf("  XInput gamepads auto-detected\n");
-    printf("\nExamples:\n");
-    printf("  Single Player: TrikeRacersRecomp.exe\n");
-    printf("  Local 2-Player: TrikeRacersRecomp.exe --rollback 12\n");
-    printf("  Host (Online): TrikeRacersRecomp.exe --host 7000 --rollback 12\n");
-    printf("  Join (Online): TrikeRacersRecomp.exe --join 192.168.1.100:7000 --rollback 12\n");
-    printf("  Headless Capture: TrikeRacersRecomp.exe --headless --warp --capture output.bmp --capture-frames 350\n");
-    printf("\nTest Suites:\n");
-    printf("  .\\recomp\\build\\asset_test.exe      # 258/258 assets in game_files\\\n");
-    printf("  .\\recomp\\build\\world_test.exe      # 49/49 scene/anim/collision/snapshot checks\n");
-    printf("  .\\recomp\\build\\platform_test.exe   # 265/265 DIK/XInput/DPI/pump/WAV mixer checks\n");
-    printf("  .\\recomp\\build\\rollback_test.exe   # 5/5 RNG/rollback/UDP loopback suites\n");
-    printf("  .\\recomp\\build\\gfx_test.exe        # Headless WARP D3D11 + Font.png + SetBuffer 2D\n");
-    printf("\nNote: game_files\\TricycleRacers.exe is the original 2005 binary and will crash on Win10/11.\n");
-    printf("      Always use recomp\\build\\TrikeRacersRecomp.exe\n");
-}
-
-static void parse_args(int argc, char *argv[]) {
-    for (int i = 1; i < argc && argv[i][0] == '-'; i++) {
-        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            print_help();
+    for (int i = 1; i < argc; ++i) {
+        const char *a = argv[i];
+        if (strcmp(a, "--data") == 0 && i + 1 < argc) {
+            o->data_dir = argv[++i];
+        } else if (strcmp(a, "--save") == 0 && i + 1 < argc) {
+            o->save_dir = argv[++i];
+        } else if (strcmp(a, "--capture") == 0 && i + 1 < argc) {
+            o->capture_bmp = argv[++i];
+        } else if (strcmp(a, "--capture-frames") == 0 && i + 1 < argc) {
+            o->capture_frames = atoi(argv[++i]);
+        } else if (strcmp(a, "--max-frames") == 0 && i + 1 < argc) {
+            o->max_frames = atoi(argv[++i]);
+        } else if (strcmp(a, "--click") == 0 && i + 3 < argc) {
+            o->click_frame = atoi(argv[++i]);
+            o->click_x     = atoi(argv[++i]);
+            o->click_y     = atoi(argv[++i]);
+        } else if (strcmp(a, "--click2") == 0 && i + 3 < argc) {
+            o->click_frame2 = atoi(argv[++i]);
+            o->click_x2     = atoi(argv[++i]);
+            o->click_y2     = atoi(argv[++i]);
+        } else if (strcmp(a, "--click3") == 0 && i + 3 < argc) {
+            o->click_frame3 = atoi(argv[++i]);
+            o->click_x3     = atoi(argv[++i]);
+            o->click_y3     = atoi(argv[++i]);
+        } else if (strcmp(a, "--click4") == 0 && i + 3 < argc) {
+            o->click_frame4 = atoi(argv[++i]);
+            o->click_x4     = atoi(argv[++i]);
+            o->click_y4     = atoi(argv[++i]);
+        } else if (strcmp(a, "--headless") == 0) {
+            o->headless = 1;
+        } else if (strcmp(a, "--warp") == 0) {
+            o->force_warp = 1;
+        } else if (strcmp(a, "--selftest-rollback") == 0) {
+            o->selftest_rollback = 1;
+        } else if (strcmp(a, "--trace") == 0) {
+            o->trace = 1;
+        } else if (strcmp(a, "--host") == 0 && i + 1 < argc) {
+            o->net_mode = NET_MODE_HOST;
+            o->port = (uint16_t)atoi(argv[++i]);
+        } else if (strcmp(a, "--join") == 0 && i + 1 < argc) {
+            static char host_buf[128];
+            const char *spec = argv[++i];
+            const char *colon = strchr(spec, ':');
+            if (!colon) {
+                fprintf(stderr, "Invalid --join <ip:port> argument: %s\n", spec);
+                return 0;
+            }
+            size_t hlen = (size_t)(colon - spec);
+            if (hlen >= sizeof(host_buf)) hlen = sizeof(host_buf) - 1u;
+            memcpy(host_buf, spec, hlen);
+            host_buf[hlen] = '\0';
+            o->net_mode = NET_MODE_JOIN;
+            o->join_host = host_buf;
+            o->port = (uint16_t)atoi(colon + 1);
+        } else if (strcmp(a, "--delay") == 0 && i + 1 < argc) {
+            o->delay = atoi(argv[++i]);
+        } else if (strcmp(a, "--rollback") == 0 && i + 1 < argc) {
+            o->rollback = atoi(argv[++i]);
+        } else if (strcmp(a, "--lobby") == 0) {
+            o->open_lobby = 1;
+        } else if (strcmp(a, "--lan-host") == 0 && i + 1 < argc) {
+            o->open_lobby    = 1;
+            o->lan_host_name = argv[++i];
+            if (o->port == 0) o->port = 7000u;
+        } else if (strcmp(a, "--max-players") == 0 && i + 1 < argc) {
+            o->max_players = atoi(argv[++i]);
+        } else if (strcmp(a, "--discovery-url") == 0 && i + 1 < argc) {
+            o->discovery_url = argv[++i];
+        } else if (strcmp(a, "--help") == 0 || strcmp(a, "-h") == 0) {
+            printf("Usage: TrikeRacersRecomp.exe [options]\n"
+                   "  --data <dir>           Game data root (default: game_files)\n"
+                   "  --save <dir>           Writable save root (default: recomp_save)\n"
+                   "  --lobby                Open 8-player LAN Lobby Browser\n"
+                   "  --lan-host <name>      Create 8-player LAN lobby directly\n"
+                   "  --max-players <2..8>   Max players for hosted lobby (default: 8)\n"
+                   "  --discovery-url <url>  Override Method A discovery_url (direct UDP only)\n"
+                   "  --host <port>          Host UDP rollback session\n"
+                   "  --join <ip:port>       Join UDP rollback session\n"
+                   "  --delay <frames>       Input delay frames (default: %d)\n"
+                   "  --rollback <frames>    Rollback window frames (default: %d)\n"
+                   "  --headless             Run offscreen without opening a window\n"
+                   "  --warp                 Force D3D11 WARP software rasterizer\n"
+                   "  --capture <bmp>        Capture backbuffer to BMP file\n"
+                   "  --capture-frames <n>   Frame index to capture BMP on\n"
+                   "  --max-frames <n>       Exit cleanly after N Flip calls\n"
+                   "  --selftest-rollback    Run integrated rollback determinism self-test\n",
+                   RB_DEFAULT_INPUT_DELAY, RB_DEFAULT_ROLLBACK);
             exit(0);
-        } else if (strcmp(argv[i], "--data") == 0 && i + 1 < argc) {
-            strncpy(g_data_dir, argv[++i], MAX_ARG_LEN - 1);
-        } else if (strcmp(argv[i], "--save") == 0 && i + 1 < argc) {
-            strncpy(g_save_dir, argv[++i], MAX_ARG_LEN - 1);
-        } else if (strcmp(argv[i], "--host") == 0 && i + 1 < argc) {
-            g_host_port = atoi(argv[++i]);
-        } else if (strcmp(argv[i], "--join") == 0 && i + 1 < argc) {
-            strncpy(g_join_addr, argv[++i], sizeof(g_join_addr) - 1);
-        } else if (strcmp(argv[i], "--delay") == 0 && i + 1 < argc) {
-            g_delay_frames = atoi(argv[++i]);
-        } else if (strcmp(argv[i], "--rollback") == 0 && i + 1 < argc) {
-            g_rollback_frames = atoi(argv[++i]);
-        } else if (strcmp(argv[i], "--headless") == 0) {
-            g_headless = true;
-        } else if (strcmp(argv[i], "--warp") == 0) {
-            g_warp = true;
-        } else if (strcmp(argv[i], "--capture") == 0 && i + 1 < argc) {
-            strncpy(g_capture_file, argv[++i], MAX_ARG_LEN - 1);
-        } else if (strcmp(argv[i], "--capture-frames") == 0 && i + 1 < argc) {
-            g_capture_frames = atoi(argv[++i]);
-        } else if (strcmp(argv[i], "--max-frames") == 0 && i + 1 < argc) {
-            g_max_frames = atoi(argv[++i]);
-        } else if (strcmp(argv[i], "--selftest-rollback") == 0) {
-            g_selftest_rollback = true;
-        } else if (strcmp(argv[i], "--trace") == 0) {
-            g_trace = true;
+        } else {
+            fprintf(stderr, "Unknown option: %s (try --help)\n", a);
+            return 0;
         }
     }
+    return 1;
 }
 
-int main(int argc, char *argv[]) {
-    parse_args(argc, argv);
+/* -------------------------------------------------------------------------- */
+/* BBWorld -> GfxSceneProvider Adapter (transposes column-vec to row-vec!)    */
+/* -------------------------------------------------------------------------- */
 
-    if (g_headless && !g_warp) {
-        printf("WARNING: --headless without --warp may fail on some systems. Consider adding --warp.\n");
+static struct {
+    BBWorld        *world;
+    GfxRenderItem  *items;
+    int32_t         items_cap;
+    GfxSurfaceDesc *surfs;
+    int32_t         surfs_cap;
+    GfxVertex      *verts;
+    int32_t         verts_cap;
+} g_scene;
+
+static GfxMat4 bb_to_gfx_mat4(const BBMat4 *src) {
+    GfxMat4 dst;
+    for (int r = 0; r < 4; ++r) {
+        for (int c = 0; c < 4; ++c) {
+            dst.m[r][c] = src->m[c][r];
+        }
+    }
+    return dst;
+}
+
+static BBMat4 interp_world_mat(BBWorld *w, const BBEntity *e, float tween) {
+    if (tween >= 0.9999f || tween <= 0.0f) {
+        return e->world_mat;
+    }
+    BBVec3 pos = {
+        e->prev_pos.x + (e->pos.x - e->prev_pos.x) * tween,
+        e->prev_pos.y + (e->pos.y - e->prev_pos.y) * tween,
+        e->prev_pos.z + (e->pos.z - e->prev_pos.z) * tween
+    };
+    BBVec3 rot = {
+        e->prev_rot.x + (e->rot.x - e->prev_rot.x) * tween,
+        e->prev_rot.y + (e->rot.y - e->prev_rot.y) * tween,
+        e->prev_rot.z + (e->rot.z - e->prev_rot.z) * tween
+    };
+    BBVec3 scl = {
+        e->prev_scale.x + (e->scale.x - e->prev_scale.x) * tween,
+        e->prev_scale.y + (e->scale.y - e->prev_scale.y) * tween,
+        e->prev_scale.z + (e->scale.z - e->prev_scale.z) * tween
+    };
+    BBMat4 local = bb_mat4_from_trs(pos, rot, scl);
+    if (e->parent > 0 && e->parent <= w->entity_hwm && w->entities[e->parent].used) {
+        BBMat4 pm = interp_world_mat(w, &w->entities[e->parent], tween);
+        return bb_mat4_mul(&pm, &local);
+    }
+    return local;
+}
+
+static void scene_get_ambient(void *user, float *r, float *g, float *b) {
+    BBWorld *w = (BBWorld *)user;
+    *r = w->ambient_r;
+    *g = w->ambient_g;
+    *b = w->ambient_b;
+}
+
+static int32_t scene_get_lights(void *user, float tween, GfxLightDesc *out, int32_t max_lights) {
+    BBWorld *w = (BBWorld *)user;
+    int32_t n = 0;
+    for (int32_t i = 1; i <= w->entity_hwm && n < max_lights; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used || !e->visible || e->kind != BB_ENT_LIGHT) continue;
+        bb_ent_update_world(w, i);
+        BBMat4 wm = interp_world_mat(w, e, tween);
+        GfxLightDesc *ld = &out[n++];
+        memset(ld, 0, sizeof(*ld));
+        ld->type    = e->light.light_type;
+        ld->px      = wm.m[0][3];
+        ld->py      = wm.m[1][3];
+        ld->pz      = wm.m[2][3];
+        ld->dx      = wm.m[0][2];
+        ld->dy      = wm.m[1][2];
+        ld->dz      = wm.m[2][2];
+        ld->r       = e->light.r;
+        ld->g       = e->light.g;
+        ld->b       = e->light.b;
+        ld->range   = e->light.range;
+        ld->enabled = 1;
+    }
+    return n;
+}
+
+static int32_t scene_get_cameras(void *user, float tween, GfxCameraDesc *out, int32_t max_cameras) {
+    BBWorld *w = (BBWorld *)user;
+    int32_t n = 0;
+    for (int32_t i = 1; i <= w->entity_hwm && n < max_cameras; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used || !e->visible || e->kind != BB_ENT_CAMERA) continue;
+        bb_ent_update_world(w, i);
+        BBMat4 wm = interp_world_mat(w, e, tween);
+        GfxCameraDesc *cd = &out[n++];
+        memset(cd, 0, sizeof(*cd));
+        cd->handle      = i;
+        cd->world       = bb_to_gfx_mat4(&wm);
+        cd->vp_x        = e->cam.vp_x;
+        cd->vp_y        = e->cam.vp_y;
+        cd->vp_w        = e->cam.vp_w > 0 ? e->cam.vp_w : bb_gfx_graphics_width();
+        cd->vp_h        = e->cam.vp_h > 0 ? e->cam.vp_h : bb_gfx_graphics_height();
+        cd->near_z      = e->cam.range_near > 0.0f ? e->cam.range_near : 1.0f;
+        cd->far_z       = e->cam.range_far  > 0.0f ? e->cam.range_far  : 1000.0f;
+        cd->zoom        = e->cam.zoom       > 0.0f ? e->cam.zoom       : 1.0f;
+        cd->cls_r       = e->cam.cls_r;
+        cd->cls_g       = e->cam.cls_g;
+        cd->cls_b       = e->cam.cls_b;
+        cd->cls_color   = e->cam.cls_color;
+        cd->cls_zbuffer = e->cam.cls_zbuffer;
+        cd->fog_mode    = e->cam.fog_mode;
+        cd->fog_r       = e->cam.fog_r;
+        cd->fog_g       = e->cam.fog_g;
+        cd->fog_b       = e->cam.fog_b;
+        cd->fog_near    = e->cam.fog_near;
+        cd->fog_far     = e->cam.fog_far;
+        cd->order       = e->order;
+    }
+    return n;
+}
+
+static void ensure_scene_buffers(int32_t item_cnt, int32_t surf_cnt, int32_t vert_cnt) {
+    if (item_cnt > g_scene.items_cap) {
+        g_scene.items_cap = item_cnt + 256;
+        g_scene.items = (GfxRenderItem *)realloc(g_scene.items, (size_t)g_scene.items_cap * sizeof(GfxRenderItem));
+    }
+    if (surf_cnt > g_scene.surfs_cap) {
+        g_scene.surfs_cap = surf_cnt + 512;
+        g_scene.surfs = (GfxSurfaceDesc *)realloc(g_scene.surfs, (size_t)g_scene.surfs_cap * sizeof(GfxSurfaceDesc));
+    }
+    if (vert_cnt > g_scene.verts_cap) {
+        g_scene.verts_cap = vert_cnt + 16384;
+        g_scene.verts = (GfxVertex *)realloc(g_scene.verts, (size_t)g_scene.verts_cap * sizeof(GfxVertex));
+    }
+}
+
+static uint32_t pack_rgba(float r, float g, float b, float a) {
+    int ri = (int)(r < 0.0f ? 0.0f : (r > 255.0f ? 255.0f : r));
+    int gi = (int)(g < 0.0f ? 0.0f : (g > 255.0f ? 255.0f : g));
+    int bi = (int)(b < 0.0f ? 0.0f : (b > 255.0f ? 255.0f : b));
+    int ai = (int)(a < 0.0f ? 0.0f : (a > 1.0f   ? 1.0f   : a) * 255.0f);
+    return (uint32_t)ri | ((uint32_t)gi << 8) | ((uint32_t)bi << 16) | ((uint32_t)ai << 24);
+}
+
+static const uint32_t kSpriteIndices[6] = { 0u, 1u, 2u, 0u, 2u, 3u };
+
+static GfxMat4 build_sprite_world(BBWorld *w, const BBEntity *e, float tween,
+                                  const BBMat4 *cam_mat, int has_cam) {
+    bb_ent_update_world(w, (int32_t)(e - w->entities));
+    BBMat4 wm = interp_world_mat(w, e, tween);
+    GfxMat4 gm = bb_to_gfx_mat4(&wm);
+
+    float sx = e->sprite.scale_x;
+    float sy = e->sprite.scale_y;
+    if (sx == 0.0f) sx = 1.0f;
+    if (sy == 0.0f) sy = 1.0f;
+
+    float ang = e->sprite.angle * 0.01745329251994329577f;
+    float ca = cosf(ang), sa = sinf(ang);
+
+    /* Basis vectors (row-major GfxMat4: row0=right, row1=up, row2=fwd, row3=pos) */
+    float rx, ry, rz, ux, uy, uz, fx, fy, fz;
+    if (e->sprite.view_mode == 2 || !has_cam) {
+        rx = gm.m[0][0]; ry = gm.m[0][1]; rz = gm.m[0][2];
+        ux = gm.m[1][0]; uy = gm.m[1][1]; uz = gm.m[1][2];
+        fx = gm.m[2][0]; fy = gm.m[2][1]; fz = gm.m[2][2];
+    } else if (e->sprite.view_mode == 3) {
+        /* Upright billboard (Y axis locked to world up) */
+        fx = cam_mat->m[0][2]; fy = 0.0f; fz = cam_mat->m[2][2];
+        float fl = sqrtf(fx * fx + fz * fz);
+        if (fl > 1e-5f) { fx /= fl; fz /= fl; } else { fx = 0.0f; fz = 1.0f; }
+        ux = 0.0f; uy = 1.0f; uz = 0.0f;
+        rx = fz; ry = 0.0f; rz = -fx;
+    } else {
+        /* Fixed camera-facing billboard (mode 1 default, mode 4 upright-roll) */
+        rx = cam_mat->m[0][0]; ry = cam_mat->m[1][0]; rz = cam_mat->m[2][0];
+        ux = cam_mat->m[0][1]; uy = cam_mat->m[1][1]; uz = cam_mat->m[2][1];
+        fx = cam_mat->m[0][2]; fy = cam_mat->m[1][2]; fz = cam_mat->m[2][2];
     }
 
-    vfs_set_root(g_data_dir);
+    float rrx = (rx * ca + ux * sa) * sx;
+    float rry = (ry * ca + uy * sa) * sx;
+    float rrz = (rz * ca + uz * sa) * sx;
+    float rux = (-rx * sa + ux * ca) * sy;
+    float ruy = (-ry * sa + uy * ca) * sy;
+    float ruz = (-rz * sa + uz * ca) * sy;
 
-    if (g_selftest_rollback) {
-        printf("=== Running Rollback Self-Test ===\n");
-        bool result = rollback_selftest();
-        return result ? 0 : 1;
+    GfxMat4 out;
+    out.m[0][0] = rrx; out.m[0][1] = rry; out.m[0][2] = rrz; out.m[0][3] = 0.0f;
+    out.m[1][0] = rux; out.m[1][1] = ruy; out.m[1][2] = ruz; out.m[1][3] = 0.0f;
+    out.m[2][0] = fx;  out.m[2][1] = fy;  out.m[2][2] = fz;  out.m[2][3] = 0.0f;
+    out.m[3][0] = gm.m[3][0]; out.m[3][1] = gm.m[3][1]; out.m[3][2] = gm.m[3][2]; out.m[3][3] = 1.0f;
+    return out;
+}
+
+static int32_t scene_get_render_items(void *user, float tween, const GfxRenderItem **out_items) {
+    BBWorld *w = (BBWorld *)user;
+    ensure_scene_buffers(w->entity_hwm + 1, w->surface_hwm + w->entity_hwm + 2,
+                         (int32_t)w->vert_hwm + (w->entity_hwm + 1) * 4 + 1);
+
+    /* Find primary camera transform for billboard sprites. */
+    BBMat4 primary_cam = bb_mat4_identity();
+    int has_cam = 0;
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *ce = &w->entities[i];
+        if (ce->used && ce->visible && ce->kind == BB_ENT_CAMERA) {
+            bb_ent_update_world(w, i);
+            primary_cam = interp_world_mat(w, ce, tween);
+            has_cam = 1;
+            if (ce->order == 0) break;
+        }
+    }
+
+    int32_t item_n = 0;
+    int32_t surf_n = 0;
+    int32_t vert_n = 0;
+
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used || !e->visible) continue;
+
+        if (e->kind == BB_ENT_SPRITE) {
+            float hx = e->sprite.handle_x;
+            float hy = e->sprite.handle_y;
+            float x0 = -1.0f - hx, x1 = 1.0f - hx;
+            float y0 = -1.0f - hy, y1 = 1.0f - hy;
+            GfxVertex *gv = &g_scene.verts[vert_n];
+            gv[0] = (GfxVertex){ x0, y1, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 0.0f, 0.0f, 0.0f, 0.0f };
+            gv[1] = (GfxVertex){ x1, y1, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 1.0f, 0.0f, 1.0f, 0.0f };
+            gv[2] = (GfxVertex){ x1, y0, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 1.0f, 1.0f, 1.0f, 1.0f };
+            gv[3] = (GfxVertex){ x0, y0, 0.0f, 0.0f, 0.0f, -1.0f, 0xFFFFFFFFu, 0.0f, 1.0f, 0.0f, 1.0f };
+            vert_n += 4;
+
+            GfxSurfaceDesc *gs = &g_scene.surfs[surf_n++];
+            memset(gs, 0, sizeof(*gs));
+            gs->mesh_id      = (uint32_t)i;
+            gs->surface_id   = 0x80000000u | (uint32_t)i;
+            gs->version      = e->dirty_version + 1u;
+            gs->vertices     = gv;
+            gs->vertex_count = 4u;
+            gs->indices      = kSpriteIndices;
+            gs->index_count  = 6u;
+            gs->tex0         = e->tex[0];
+            gs->tex1         = e->tex[1];
+            gs->tex0_frame   = e->tex_frame[0];
+            gs->tex1_frame   = e->tex_frame[1];
+            gs->color_r      = 1.0f;
+            gs->color_g      = 1.0f;
+            gs->color_b      = 1.0f;
+            gs->alpha        = 1.0f;
+            gs->fx           = e->fx | GFX_FX_DISABLE_CULL;
+            gs->blend        = e->blend;
+
+            GfxRenderItem *ri = &g_scene.items[item_n++];
+            memset(ri, 0, sizeof(*ri));
+            ri->entity_handle = i;
+            ri->world         = build_sprite_world(w, e, tween, &primary_cam, has_cam);
+            ri->order         = e->order;
+            ri->color_r       = e->color_r / 255.0f;
+            ri->color_g       = e->color_g / 255.0f;
+            ri->color_b       = e->color_b / 255.0f;
+            ri->alpha         = e->alpha;
+            ri->fx            = e->fx | GFX_FX_DISABLE_CULL;
+            ri->blend         = e->blend;
+            ri->surfaces      = gs;
+            ri->surface_count = 1;
+            continue;
+        }
+
+        if (e->kind != BB_ENT_MESH || e->surface_count <= 0) continue;
+        bb_ent_update_world(w, i);
+        BBMat4 wm = interp_world_mat(w, e, tween);
+
+        GfxRenderItem *ri = &g_scene.items[item_n++];
+        memset(ri, 0, sizeof(*ri));
+        ri->entity_handle = i;
+        ri->world         = bb_to_gfx_mat4(&wm);
+        ri->order         = e->order;
+        ri->color_r       = e->color_r / 255.0f;
+        ri->color_g       = e->color_g / 255.0f;
+        ri->color_b       = e->color_b / 255.0f;
+        ri->alpha         = e->alpha;
+        ri->fx            = e->fx;
+        ri->blend         = e->blend;
+        ri->surfaces      = &g_scene.surfs[surf_n];
+
+        int32_t local_sc = 0;
+        for (int32_t sidx = 0; sidx < e->surface_count; ++sidx) {
+            int32_t sh = e->surfaces[sidx];
+            if (sh <= 0 || sh > w->surface_hwm || !w->surfaces[sh].used) continue;
+            const BBSurface *sf = &w->surfaces[sh];
+            if (sf->vert_count == 0u || sf->idx_count == 0u) continue;
+
+            GfxVertex *gv = &g_scene.verts[vert_n];
+            for (uint32_t vi = 0u; vi < sf->vert_count; ++vi) {
+                const BBVertex *bv = &w->vertices[sf->vert_start + vi];
+                gv[vi].x     = bv->x;
+                gv[vi].y     = bv->y;
+                gv[vi].z     = bv->z;
+                gv[vi].nx    = bv->nx;
+                gv[vi].ny    = bv->ny;
+                gv[vi].nz    = bv->nz;
+                gv[vi].color = pack_rgba(bv->r, bv->g, bv->b, bv->a);
+                gv[vi].u0    = bv->u[0];
+                gv[vi].v0    = bv->v[0];
+                gv[vi].u1    = bv->u[1];
+                gv[vi].v1    = bv->v[1];
+            }
+            vert_n += (int32_t)sf->vert_count;
+
+            GfxSurfaceDesc *gs = &g_scene.surfs[surf_n++];
+            memset(gs, 0, sizeof(*gs));
+            gs->mesh_id      = (uint32_t)i;
+            gs->surface_id   = (uint32_t)sh;
+            gs->version      = sf->dirty_version + e->dirty_version;
+            gs->vertices     = gv;
+            gs->vertex_count = sf->vert_count;
+            gs->indices      = &w->indices[sf->idx_start];
+            gs->index_count  = sf->idx_count;
+
+            if (sf->has_brush) {
+                gs->tex0       = sf->brush_tex[0] ? sf->brush_tex[0] : e->tex[0];
+                gs->tex1       = sf->brush_tex[1] ? sf->brush_tex[1] : e->tex[1];
+                gs->tex0_frame = sf->brush_tex[0] ? sf->brush_tex_frame[0] : e->tex_frame[0];
+                gs->tex1_frame = sf->brush_tex[1] ? sf->brush_tex_frame[1] : e->tex_frame[1];
+                gs->color_r    = sf->brush_r / 255.0f;
+                gs->color_g    = sf->brush_g / 255.0f;
+                gs->color_b    = sf->brush_b / 255.0f;
+                gs->alpha      = sf->brush_alpha;
+                gs->fx         = sf->brush_fx;
+                gs->blend      = sf->brush_blend;
+            } else if (sf->brush > 0 && sf->brush <= w->brush_hwm && w->brushes[sf->brush].used) {
+                const BBBrush *br = &w->brushes[sf->brush];
+                gs->tex0       = br->tex[0] ? br->tex[0] : e->tex[0];
+                gs->tex1       = br->tex[1] ? br->tex[1] : e->tex[1];
+                gs->tex0_frame = br->tex[0] ? br->tex_frame[0] : e->tex_frame[0];
+                gs->tex1_frame = br->tex[1] ? br->tex_frame[1] : e->tex_frame[1];
+                gs->color_r    = br->r / 255.0f;
+                gs->color_g    = br->g / 255.0f;
+                gs->color_b    = br->b / 255.0f;
+                gs->alpha      = br->alpha;
+                gs->fx         = br->fx;
+                gs->blend      = br->blend;
+            } else {
+                gs->tex0       = e->tex[0];
+                gs->tex1       = e->tex[1];
+                gs->tex0_frame = e->tex_frame[0];
+                gs->tex1_frame = e->tex_frame[1];
+                gs->color_r    = 1.0f;
+                gs->color_g    = 1.0f;
+                gs->color_b    = 1.0f;
+                gs->alpha      = 1.0f;
+                gs->fx         = 0;
+                gs->blend      = 0;
+            }
+            local_sc++;
+        }
+        ri->surface_count = local_sc;
+    }
+
+    *out_items = g_scene.items;
+    return item_n;
+}
+
+static int32_t world_tex_loader_cb(void *user, const char *path, int32_t flags) {
+    (void)user;
+    return bb_gfx_load_texture(path, flags);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Host Frame / Flip Hook                                                     */
+/* -------------------------------------------------------------------------- */
+
+static struct {
+    AppOptions opts;
+    int              frame_count;
+    int              captured;
+    int              trace_count;
+    int              pending_lobby;
+    TRRollbackBridge bridge;
+    int              bridge_active;
+} g_app;
+
+static int g_sym_ring[32];
+static uint32_t g_sym_ring_pos = 0u;
+
+static void dump_sym_ring(void) {
+    fprintf(stderr, "[ring] last 32 rt calls before exit:\n");
+    for (uint32_t i = 0; i < 32u; ++i) {
+        fprintf(stderr, " %d", g_sym_ring[(g_sym_ring_pos + i) & 31u]);
+    }
+    fprintf(stderr, "\n");
+    fflush(stderr);
+}
+
+static LONG WINAPI crash_handler(EXCEPTION_POINTERS *ep) {
+    fprintf(stderr, "[CRASH] code=0x%08lx addr=%p\n",
+            (unsigned long)ep->ExceptionRecord->ExceptionCode,
+            ep->ExceptionRecord->ExceptionAddress);
+    dump_sym_ring();
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+static void on_rt_trace(BBState *s, int sym_id) {
+    g_app.trace_count++;
+    g_sym_ring[g_sym_ring_pos++ & 31u] = sym_id;
+    /* Trace LoadTexture / LoadAnimTexture / ClsColor / CameraClsColor */
+    if (sym_id == 157 || sym_id == 162 || sym_id == 64 || sym_id == 49 || sym_id == 59 || sym_id == 195) {
+        uint32_t esp0 = s->esp;
+        uint32_t sa0 = bb_r32(s, esp0);
+        const char *c0 = ((sym_id == 157 || sym_id == 162 || sym_id == 59 || sym_id == 195) &&
+                          sa0 >= BB_STR_BASE && sa0 < BB_STR_BASE + s->arena.str_used) ? bb_str_cstr(s, sa0) : NULL;
+        void (*saved)(BBState *, int) = s->cb.on_rt_call;
+        s->cb.on_rt_call = NULL;
+        bb_rt_call(s, sym_id);
+        s->cb.on_rt_call = saved;
+        if (sym_id == 157 || sym_id == 162) {
+            if (c0 && c0[0]) {
+                fprintf(stderr, "[tex] sym=%d \"%s\" -> id=%u\n", sym_id, c0, s->eax);
+                fflush(stderr);
+            }
+        } else if (sym_id == 64) {
+            fprintf(stderr, "[clscolor] frame=%d\n", g_app.frame_count);
+            fflush(stderr);
+        }
+        return;
+    }
+    if (g_app.trace_count <= 5) {
+        fprintf(stderr, "[trace #%d] sym=%d esp=0x%x eax=0x%x\n",
+                g_app.trace_count, sym_id, s->esp, s->eax);
+        fflush(stderr);
+    }
+    void (*saved)(BBState *, int) = s->cb.on_rt_call;
+    s->cb.on_rt_call = NULL;
+    bb_rt_call(s, sym_id);
+    s->cb.on_rt_call = saved;
+}
+
+static void dump_scene_state(BBState *s, int frame) {
+    BBWorld *w = g_scene.world;
+    if (!w) return;
+    fprintf(stderr, "=== SCENE DUMP frame=%d hwm=%d draw_calls=%u gfx_errs=%u ===\n",
+            frame, w->entity_hwm, gfx_get_draw_calls(), gfx_get_error_count());
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used || e->kind != BB_ENT_CAMERA) continue;
+        bb_ent_update_world(w, i);
+        fprintf(stderr, "  CAM#%d vis=%d par=%d ord=%d pos=(%.1f,%.1f,%.1f) vp=(%d,%d,%d,%d) cls=%d clsz=%d rgb=(%.0f,%.0f,%.0f) rng=(%.2f,%.1f) zoom=%.2f fwd=(%.2f,%.2f,%.2f)\n",
+                i, e->visible ? 1 : 0, e->parent, e->order,
+                e->world_pos.x, e->world_pos.y, e->world_pos.z,
+                e->cam.vp_x, e->cam.vp_y, e->cam.vp_w, e->cam.vp_h,
+                e->cam.cls_color, e->cam.cls_zbuffer,
+                e->cam.cls_r, e->cam.cls_g, e->cam.cls_b,
+                e->cam.range_near, e->cam.range_far, e->cam.zoom,
+                e->world_mat.m[0][2], e->world_mat.m[1][2], e->world_mat.m[2][2]);
+    }
+    int n_mesh = 0, n_sprite = 0, n_vis_mesh = 0, n_vis_sprite = 0, n_shown = 0, n_nan = 0;
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used) continue;
+        if (!isfinite(e->world_pos.x) || !isfinite(e->world_pos.y) || !isfinite(e->world_pos.z)) n_nan++;
+        if (e->kind == BB_ENT_MESH) { n_mesh++; if (e->visible) n_vis_mesh++; }
+        if (e->kind == BB_ENT_SPRITE) { n_sprite++; if (e->visible) n_vis_sprite++; }
+        if (e->visible) n_shown++;
+    }
+    fprintf(stderr, "  totals: vis=%d mesh=%d(vis=%d) sprite=%d(vis=%d) nan_pos=%d\n",
+            n_shown, n_mesh, n_vis_mesh, n_sprite, n_vis_sprite, n_nan);
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        BBEntity *e = &w->entities[i];
+        if (!e->used || !e->visible || (e->kind != BB_ENT_MESH && e->kind != BB_ENT_SPRITE)) continue;
+        int32_t tot_vc = 0;
+        for (int32_t si = 0; si < e->surface_count; ++si) {
+            int32_t sh = e->surfaces[si];
+            if (sh > 0 && sh <= w->surface_hwm) {
+                tot_vc += w->surfaces[sh].vert_count;
+            }
+        }
+        int32_t sh0 = e->surface_count > 0 ? e->surfaces[0] : 0;
+        const BBSurface *sf = (sh0 > 0 && sh0 <= w->surface_hwm) ? &w->surfaces[sh0] : NULL;
+        if (e->parent == 0 || e->parent == 930 || e->parent == 931 || i == 286 || i == 287 || tot_vc > 200 || e->order < -900) {
+            fprintf(stderr, "  E#%d k=%d par=%d ord=%d sc=%d vc=%d wpos=(%.1f,%.1f,%.1f) scl=(%.2f,%.2f,%.2f) a=%.2f fx=%d etex=%d hb=%d btex=%d\n",
+                    i, e->kind, e->parent, e->order, e->surface_count, tot_vc,
+                    e->world_pos.x, e->world_pos.y, e->world_pos.z,
+                    e->scale.x, e->scale.y, e->scale.z,
+                    e->alpha, e->fx, e->tex[0], sf ? (int)sf->has_brush : -1, sf ? sf->brush_tex[0] : -1);
+        }
+    }
+    fprintf(stderr, "  fade: cur=%.3f dir=%.3f complete=%u ent=%u\n",
+            bb_rf32(s, BB_ADDR__vfadecurrent), bb_rf32(s, BB_ADDR__vfadedir),
+            bb_r32(s, BB_ADDR__vfadecomplete), bb_r32(s, BB_DATA_ADDR(0x52c60u)));
+    fflush(stderr);
+}
+
+static void on_frame_flip(BBState *s, int mode) {
+    (void)mode;
+    if (!g_app.opts.headless) {
+        if (!plat_pump_events()) {
+            s->should_quit = 1u;
+            exit(0);
+        }
+    }
+    g_app.frame_count++;
+    if (g_app.frame_count == 1 && !g_app.opts.headless) {
+        int32_t lw = bb_gfx_graphics_width();
+        int32_t lh = bb_gfx_graphics_height();
+        if (lw > 0 && lh > 0) {
+            plat_set_logical_size(lw, lh);
+        }
+    }
+    if (g_app.opts.trace && (g_app.frame_count == 800 || g_app.frame_count == 1100)) {
+        dump_scene_state(s, g_app.frame_count);
+    }
+    if (g_app.opts.trace && g_app.frame_count <= 5) {
+        fprintf(stderr, "[flip #%d] draw_calls=%u gfx_errs=%u entities=%d surfs=%d verts=%u\n",
+                g_app.frame_count, gfx_get_draw_calls(), gfx_get_error_count(),
+                g_scene.world ? g_scene.world->entity_hwm : 0,
+                g_scene.world ? g_scene.world->surface_hwm : 0,
+                g_scene.world ? g_scene.world->vert_hwm : 0u);
+        fflush(stderr);
+    }
+    if (g_app.opts.click_frame > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame) {
+            plat_inject_mouse_move(g_app.opts.click_x, g_app.opts.click_y);
+        } else if (g_app.frame_count == g_app.opts.click_frame + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.click_frame2 > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame2) {
+            plat_inject_mouse_move(g_app.opts.click_x2, g_app.opts.click_y2);
+        } else if (g_app.frame_count == g_app.opts.click_frame2 + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame2 + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.click_frame3 > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame3) {
+            plat_inject_mouse_move(g_app.opts.click_x3, g_app.opts.click_y3);
+        } else if (g_app.frame_count == g_app.opts.click_frame3 + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame3 + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.click_frame4 > 0) {
+        if (g_app.frame_count == g_app.opts.click_frame4) {
+            plat_inject_mouse_move(g_app.opts.click_x4, g_app.opts.click_y4);
+        } else if (g_app.frame_count == g_app.opts.click_frame4 + 5) {
+            plat_inject_mouse_button(1, 1);
+        } else if (g_app.frame_count == g_app.opts.click_frame4 + 10) {
+            plat_inject_mouse_button(1, 0);
+        }
+    }
+    if (g_app.opts.trace) {
+        static uint32_t last_fcomp = 999, last_gtype = 999, last_gcam = 999;
+        uint32_t fcomp = bb_r32(s, BB_DATA_ADDR(0x52c70u));
+        uint32_t gtype = bb_r32(s, BB_DATA_ADDR(0x52cecu));
+        uint32_t gcam  = bb_r32(s, BB_DATA_ADDR(0x52c80u));
+        if ((g_app.frame_count % 50 == 0) || fcomp != last_fcomp || gtype != last_gtype || gcam != last_gcam) {
+            float fc = 0.0f;
+            uint32_t fcu = bb_r32(s, BB_DATA_ADDR(0x52c6cu));
+            memcpy(&fc, &fcu, 4);
+            fprintf(stderr, "[f %d] fcomp=%u fdir=%u fcur=%.2f gtype=%u npl=%u gcam=%u mcam=%u\n",
+                    g_app.frame_count, fcomp, bb_r32(s, BB_DATA_ADDR(0x52c68u)), fc,
+                    gtype, bb_r32(s, BB_DATA_ADDR(0x52ec4u)), gcam, bb_r32(s, BB_DATA_ADDR(0x52e68u)));
+            fflush(stderr);
+            last_fcomp = fcomp; last_gtype = gtype; last_gcam = gcam;
+        }
+    }
+    if (g_app.pending_lobby || (!g_app.opts.headless && bb_plat_key_hit(LOBBY_DIK_F2))) {
+        int was_pending = g_app.pending_lobby;
+        g_app.pending_lobby = 0;
+        LobbyMenuOptions lopt;
+        LobbyMenuOutcome lout;
+        memset(&lopt, 0, sizeof(lopt));
+        lopt.save_dir          = g_app.opts.save_dir;
+        lopt.discovery_url     = g_app.opts.discovery_url;
+        lopt.initial_host_name = was_pending ? g_app.opts.lan_host_name : NULL;
+        lopt.max_players       = g_app.opts.max_players;
+        lopt.game_port         = g_app.opts.port ? g_app.opts.port : 7000u;
+        lopt.max_frames        = g_app.opts.max_frames;
+        lopt.capture_frame     = g_app.opts.capture_frames;
+        lopt.capture_bmp       = g_app.opts.capture_bmp;
+        (void)lobby_menu_run(&lopt, &lout);
+        if (lout.result == LOBBY_MENU_RESULT_QUIT) {
+            s->should_quit = 1u;
+        } else if (lout.result == LOBBY_MENU_RESULT_START_HOST ||
+                   lout.result == LOBBY_MENU_RESULT_START_JOIN) {
+            if (g_app.bridge_active) {
+                rb_bridge_set_active(NULL);
+                rb_bridge_shutdown(&g_app.bridge);
+                g_app.bridge_active = 0;
+            }
+            TRRollbackBridgeConfig bcfg;
+            memset(&bcfg, 0, sizeof(bcfg));
+            bcfg.mode            = lout.is_host ? NET_MODE_HOST : NET_MODE_JOIN;
+            bcfg.port            = lout.game_port;
+            bcfg.join_host       = lout.join_ip[0] ? lout.join_ip : g_app.opts.join_host;
+            bcfg.num_players     = (lout.num_players >= 2) ? lout.num_players : 2;
+            bcfg.local_slot      = lout.assigned_slot;
+            bcfg.input_delay     = g_app.opts.delay;
+            bcfg.rollback_window = g_app.opts.rollback;
+            bcfg.base_time_ms    = 0u;
+            bcfg.seed            = lout.match_seed ? lout.match_seed : 0x1234u;
+            g_app.bridge_active = rb_bridge_init(&g_app.bridge, s, g_scene.world, &bcfg);
+            if (g_app.bridge_active) {
+                rb_bridge_set_active(&g_app.bridge);
+            }
+        }
+        bb_plat_flush_keys();
+        bb_plat_flush_mouse();
+    }
+    if (g_app.opts.capture_bmp && !g_app.captured &&
+        g_app.frame_count >= (g_app.opts.capture_frames > 0 ? g_app.opts.capture_frames : 1)) {
+        if (gfx_capture_bmp(g_app.opts.capture_bmp)) {
+            printf("[recomp] Captured backbuffer frame %d -> %s\n",
+                   g_app.frame_count, g_app.opts.capture_bmp);
+        } else {
+            fprintf(stderr, "[recomp] Failed to capture BMP -> %s\n", g_app.opts.capture_bmp);
+        }
+        fflush(stdout);
+        g_app.captured = 1;
+    }
+    if (g_app.opts.max_frames > 0 && g_app.frame_count >= g_app.opts.max_frames) {
+        printf("[recomp] Reached --max-frames %d, exiting cleanly.\n", g_app.opts.max_frames);
+        fflush(stdout);
+        s->should_quit = 1u;
+        exit(0);
+    }
+}
+
+static void on_runtime_error(BBState *s, const char *msg) {
+    fprintf(stderr, "[recomp ERROR] %s\n", msg ? msg : "(null)");
+    plat_runtime_error(msg ? msg : "Runtime error");
+    s->should_quit = 1u;
+}
+
+static void on_window_resize(int32_t w, int32_t h, void *user) {
+    (void)user;
+    if (w > 0 && h > 0 && gfx_is_initialized()) {
+        gfx_resize(w, h);
+    }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Main                                                                       */
+/* -------------------------------------------------------------------------- */
+
+int main(int argc, char **argv) {
+    if (!parse_args(argc, argv, &g_app.opts)) {
+        return 1;
+    }
+
+    if (g_app.opts.selftest_rollback) {
+        plat_init();
+        plat_set_headless_dialogs(1);
+        int rc = rb_bridge_selftest();
+        plat_shutdown();
+        return rc;
+    }
+
+    if (!vfs_set_root(g_app.opts.data_dir)) {
+        fprintf(stderr, "[recomp] Failed to mount --data %s\n", g_app.opts.data_dir);
+        return 1;
+    }
+    if (g_app.opts.save_dir && g_app.opts.save_dir[0]) {
+        vfs_set_save_root(g_app.opts.save_dir);
     }
 
     plat_init();
-    gfx_init(g_headless, g_warp);
-    world_init();
-    audio_init(!g_headless);
+    plat_set_headless_dialogs(g_app.opts.headless);
+    plat_set_resize_callback(on_window_resize, NULL);
 
-    if (g_host_port > 0) {
-        net_udp_start_server(g_host_port);
-    } else if (strlen(g_join_addr) > 0) {
-        net_udp_connect(g_join_addr);
+    audio_init(g_app.opts.headless ? 0 : 1);
+
+    if (g_app.opts.headless) {
+        if (!gfx_init_headless(800, 600, g_app.opts.force_warp ? true : false)) {
+            fprintf(stderr, "[recomp] Failed to init headless D3D11\n");
+            audio_shutdown();
+            plat_shutdown();
+            vfs_shutdown();
+            return 1;
+        }
+    } else {
+        if (!plat_create_window(1024, 768, 0, "Tricycle Racers Recomp")) {
+            fprintf(stderr, "[recomp] Failed to create Win32 window\n");
+            audio_shutdown();
+            plat_shutdown();
+            vfs_shutdown();
+            return 1;
+        }
+        plat_set_logical_size(1024, 768);
+        gfx_set_window((HWND)plat_get_hwnd());
     }
 
-    bb_state_init();
-    gfx_scene_provider_init();
+    BBWorld *world = bb_world_create();
+    if (!world) {
+        fprintf(stderr, "[recomp] Failed to allocate BBWorld\n");
+        gfx_shutdown();
+        audio_shutdown();
+        plat_shutdown();
+        vfs_shutdown();
+        return 1;
+    }
+    bb_world_set_active(world);
+    bb_world_set_texture_loader(world, world_tex_loader_cb, NULL);
 
-    while (!bb_should_quit()) {
-        bb_game_tick(1.0f);
+    g_scene.world = world;
+    GfxSceneProvider prov;
+    memset(&prov, 0, sizeof(prov));
+    prov.user             = world;
+    prov.get_ambient      = scene_get_ambient;
+    prov.get_lights       = scene_get_lights;
+    prov.get_cameras      = scene_get_cameras;
+    prov.get_render_items = scene_get_render_items;
+    gfx_set_scene_provider(&prov);
+
+    BBState state;
+    if (!bb_state_init(&state, BB_MEM_SIZE)) {
+        fprintf(stderr, "[recomp] Failed to init BBState\n");
+        bb_world_destroy(world);
+        gfx_shutdown();
+        audio_shutdown();
+        plat_shutdown();
+        vfs_shutdown();
+        return 1;
+    }
+    state.cb.on_frame_flip    = on_frame_flip;
+    state.cb.on_runtime_error = on_runtime_error;
+    if (g_app.opts.trace) {
+        atexit(dump_sym_ring);
+        SetUnhandledExceptionFilter(crash_handler);
+        state.cb.on_rt_call = on_rt_trace;
+    }
+    bb_file_set_data_root(g_app.opts.data_dir);
+    bb_game_data_init(&state);
+
+    /* In windowed mode, defer --lobby / --lan-host until frame 1 inside
+     * on_frame_flip (after Graphics3D initializes the real D3D11 device &
+     * swapchain — identical working path as pressing F2). */
+    LobbyMenuOutcome last_lobby;
+    memset(&last_lobby, 0, sizeof(last_lobby));
+    if (g_app.opts.open_lobby) {
+        if (g_app.opts.headless) {
+            LobbyMenuOptions lopt;
+            memset(&lopt, 0, sizeof(lopt));
+            lopt.save_dir          = g_app.opts.save_dir;
+            lopt.discovery_url     = g_app.opts.discovery_url;
+            lopt.initial_host_name = g_app.opts.lan_host_name;
+            lopt.max_players       = g_app.opts.max_players;
+            lopt.game_port         = g_app.opts.port ? g_app.opts.port : 7000u;
+            lopt.max_frames        = g_app.opts.max_frames;
+            lopt.capture_frame     = g_app.opts.capture_frames;
+            lopt.capture_bmp       = g_app.opts.capture_bmp;
+            (void)lobby_menu_run(&lopt, &last_lobby);
+            if (last_lobby.result == LOBBY_MENU_RESULT_QUIT) {
+                bb_state_destroy(&state);
+                free(g_scene.items);
+                free(g_scene.surfs);
+                free(g_scene.verts);
+                gfx_set_scene_provider(NULL);
+                bb_world_destroy(world);
+                gfx_shutdown();
+                audio_shutdown();
+                tex_shutdown();
+                plat_shutdown();
+                vfs_shutdown();
+                return 0;
+            }
+            if (last_lobby.result == LOBBY_MENU_RESULT_START_HOST ||
+                last_lobby.result == LOBBY_MENU_RESULT_START_JOIN) {
+                g_app.opts.net_mode = last_lobby.is_host ? NET_MODE_HOST : NET_MODE_JOIN;
+                g_app.opts.port     = last_lobby.game_port;
+                if (last_lobby.join_ip[0]) g_app.opts.join_host = last_lobby.join_ip;
+            }
+        } else {
+            g_app.pending_lobby = 1;
+        }
     }
 
+    if (g_app.opts.net_mode != NET_MODE_OFFLINE) {
+        TRRollbackBridgeConfig bcfg;
+        memset(&bcfg, 0, sizeof(bcfg));
+        bcfg.mode            = g_app.opts.net_mode;
+        bcfg.port            = g_app.opts.port;
+        bcfg.join_host       = g_app.opts.join_host;
+        bcfg.num_players     = (last_lobby.num_players >= 2) ? last_lobby.num_players : 2;
+        bcfg.local_slot      = last_lobby.assigned_slot;
+        bcfg.input_delay     = g_app.opts.delay;
+        bcfg.rollback_window = g_app.opts.rollback;
+        bcfg.base_time_ms    = 0u;
+        bcfg.seed            = last_lobby.match_seed ? last_lobby.match_seed : 0x1234u;
+        g_app.bridge_active = rb_bridge_init(&g_app.bridge, &state, world, &bcfg);
+        if (g_app.bridge_active) {
+            rb_bridge_set_active(&g_app.bridge);
+        } else {
+            fprintf(stderr, "[recomp] Failed to initialize UDP rollback bridge\n");
+        }
+    }
+
+    printf("[recomp] Launching Tricycle Racers (__MAIN), data=%s, save=%s, headless=%d\n",
+           g_app.opts.data_dir, g_app.opts.save_dir, g_app.opts.headless);
+
+    bb_fn___MAIN(&state);
+
+    if (g_app.bridge_active) {
+        rb_bridge_set_active(NULL);
+        rb_bridge_shutdown(&g_app.bridge);
+        g_app.bridge_active = 0;
+    }
+    bb_state_destroy(&state);
+    free(g_scene.items);
+    free(g_scene.surfs);
+    free(g_scene.verts);
+    gfx_set_scene_provider(NULL);
+    bb_world_destroy(world);
+    gfx_shutdown();
     audio_shutdown();
-    world_destroy();
-    gfx_destroy();
+    tex_shutdown();
     plat_shutdown();
     vfs_shutdown();
-
+    printf("[recomp] Exited cleanly after %d frames.\n", g_app.frame_count);
     return 0;
 }
