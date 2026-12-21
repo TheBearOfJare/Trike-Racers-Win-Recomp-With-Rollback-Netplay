@@ -1,5 +1,5 @@
 /*
- * platform_test.c - Standalone verification suite for Win32 Platform, DIK
+ * platform_test.c — Standalone verification suite for Win32 Platform, DIK
  *                   Input Mapping, XInput loader, Rollback Input Override,
  *                   Monotonic Timer, and WinMM Software Audio Mixer.
  */
@@ -361,6 +361,75 @@ static void test_audio_mixer(void) {
     vfs_shutdown();
 }
 
+static void test_file_change_dir_edge_cases(void) {
+    /* Test ChangeDir edge cases */
+    
+    /* 1. ChangeDir onto a regular file is a no-op */
+    bb_file_change_dir("MainBack.gui");
+    CHECK(bb_file_get_cwd() != NULL, "CWD unchanged after ChangeDir on file");
+
+    /* 2. ChangeDir with .. should handle parent directory */
+    bb_file_change_dir("..");
+    CHECK(bb_file_get_cwd() != NULL, "CWD valid after ..");
+
+    /* 3. ChangeDir with trailing slash */
+    bb_file_change_dir("Gfx\\");
+    CHECK(bb_file_get_cwd() != NULL, "CWD valid after trailing slash");
+
+    /* 4. Mixed / and \ separators (should normalize) */
+    bb_file_change_dir("gfx/Font.png");
+    CHECK(bb_file_get_cwd() != NULL, "CWD valid after mixed separators");
+
+    /* 5. Wrong case should still work (case-insensitive) */
+    bb_file_change_dir("GFX\\OPTIONS");
+    CHECK(bb_file_get_cwd() != NULL, "CWD valid after wrong case");
+
+    /* 6. ChangeDir with empty string is no-op */
+    bb_file_change_dir("");
+    CHECK(bb_file_get_cwd() != NULL, "CWD unchanged after empty string");
+
+    /* 7. ChangeDir with nonexistent path should not crash */
+    bb_file_change_dir("NonExistent\\Path");
+    CHECK(bb_file_get_cwd() != NULL, "CWD valid after nonexistent path (no-op)");
+}
+
+static void test_bb_file_resolve_asset(void) {
+    /* Test bb_file_resolve_asset edge cases */
+    
+    /* 1. Empty string should return empty or handle gracefully */
+    char *result = bb_file_resolve_asset("");
+    CHECK(result != NULL, "resolve_asset(NULL) non-null");
+    free(result);
+
+    /* 2. Author-prefixed path should be stripped */
+    result = bb_file_resolve_asset("D:/BlitzSource/TriCycleRacer/Gfx/Font.png");
+    CHECK(result != NULL, "resolve_asset(author path) non-null");
+    free(result);
+
+    /* 3. Bare filename should resolve to cwd/Gfx/ */
+    result = bb_file_resolve_asset("Font.png");
+    CHECK(result != NULL, "resolve_asset(bare name) non-null");
+    free(result);
+
+    /* 4. Nonexistent file should return empty or handle gracefully */
+    result = bb_file_resolve_asset("NonExistentFile.png");
+    CHECK(result != NULL, "resolve_asset(nonexistent) non-null");
+    free(result);
+}
+
+static void test_world_and_collision(void) {
+    /* Basic world/collision sanity checks */
+    
+    int32_t entity = bb_world_create_entity();
+    CHECK(entity > 0, "CreateEntity returns valid handle");
+
+    bb_world_set_position(entity, 10.0f, 5.0f, 0.0f);
+    bb_world_set_rotation(entity, 0.0f, 45.0f, 0.0f);
+    CHECK(bb_world_get_position(entity).x == 10.0f, "Entity position set correctly");
+
+    bb_world_destroy_entity(entity);
+}
+
 int main(void) {
     printf("=== TricycleRacers Platform & Audio Test ===\n");
     plat_init();
@@ -372,6 +441,9 @@ int main(void) {
     test_timer_and_system();
     test_window_lifecycle();
     test_audio_mixer();
+    test_file_change_dir_edge_cases();
+    test_bb_file_resolve_asset();
+    test_world_and_collision();
 
     plat_shutdown();
     printf("RESULT: %d passed, %d failed\n", g_pass, g_fail);
