@@ -138,14 +138,14 @@ static void lobby_ensure_assets(void) {
 
     g_lobby_assets.font_img = bb_gfx_load_image("Gfx\\Font.png");
     if (g_lobby_assets.font_img > 0) {
-        g_lobby_assets.font_cell = 16;
-        gfx_resize_image(g_lobby_assets.font_img, 256.0f, 256.0f);
+        g_lobby_assets.font_cell = 24;
+        gfx_resize_image(g_lobby_assets.font_img, 384.0f, 384.0f);
     }
 
     g_lobby_assets.font_sm_img = bb_gfx_load_image("Gfx\\Font.png");
     if (g_lobby_assets.font_sm_img > 0) {
-        g_lobby_assets.font_sm_cell = 12;
-        gfx_resize_image(g_lobby_assets.font_sm_img, 192.0f, 192.0f);
+        g_lobby_assets.font_sm_cell = 16;
+        gfx_resize_image(g_lobby_assets.font_sm_img, 256.0f, 256.0f);
     }
 }
 
@@ -174,11 +174,11 @@ static void draw_font_text_ex(int font_img, int cell, int advance,
 }
 
 static void draw_title_text(int x, int y, const char *text, int cx, int cy) {
-    draw_font_text_ex(g_lobby_assets.font_img, g_lobby_assets.font_cell, 11, x, y, text, cx, cy);
+    draw_font_text_ex(g_lobby_assets.font_img, g_lobby_assets.font_cell, 15, x, y, text, cx, cy);
 }
 
 static void draw_ui_text(int x, int y, const char *text, int cx, int cy) {
-    draw_font_text_ex(g_lobby_assets.font_sm_img, g_lobby_assets.font_sm_cell, 8, x, y, text, cx, cy);
+    draw_font_text_ex(g_lobby_assets.font_sm_img, g_lobby_assets.font_sm_cell, 10, x, y, text, cx, cy);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -255,6 +255,8 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     int max_players = (opts && opts->max_players >= 2 && opts->max_players <= 8) ? opts->max_players : 8;
     int track_index = 0;
     int game_port = (opts && opts->game_port > 0) ? (int)opts->game_port : 7000;
+    uint16_t joined_host_port = 0;
+    char joined_host_ip[64];
     char lobby_name[NET_NAME_LEN];
     char player_name[NET_NAME_LEN];
     char dir_lobby_id[64];
@@ -270,6 +272,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     memset(&game, 0, sizeof(game));
     memset(&list, 0, sizeof(list));
     dir_lobby_id[0] = '\0';
+    joined_host_ip[0] = '\0';
     strcpy_s(lobby_name, sizeof(lobby_name), "Trike LAN");
     strcpy_s(player_name, sizeof(player_name), "Racer");
     strcpy_s(status_msg, sizeof(status_msg), "Scanning LAN (UDP 7001)...");
@@ -455,6 +458,8 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 if (net_udp_open(&game, 0, 0) == NET_OK &&
                     net_udp_set_peer(&game, b->host_ip, b->game_port) == NET_OK) {
                     game_open = 1;
+                    joined_host_port = b->game_port;
+                    strncpy_s(joined_host_ip, sizeof(joined_host_ip), b->host_ip, _TRUNCATE);
                     if (out) strncpy_s(out->join_ip, sizeof(out->join_ip), b->host_ip, _TRUNCATE);
                     net_udp_send_lobby_join(&game, player_name);
                     screen = SCR_ROOM;
@@ -651,7 +656,11 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
         out->result = result;
         if (game_open) {
             out->is_host = game.is_host;
-            out->game_port = net_udp_get_local_port(&game);
+            out->game_port = game.is_host ? net_udp_get_local_port(&game)
+                                          : (joined_host_port ? joined_host_port : net_udp_get_local_port(&game));
+            if (!game.is_host && joined_host_ip[0]) {
+                strncpy_s(out->join_ip, sizeof(out->join_ip), joined_host_ip, _TRUNCATE);
+            }
             out->max_players = game.max_players;
             out->num_players = game.num_players > 0 ? game.num_players : net_udp_active_peer_count(&game);
             out->assigned_slot = game.local_slot >= 0 ? game.local_slot : 0;

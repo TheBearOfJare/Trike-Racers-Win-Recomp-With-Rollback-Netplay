@@ -55,6 +55,10 @@ typedef struct TRRollbackBridge {
     uint8_t   *scratch;
     size_t     scratch_cap;
     RBInput    last_inputs[RB_MAX_PLAYERS];
+    uint32_t   static_world_dirty;
+    int        has_static_baseline;
+    uint32_t   last_perf_log_ms;
+    int32_t    last_checksum_frame_sent;
 } TRRollbackBridge;
 
 /* Compute a safe per-snapshot byte cap from live BBState + BBWorld sizes

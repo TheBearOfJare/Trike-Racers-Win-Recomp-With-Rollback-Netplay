@@ -342,6 +342,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
   <ItemGroup>
     <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\main.c" />
     <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback_bridge.c" />
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\lobby_menu.c" />
     <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c" />
     <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\tex_loader.c" />
     <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\b3d_loader.c" />

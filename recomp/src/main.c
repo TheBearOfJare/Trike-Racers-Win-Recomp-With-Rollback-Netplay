@@ -26,6 +26,8 @@
 #include "rollback_bridge.h"
 #include "lobby_menu.h"
 
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -70,8 +72,8 @@ typedef struct AppOptions {
 
 static int parse_args(int argc, char **argv, AppOptions *o) {
     memset(o, 0, sizeof(*o));
-    o->data_dir    = "game_files";
-    o->save_dir    = "recomp_save";
+    o->data_dir    = NULL; /* auto-detect if omitted */
+    o->save_dir    = NULL; /* auto-place next to game_files if omitted */
     o->delay       = RB_DEFAULT_INPUT_DELAY;
     o->rollback    = RB_DEFAULT_ROLLBACK;
     o->net_mode    = NET_MODE_OFFLINE;
@@ -782,6 +784,12 @@ static void on_frame_flip(BBState *s, int mode) {
             if (g_app.bridge_active) {
                 rb_bridge_set_active(&g_app.bridge);
             }
+            /* Trigger _fmenunew to exit cleanly into GameNew(0) (single full-screen camera per peer). */
+            bb_w32(s, BB_DATA_ADDR(0x52ec4u), 0u); /* _vmenunumberplayers = 0 (1P camera) */
+            bb_w32(s, BB_DATA_ADDR(0x52c70u), 2u); /* _vfadecomplete = 2 (exit menu loop) */
+            if (s->ebp > 0x40u && s->ebp < s->mem_size) {
+                bb_w32(s, (uint32_t)(s->ebp - 0x38u), 2u); /* MenuNew return code = 2 -> GameNew(0) */
+            }
         }
         bb_plat_flush_keys();
         bb_plat_flush_mouse();
@@ -822,6 +830,99 @@ static void on_window_resize(int32_t w, int32_t h, void *user) {
 /* Main                                                                       */
 /* -------------------------------------------------------------------------- */
 
+static char g_resolved_data_dir[MAX_PATH];
+static char g_resolved_save_dir[MAX_PATH];
+
+static int is_dir_exists(const char *path) {
+    DWORD attr;
+    if (!path || !path[0]) return 0;
+    attr = GetFileAttributesA(path);
+    return (attr != INVALID_FILE_ATTRIBUTES) && ((attr & FILE_ATTRIBUTE_DIRECTORY) != 0);
+}
+
+static int get_exe_dir(char *out, size_t cap) {
+    DWORD n;
+    char *slash;
+    if (!out || cap == 0) return 0;
+    n = GetModuleFileNameA(NULL, out, (DWORD)cap);
+    if (n == 0 || n >= cap) {
+        out[0] = '\0';
+        return 0;
+    }
+    slash = strrchr(out, '\\');
+    if (!slash) slash = strrchr(out, '/');
+    if (!slash) {
+        out[0] = '\0';
+        return 0;
+    }
+    *slash = '\0';
+    return 1;
+}
+
+static int mount_data_dir(AppOptions *o) {
+    if (o->data_dir && o->data_dir[0]) {
+        if (!vfs_set_root(o->data_dir)) {
+            fprintf(stderr, "[recomp] Failed to mount --data %s\n", o->data_dir);
+            return 0;
+        }
+        if (GetFullPathNameA(o->data_dir, (DWORD)sizeof(g_resolved_data_dir),
+                             g_resolved_data_dir, NULL) > 0) {
+            o->data_dir = g_resolved_data_dir;
+        }
+    } else {
+        char exe_dir[MAX_PATH];
+        char cand[6][MAX_PATH];
+        int  num_cand = 0;
+        int  found = 0;
+
+        strcpy_s(cand[num_cand++], MAX_PATH, "game_files");
+        if (get_exe_dir(exe_dir, sizeof(exe_dir))) {
+            sprintf_s(cand[num_cand++], MAX_PATH, "%s\\game_files", exe_dir);
+            sprintf_s(cand[num_cand++], MAX_PATH, "%s\\..\\game_files", exe_dir);
+            sprintf_s(cand[num_cand++], MAX_PATH, "%s\\..\\..\\game_files", exe_dir);
+        }
+        strcpy_s(cand[num_cand++], MAX_PATH, "..\\game_files");
+        strcpy_s(cand[num_cand++], MAX_PATH, "..\\..\\game_files");
+
+        for (int i = 0; i < num_cand; ++i) {
+            if (!is_dir_exists(cand[i])) continue;
+            if (vfs_set_root(cand[i])) {
+                if (GetFullPathNameA(cand[i], (DWORD)sizeof(g_resolved_data_dir),
+                                     g_resolved_data_dir, NULL) > 0) {
+                    o->data_dir = g_resolved_data_dir;
+                } else {
+                    strcpy_s(g_resolved_data_dir, sizeof(g_resolved_data_dir), cand[i]);
+                    o->data_dir = g_resolved_data_dir;
+                }
+                found = 1;
+                break;
+            }
+        }
+        if (!found) {
+            fprintf(stderr, "[recomp] Failed to locate game_files directory "
+                    "(checked CWD and executable parent folders). Pass --data <path>.\n");
+            return 0;
+        }
+    }
+
+    if (!o->save_dir || !o->save_dir[0]) {
+        /* Place recomp_save alongside the resolved game_files directory. */
+        char parent[MAX_PATH];
+        char *slash;
+        strcpy_s(parent, sizeof(parent), o->data_dir);
+        slash = strrchr(parent, '\\');
+        if (!slash) slash = strrchr(parent, '/');
+        if (slash) {
+            *slash = '\0';
+            sprintf_s(g_resolved_save_dir, sizeof(g_resolved_save_dir), "%s\\recomp_save", parent);
+        } else {
+            strcpy_s(g_resolved_save_dir, sizeof(g_resolved_save_dir), "recomp_save");
+        }
+        o->save_dir = g_resolved_save_dir;
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (!parse_args(argc, argv, &g_app.opts)) {
         return 1;
@@ -835,8 +936,7 @@ int main(int argc, char **argv) {
         return rc;
     }
 
-    if (!vfs_set_root(g_app.opts.data_dir)) {
-        fprintf(stderr, "[recomp] Failed to mount --data %s\n", g_app.opts.data_dir);
+    if (!mount_data_dir(&g_app.opts)) {
         return 1;
     }
     if (g_app.opts.save_dir && g_app.opts.save_dir[0]) {

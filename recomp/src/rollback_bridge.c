@@ -52,7 +52,21 @@ void bb_game_tick_hook(BBState *s, float elapsed) {
     }
     int local_p = g_active_bridge->rb.cfg.local_player;
     RBInput local = rb_bridge_sample_local_input(local_p, keys);
-    (void)rb_bridge_tick(g_active_bridge, &local, bb_plat_monotonic_ms());
+    uint32_t t0 = bb_plat_monotonic_ms();
+    (void)rb_bridge_tick(g_active_bridge, &local, t0);
+    uint32_t t1 = bb_plat_monotonic_ms();
+    if ((uint32_t)(t1 - t0) > 25u &&
+        (uint32_t)(t1 - g_active_bridge->last_perf_log_ms) >= 1000u) {
+        g_active_bridge->last_perf_log_ms = t1;
+        fprintf(stderr, "[rb-perf] f=%d dt=%ums snap=%uKB rb=%u replay=%u net=%d\n",
+                g_active_bridge->rb.current_frame,
+                (unsigned)(t1 - t0),
+                (unsigned)(g_active_bridge->rb.stats.bytes_per_snapshot / 1024u),
+                (unsigned)g_active_bridge->rb.stats.rollbacks,
+                (unsigned)g_active_bridge->rb.stats.replay_frames,
+                g_active_bridge->net.state);
+        fflush(stderr);
+    }
 }
 
 typedef struct BridgeSnapHdr {
@@ -71,8 +85,21 @@ size_t rb_bridge_save(const TRRollbackBridge *br, uint8_t *dst, size_t cap) {
     if (sim_n == 0u) return 0u;
     off += sim_n;
 
-    size_t world_n = bb_world_save(br->world, dst + off, cap - off);
+    size_t world_n;
+    if (br->has_static_baseline) {
+        world_n = bb_world_save_fast(br->world, dst + off, cap - off, br->static_world_dirty);
+    } else {
+        world_n = bb_world_save(br->world, dst + off, cap - off);
+        if (world_n > 0u) {
+            ((TRRollbackBridge *)br)->static_world_dirty = br->world->global_dirty_version;
+            ((TRRollbackBridge *)br)->has_static_baseline = 1;
+        }
+    }
     if (world_n == 0u && bb_world_snapshot_size(br->world) > 0u) return 0u;
+    if (br->world->global_dirty_version != br->static_world_dirty) {
+        ((TRRollbackBridge *)br)->static_world_dirty = br->world->global_dirty_version;
+        ((TRRollbackBridge *)br)->has_static_baseline = 1;
+    }
     off += world_n;
 
     BridgeSnapHdr hdr;
@@ -96,7 +123,9 @@ int rb_bridge_load(TRRollbackBridge *br, const uint8_t *src, size_t len) {
     size_t off = sizeof(BridgeSnapHdr);
     if (!bb_sim_load(br->bb, src + off, hdr.sim_len)) return 0;
     off += hdr.sim_len;
-    if (!bb_world_load(br->world, src + off, hdr.world_len)) return 0;
+    if (!bb_world_load_fast(br->world, src + off, hdr.world_len)) return 0;
+    br->static_world_dirty = br->world->global_dirty_version;
+    br->has_static_baseline = 1;
     return 1;
 }
 
@@ -327,10 +356,12 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
     rc = rb_step(&br->rb);
     if (rc == RB_OK && br->net_open) {
         int desync = 0;
-        if (br->rb.confirmed_frame > br->net.last_sent_checksum_frame) {
+        if (br->rb.confirmed_frame > br->net.last_sent_checksum_frame &&
+            br->rb.confirmed_frame >= br->last_checksum_frame_sent + 10) {
             uint32_t cs = 0u;
             if (rb_get_confirmed_checksum(&br->rb, br->rb.confirmed_frame, &cs) == RB_OK) {
                 net_udp_send_checksum(&br->net, br->rb.confirmed_frame, cs);
+                br->last_checksum_frame_sent = br->rb.confirmed_frame;
             }
         }
         net_udp_pump_session(&br->net, &br->rb, now_ms, &desync);

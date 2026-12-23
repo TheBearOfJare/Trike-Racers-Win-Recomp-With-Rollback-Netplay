@@ -430,6 +430,78 @@ bool bb_world_load(BBWorld *w, const void *src, size_t len) {
     return true;
 }
 
+#define BB_WORLD_SNAP_FAST_MAGIC 0x54524653u /* "SRFT" */
+
+size_t bb_world_save_fast(const BBWorld *w, void *dst, size_t cap, uint32_t static_dirty_ver) {
+    if (!w || !dst) return 0;
+    if (w->global_dirty_version != static_dirty_ver) {
+        return bb_world_save(w, dst, cap);
+    }
+    size_t n_ent = (size_t)(w->entity_hwm + 1) * sizeof(BBEntity);
+    size_t n_cp  = (size_t)w->coll_pair_count * sizeof(BBCollisionPair);
+    size_t need  = sizeof(BBWorldSnapHeader) + n_ent + n_cp;
+    if (cap < need) return 0;
+
+    uint8_t *p = (uint8_t *)dst;
+    BBWorldSnapHeader hdr;
+    memset(&hdr, 0, sizeof(hdr));
+    hdr.magic = BB_WORLD_SNAP_FAST_MAGIC;
+    hdr.entity_hwm = w->entity_hwm;
+    hdr.coll_pair_count = w->coll_pair_count;
+    hdr.global_dirty_version = w->global_dirty_version;
+    hdr.ambient_r = w->ambient_r;
+    hdr.ambient_g = w->ambient_g;
+    hdr.ambient_b = w->ambient_b;
+    hdr.tformed_x = w->tformed_x;
+    hdr.tformed_y = w->tformed_y;
+    hdr.tformed_z = w->tformed_z;
+    hdr.pick = w->pick;
+
+    memcpy(p, &hdr, sizeof(hdr)); p += sizeof(hdr);
+    memcpy(p, w->entities, n_ent); p += n_ent;
+    if (n_cp > 0) { memcpy(p, w->coll_pairs, n_cp); p += n_cp; }
+    return (size_t)(p - (uint8_t *)dst);
+}
+
+bool bb_world_load_fast(BBWorld *w, const void *src, size_t len) {
+    if (!w || !src || len < sizeof(BBWorldSnapHeader)) return false;
+    BBWorldSnapHeader hdr;
+    memcpy(&hdr, src, sizeof(hdr));
+    if (hdr.magic == BB_WORLD_SNAP_MAGIC) {
+        return bb_world_load(w, src, len);
+    }
+    if (hdr.magic != BB_WORLD_SNAP_FAST_MAGIC) return false;
+    if (hdr.entity_hwm < 0 || hdr.entity_hwm > BB_MAX_ENTITIES) return false;
+    if (hdr.coll_pair_count < 0 || hdr.coll_pair_count > BB_MAX_COLLISION_PAIRS) return false;
+
+    size_t n_ent = (size_t)(hdr.entity_hwm + 1) * sizeof(BBEntity);
+    size_t n_cp  = (size_t)hdr.coll_pair_count * sizeof(BBCollisionPair);
+    if (sizeof(hdr) + n_ent + n_cp > len) return false;
+
+    const uint8_t *p = (const uint8_t *)src + sizeof(hdr);
+    if (hdr.entity_hwm < w->entity_hwm) {
+        memset(&w->entities[hdr.entity_hwm + 1], 0,
+               (size_t)(w->entity_hwm - hdr.entity_hwm) * sizeof(BBEntity));
+    }
+    if (hdr.coll_pair_count < w->coll_pair_count) {
+        memset(&w->coll_pairs[hdr.coll_pair_count], 0,
+               (size_t)(w->coll_pair_count - hdr.coll_pair_count) * sizeof(BBCollisionPair));
+    }
+    memcpy(w->entities, p, n_ent); p += n_ent;
+    if (n_cp > 0) { memcpy(w->coll_pairs, p, n_cp); p += n_cp; }
+
+    w->entity_hwm = hdr.entity_hwm;
+    w->coll_pair_count = hdr.coll_pair_count;
+    w->ambient_r = hdr.ambient_r;
+    w->ambient_g = hdr.ambient_g;
+    w->ambient_b = hdr.ambient_b;
+    w->tformed_x = hdr.tformed_x;
+    w->tformed_y = hdr.tformed_y;
+    w->tformed_z = hdr.tformed_z;
+    w->pick = hdr.pick;
+    return true;
+}
+
 static uint32_t fnv1a_update(uint32_t h, const void *data, size_t n) {
     const uint8_t *b = (const uint8_t *)data;
     for (size_t i = 0; i < n; ++i) {
