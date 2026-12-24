@@ -29,6 +29,9 @@ Small, non-blocking items noted during the Win10/11 x64 D3D11 + rollback recompi
 - **Missing upstream refs:** `Gfx\ButtonBackground.png`, `Gfx\EditorPowerUp.png` (`Editor.gui`), and `Gfx\CyclePaint` (`#1111` prefix) do not exist on the original CD image; `LoadTexture` now cleanly returns `0`.
 - **Audio & input playtest:** Verify all 4 WAV sound effects, volume slider (`Gfx\options`), keyboard scancodes (P1 defaults `NUMPAD8/6/2/4 + RCONTROL`, P2 `WASD + LCONTROL`), and XInput gamepad steering in live races.
 - **Window/fullscreen polish:** Consider optional `--fullscreen` / `--width` / `--height` / `--borderless` CLI flags and clean Alt+Enter toggle.
+- **Broken head rotation animations:** Rider head rotation animations during races need inspection (`NewCharacter.b3d` bone hierarchy / quaternion orientation or `Animate`/`SetAnimTime`).
+- **Lobby UI scaling:** Scale lobby menu panel, button widths, spacing, and bitmap font dynamically with viewport resolution/DPI (currently tuned around `800×600`).
+- **Mouse pointer vs in-game pointer desync on resize:** Check OS cursor vs AlphaGUI / lobby drawn pointer alignment across arbitrary window sizes and DPI scales.
 - **Optional cleanup:** Clean up temporary verification captures (`recomp/build/boot_final.bmp`, `menu_verified.bmp`, `final_race_verified.bmp`) once no longer needed.
 - **Laptop/alternate P1 key alias (`platform_win32.c`):** Arrow keys now alias P1's default numpad bindings (`72/77/80/75`). Consider adding an optional single-player `WASD` / `Space` alias for fire (`RCONTROL=157`) on laptops without a Right Ctrl key, and verify in-game rebinding saves cleanly to `recomp_save\Gfx\options`.
 - **`bb_align_to_vector` extreme flips (`bb_world.c`):** For `rate < 1.0`, linear lerp+normalize differs slightly from true quaternion slerp on extreme near-180° flips (fine for normal track slopes).

@@ -275,7 +275,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     joined_host_ip[0] = '\0';
     strcpy_s(lobby_name, sizeof(lobby_name), "Trike LAN");
     strcpy_s(player_name, sizeof(player_name), "Racer");
-    strcpy_s(status_msg, sizeof(status_msg), "Scanning LAN (UDP 7001)...");
+    strcpy_s(status_msg, sizeof(status_msg), "Game UDP 7000 | LAN discovery UDP 7001");
 
     lobby_load_config(opts ? opts->save_dir : NULL,
                       opts ? opts->discovery_url : NULL,

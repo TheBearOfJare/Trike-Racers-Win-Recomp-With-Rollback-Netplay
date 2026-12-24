@@ -432,9 +432,12 @@ bool bb_world_load(BBWorld *w, const void *src, size_t len) {
 
 #define BB_WORLD_SNAP_FAST_MAGIC 0x54524653u /* "SRFT" */
 
-size_t bb_world_save_fast(const BBWorld *w, void *dst, size_t cap, uint32_t static_dirty_ver) {
+size_t bb_world_save_fast(const BBWorld *w, void *dst, size_t cap,
+                          int32_t base_br, int32_t base_sf, uint32_t base_v,
+                          uint32_t base_i, int32_t base_tr) {
     if (!w || !dst) return 0;
-    if (w->global_dirty_version != static_dirty_ver) {
+    if (w->brush_hwm != base_br || w->surface_hwm != base_sf ||
+        w->vert_hwm != base_v || w->idx_hwm != base_i || w->terrain_hwm != base_tr) {
         return bb_world_save(w, dst, cap);
     }
     size_t n_ent = (size_t)(w->entity_hwm + 1) * sizeof(BBEntity);

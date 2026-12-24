@@ -1294,8 +1294,9 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
         }
     }
 
-    /* Send newly confirmed frame checksum if available. */
-    if (rb && net->state == NET_STATE_CONNECTED && rb->confirmed_frame > net->last_sent_checksum_frame) {
+    /* Send newly confirmed frame checksum at ~5 Hz (every 10 confirmed frames). */
+    if (rb && net->state == NET_STATE_CONNECTED &&
+        rb->confirmed_frame >= net->last_sent_checksum_frame + 10) {
         uint32_t cs = 0;
         if (rb_get_confirmed_checksum(rb, rb->confirmed_frame, &cs) == RB_OK) {
             net_udp_send_checksum(net, rb->confirmed_frame, cs);

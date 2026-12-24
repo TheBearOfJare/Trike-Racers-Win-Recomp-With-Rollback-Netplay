@@ -366,9 +366,11 @@ size_t bb_world_snapshot_max_size(void);
 size_t bb_world_snapshot_size(const BBWorld *w);
 size_t bb_world_save(const BBWorld *w, void *dst, size_t cap);
 bool bb_world_load(BBWorld *w, const void *src, size_t len);
-/* Fast dynamic-only snapshot (entities + collision pairs + pick) when
- * w->global_dirty_version == static_dirty_ver; otherwise writes full snapshot. */
-size_t bb_world_save_fast(const BBWorld *w, void *dst, size_t cap, uint32_t static_dirty_ver);
+/* Fast dynamic-only snapshot (entities + collision pairs + pick) when the 5
+ * static geometry HWMs match the baseline; otherwise writes full snapshot. */
+size_t bb_world_save_fast(const BBWorld *w, void *dst, size_t cap,
+                          int32_t base_br, int32_t base_sf, uint32_t base_v,
+                          uint32_t base_i, int32_t base_tr);
 bool bb_world_load_fast(BBWorld *w, const void *src, size_t len);
 uint32_t bb_world_hash(const BBWorld *w);
 

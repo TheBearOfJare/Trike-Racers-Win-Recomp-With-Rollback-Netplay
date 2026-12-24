@@ -89,18 +89,24 @@ size_t rb_bridge_save(const TRRollbackBridge *br, uint8_t *dst, size_t cap) {
 
     size_t world_n;
     if (br->has_static_baseline) {
-        world_n = bb_world_save_fast(br->world, dst + off, cap - off, br->static_world_dirty);
+        world_n = bb_world_save_fast(br->world, dst + off, cap - off,
+                                     br->base_br, br->base_sf, br->base_v,
+                                     br->base_i, br->base_tr);
     } else {
         world_n = bb_world_save(br->world, dst + off, cap - off);
-        if (world_n > 0u) {
-            ((TRRollbackBridge *)br)->static_world_dirty = br->world->global_dirty_version;
-            ((TRRollbackBridge *)br)->has_static_baseline = 1;
-        }
     }
     if (world_n == 0u && bb_world_snapshot_size(br->world) > 0u) return 0u;
-    if (br->world->global_dirty_version != br->static_world_dirty) {
-        ((TRRollbackBridge *)br)->static_world_dirty = br->world->global_dirty_version;
-        ((TRRollbackBridge *)br)->has_static_baseline = 1;
+    if (!br->has_static_baseline ||
+        br->world->brush_hwm != br->base_br || br->world->surface_hwm != br->base_sf ||
+        br->world->vert_hwm != br->base_v || br->world->idx_hwm != br->base_i ||
+        br->world->terrain_hwm != br->base_tr) {
+        TRRollbackBridge *mbr = (TRRollbackBridge *)br;
+        mbr->base_br = br->world->brush_hwm;
+        mbr->base_sf = br->world->surface_hwm;
+        mbr->base_v  = br->world->vert_hwm;
+        mbr->base_i  = br->world->idx_hwm;
+        mbr->base_tr = br->world->terrain_hwm;
+        mbr->has_static_baseline = 1;
     }
     off += world_n;
 
@@ -126,7 +132,11 @@ int rb_bridge_load(TRRollbackBridge *br, const uint8_t *src, size_t len) {
     if (!bb_sim_load(br->bb, src + off, hdr.sim_len)) return 0;
     off += hdr.sim_len;
     if (!bb_world_load_fast(br->world, src + off, hdr.world_len)) return 0;
-    br->static_world_dirty = br->world->global_dirty_version;
+    br->base_br = br->world->brush_hwm;
+    br->base_sf = br->world->surface_hwm;
+    br->base_v  = br->world->vert_hwm;
+    br->base_i  = br->world->idx_hwm;
+    br->base_tr = br->world->terrain_hwm;
     br->has_static_baseline = 1;
     return 1;
 }
@@ -164,6 +174,40 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
     uint8_t prev_sim   = s->in_sim_step;
     uint8_t prev_rep   = s->is_replay;
 
+    if (br->net_open && br->rb.current_frame == 0 && !is_replay) {
+        /* Guarantee both peers begin race simulation tick 0 from the exact
+         * same virtual clock and match seed. */
+        s->sim_rng_state = br->net.match_seed ? br->net.match_seed : s->sim_rng_state;
+        s->g_sim_time_ms = s->sim_base_ms;
+        bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0x7FFFFFFFu); /* _vgamestarttimer: lock to sim ticks */
+        bb_w32(s, BB_DATA_ADDR(0x52ca8u), 0x7FFFFFFFu); /* _vgameendtimer: lock to sim ticks */
+        fprintf(stderr,
+                "[rb-sync] start seed=0x%08x slot=%d np=%d game_port=%u sim=0x%016llx world=0x%08x ent=%d\n"
+                "[rb-dump] arenas data=%u obj=%u arr=%u str=%u heap=%u | world br=%d sf=%d v=%u i=%u tr=%d cp=%d dirty=%u\n",
+                (unsigned)s->sim_rng_state, br->rb.cfg.local_player,
+                br->rb.num_players, (unsigned)net_udp_get_local_port(&br->net),
+                (unsigned long long)bb_sim_hash(s),
+                (unsigned)bb_world_hash(br->world),
+                br->world->entity_hwm,
+                (unsigned)s->arena.data_used, (unsigned)s->arena.obj_used,
+                (unsigned)s->arena.arr_used, (unsigned)s->arena.str_used,
+                (unsigned)s->arena.heap_used,
+                br->world->brush_hwm, br->world->surface_hwm,
+                (unsigned)br->world->vert_hwm, (unsigned)br->world->idx_hwm,
+                br->world->terrain_hwm, br->world->coll_pair_count,
+                (unsigned)br->world->global_dirty_version);
+        fflush(stderr);
+    }
+    if (br->net_open) {
+        /* Drive _fgamenew's 1-second countdown transitions deterministically at
+         * frames 50, 100, 150, 200, 250 instead of unsynced wall-clock MilliSecs(). */
+        int32_t f = br->rb.current_frame;
+        if (f == 50 || f == 100 || f == 150 || f == 200 || f == 250) {
+            bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0u);
+        } else if (f < 250) {
+            bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0x7FFFFFFFu);
+        }
+    }
     s->in_sim_step = 1u;
     s->is_replay   = (uint8_t)(is_replay ? 1 : 0);
     s->g_sim_time_ms = s->sim_base_ms + (int32_t)(s->sim_tick * BB_SIM_TICK_MS);
@@ -347,6 +391,20 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
     if (br->net_open) {
         int desync = 0;
         net_udp_pump_session(&br->net, &br->rb, now_ms, &desync);
+        if (desync && (uint32_t)(now_ms - br->last_perf_log_ms) >= 1000u) {
+            br->last_perf_log_ms = now_ms;
+            fprintf(stderr,
+                    "[rb-DESYNC] f=%d conf=%d rb=%u desyncs=%u sim=0x%016llx world=0x%08x rng=0x%08x t=%d ent=%d snap=%uB\n",
+                    br->rb.current_frame, br->rb.confirmed_frame,
+                    br->rb.stats.rollbacks, br->rb.stats.desyncs,
+                    (unsigned long long)bb_sim_hash(br->bb),
+                    (unsigned)bb_world_hash(br->world),
+                    (unsigned)br->bb->sim_rng_state,
+                    br->bb->g_sim_time_ms,
+                    br->world->entity_hwm,
+                    br->rb.stats.bytes_per_snapshot);
+            fflush(stderr);
+        }
         if (br->net.state != NET_STATE_CONNECTED) {
             return 1; /* waiting for peer handshake */
         }
@@ -376,6 +434,37 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
             }
         }
         net_udp_pump_session(&br->net, &br->rb, now_ms, &desync);
+        if (desync && (uint32_t)(now_ms - br->last_perf_log_ms) >= 1000u) {
+            br->last_perf_log_ms = now_ms;
+            fprintf(stderr,
+                    "[rb-DESYNC] f=%d conf=%d rb=%u desyncs=%u sim=0x%016llx world=0x%08x rng=0x%08x t=%d ent=%d snap=%uB\n",
+                    br->rb.current_frame, br->rb.confirmed_frame,
+                    br->rb.stats.rollbacks, br->rb.stats.desyncs,
+                    (unsigned long long)bb_sim_hash(br->bb),
+                    (unsigned)bb_world_hash(br->world),
+                    (unsigned)br->bb->sim_rng_state,
+                    br->bb->g_sim_time_ms,
+                    br->world->entity_hwm,
+                    br->rb.stats.bytes_per_snapshot);
+            fflush(stderr);
+        } else if (br->rb.current_frame > 0 && (br->rb.current_frame % 150) == 0) {
+            uint32_t eh = 2166136261u;
+            for (int32_t i = 1; i <= br->world->entity_hwm; ++i) {
+                const BBEntity *e = &br->world->entities[i];
+                if (!e->used) continue;
+                const uint8_t *bp = (const uint8_t *)&e->pos;
+                for (size_t k = 0; k < sizeof(e->pos); ++k) { eh ^= bp[k]; eh *= 16777619u; }
+                eh ^= (uint32_t)e->visible; eh *= 16777619u;
+            }
+            fprintf(stderr,
+                    "[rb-sync] f=%d conf=%d rb=%u rep=%u ent=%d ent_hash=%08x rng=0x%08x rtt=%.1fms\n",
+                    br->rb.current_frame, br->rb.confirmed_frame,
+                    br->rb.stats.rollbacks, br->rb.stats.replay_frames,
+                    br->world->entity_hwm, eh,
+                    (unsigned)br->bb->sim_rng_state,
+                    br->net.rtt_ms);
+            fflush(stderr);
+        }
     }
     return rc;
 }
