@@ -54,3 +54,8 @@
 43	799	8197725603730168	CMakeFiles/TrikeRacersRecomp.dir/src/rollback_bridge.c.obj	cac6ece6f212fb78
 51	801	8197725603800860	CMakeFiles/TrikeRacersRecomp.dir/src/world/bb_world.c.obj	73c27aea498c9436
 801	1172	8197725611301552	TrikeRacersRecomp.exe	ce5e5b792fdc8255
+37	762	8197733562288508	CMakeFiles/TrikeRacersRecomp.dir/src/main.c.obj	483248c787410bb1
+49	798	8197733562408238	CMakeFiles/TrikeRacersRecomp.dir/src/rollback_bridge.c.obj	cac6ece6f212fb78
+798	1172	8197733569900595	TrikeRacersRecomp.exe	ce5e5b792fdc8255
+18	577	8197737712691661	CMakeFiles/TrikeRacersRecomp.dir/src/main.c.obj	483248c787410bb1
+578	944	8197737718298968	TrikeRacersRecomp.exe	ce5e5b792fdc8255

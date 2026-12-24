@@ -16,6 +16,10 @@ Small, non-blocking items noted during the Win10/11 x64 D3D11 + rollback recompi
 
 ## Rendering & UI (`recomp/src/gfx/`, `recomp/src/assets/`)
 - **Starting countdown traffic light housing (`final_race_verified.bmp`):** Renders as a solid black rectangle at top-center before disappearing. Check `lighttexture0..3` blending, vertex color, or `EntityFX` on the countdown mesh.
+- **Traffic startlight stays visible over players in multiplayer:** Reported in live 2P race — startlight remains visible after countdown and renders on top of other players (check `HideEntity`, `EntityOrder`, and split-screen camera visibility).
+- **Track railing invisible at certain angles:** Railings disappear from certain camera angles (check backface culling / `EntityFX 16`, triangle winding, or near/far frustum clipping).
+- **`Race result:` end-screen text clipping & unnamed racers:** Left column clips `6th` → `6`, bottom prompt clips `Press fire to conti`, and 4 of 8 standings rows can show blank names.
+- **Single full-screen camera per peer for 2–8P online:** Currently `num_players >= 2` sets `_vmenunumberplayers = 1` (2P split-screen) so both `_vplayer1` and `_vplayer2` spawn and sync identically. Replace `_fplayerupdate`'s 2-slot key polling with a direct N-player `inputs[slot]` hook so each online peer (up to 8) renders one full-screen camera focused on its own racer.
 - **Menu `?` badges (`menu_verified.bmp`):** Three blue `?` icons appear on Track Editor / Options / About buttons — confirm whether those are the original game's artwork/hover hints or a missing/locked-menu state.
 - **Fade-in timing / brightness:** Compare `bb_fn__ffadeupdate` fade-in duration and ambient lighting against the original Blitz3D release feel.
 - **Track Editor & `.gui` screens:** Playtest Track Editor, Options, About, World Championship progression, and 2P split-screen camera/HUD layouts.

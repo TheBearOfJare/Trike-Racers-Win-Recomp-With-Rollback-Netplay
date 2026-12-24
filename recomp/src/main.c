@@ -259,22 +259,35 @@ static int32_t scene_get_lights(void *user, float tween, GfxLightDesc *out, int3
     return n;
 }
 
+static void get_online_cam_override(int32_t *hide_cam, int32_t *full_cam);
+
 static int32_t scene_get_cameras(void *user, float tween, GfxCameraDesc *out, int32_t max_cameras) {
     BBWorld *w = (BBWorld *)user;
     int32_t n = 0;
+    int32_t hide_cam = 0;
+    int32_t full_cam = 0;
+    get_online_cam_override(&hide_cam, &full_cam);
     for (int32_t i = 1; i <= w->entity_hwm && n < max_cameras; ++i) {
         BBEntity *e = &w->entities[i];
         if (!e->used || !e->visible || e->kind != BB_ENT_CAMERA) continue;
+        if (hide_cam > 0 && i == hide_cam) continue;
         bb_ent_update_world(w, i);
         BBMat4 wm = interp_world_mat(w, e, tween);
         GfxCameraDesc *cd = &out[n++];
         memset(cd, 0, sizeof(*cd));
         cd->handle      = i;
         cd->world       = bb_to_gfx_mat4(&wm);
-        cd->vp_x        = e->cam.vp_x;
-        cd->vp_y        = e->cam.vp_y;
-        cd->vp_w        = e->cam.vp_w > 0 ? e->cam.vp_w : bb_gfx_graphics_width();
-        cd->vp_h        = e->cam.vp_h > 0 ? e->cam.vp_h : bb_gfx_graphics_height();
+        if (full_cam > 0 && i == full_cam) {
+            cd->vp_x = 0;
+            cd->vp_y = 0;
+            cd->vp_w = bb_gfx_graphics_width();
+            cd->vp_h = bb_gfx_graphics_height();
+        } else {
+            cd->vp_x = e->cam.vp_x;
+            cd->vp_y = e->cam.vp_y;
+            cd->vp_w = e->cam.vp_w > 0 ? e->cam.vp_w : bb_gfx_graphics_width();
+            cd->vp_h = e->cam.vp_h > 0 ? e->cam.vp_h : bb_gfx_graphics_height();
+        }
         cd->near_z      = e->cam.range_near > 0.0f ? e->cam.range_near : 1.0f;
         cd->far_z       = e->cam.range_far  > 0.0f ? e->cam.range_far  : 1000.0f;
         cd->zoom        = e->cam.zoom       > 0.0f ? e->cam.zoom       : 1.0f;
@@ -556,6 +569,20 @@ static struct {
     int              bridge_active;
 } g_app;
 
+static void get_online_cam_override(int32_t *hide_cam, int32_t *full_cam) {
+    *hide_cam = 0;
+    *full_cam = 0;
+    if (g_app.bridge_active && g_app.bridge.net_open && g_app.bridge.bb) {
+        int32_t cam1 = (int32_t)bb_r32(g_app.bridge.bb, BB_DATA_ADDR(0x52c80u)); /* _vgamecamera */
+        int32_t cam2 = (int32_t)bb_r32(g_app.bridge.bb, BB_DATA_ADDR(0x52c88u)); /* _vgamecamera2 */
+        if (cam1 > 0 && cam2 > 0) {
+            int local_slot = g_app.bridge.rb.cfg.local_player;
+            *hide_cam = (local_slot == 0) ? cam2 : cam1;
+            *full_cam = (local_slot == 0) ? cam1 : cam2;
+        }
+    }
+}
+
 static int g_sym_ring[32];
 static uint32_t g_sym_ring_pos = 0u;
 
@@ -784,8 +811,11 @@ static void on_frame_flip(BBState *s, int mode) {
             if (g_app.bridge_active) {
                 rb_bridge_set_active(&g_app.bridge);
             }
-            /* Trigger _fmenunew to exit cleanly into GameNew(0) (single full-screen camera per peer). */
-            bb_w32(s, BB_DATA_ADDR(0x52ec4u), 0u); /* _vmenunumberplayers = 0 (1P camera) */
+            /* Trigger _fmenunew to exit cleanly into GameNew(0).
+             * Spawn 2 human slots (_vmenunumberplayers = 1) for 2P sync so BOTH
+             * host (_vplayer1) and client (_vplayer2) exist identically on both machines. */
+            bb_w32(s, BB_DATA_ADDR(0x52ec4u), (bcfg.num_players >= 2) ? 1u : 0u);
+            s->sim_rng_state = bcfg.seed ? bcfg.seed : 0x1234u;
             bb_w32(s, BB_DATA_ADDR(0x52c70u), 2u); /* _vfadecomplete = 2 (exit menu loop) */
             if (s->ebp > 0x40u && s->ebp < s->mem_size) {
                 bb_w32(s, (uint32_t)(s->ebp - 0x38u), 2u); /* MenuNew return code = 2 -> GameNew(0) */

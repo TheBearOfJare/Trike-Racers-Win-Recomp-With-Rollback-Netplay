@@ -42,11 +42,13 @@ void bb_game_tick_hook(BBState *s, float elapsed) {
     int32_t keys[PLAT_PLAYER_KEY_COUNT] = {
         TR_DIK_UP, TR_DIK_RIGHT, TR_DIK_DOWN, TR_DIK_LEFT, TR_DIK_RCONTROL
     };
-    /* Load live key bindings from game's _aplayerkey array if initialized */
+    /* _aplayerkey is Dim PlayerKey(1, 4) -> Blitz3D column-major layout:
+     * index(player, action) = action * 2 + player. Read local keyboard bindings
+     * from player 0 so every machine uses its own arrow/numpad/RCtrl keys. */
     uint32_t arr_data = bb_r32(s, BB_ADDR__aplayerkey + BB_ARR_OFF_DATA);
     if (arr_data != 0u) {
         for (int i = 0; i < PLAT_PLAYER_KEY_COUNT; ++i) {
-            int32_t k = (int32_t)bb_r32(s, arr_data + (uint32_t)i * 4u);
+            int32_t k = (int32_t)bb_r32(s, arr_data + ((uint32_t)i * 2u) * 4u);
             if (k > 0) keys[i] = k;
         }
     }
@@ -170,7 +172,16 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
     for (int p = 0; p < RB_MAX_PLAYERS; ++p) {
         br->last_inputs[p] = inputs[p];
     }
+    uint32_t arr_data = bb_r32(s, BB_ADDR__aplayerkey + BB_ARR_OFF_DATA);
     for (int p = 0; p < 2; ++p) {
+        if (arr_data != 0u) {
+            int32_t pkeys[PLAT_PLAYER_KEY_COUNT];
+            for (int a = 0; a < PLAT_PLAYER_KEY_COUNT; ++a) {
+                pkeys[a] = (int32_t)bb_r32(s, arr_data + ((uint32_t)a * 2u + (uint32_t)p) * 4u);
+            }
+            /* Both _aplayerkey and plat_set_player_keys use {0=UP, 1=RIGHT, 2=DOWN, 3=LEFT, 4=FIRE}. */
+            plat_set_player_keys(p, pkeys);
+        }
         s->inputs[p].buttons  = (uint8_t)(inputs[p].buttons & 0xFFu);
         s->inputs[p].steer    = inputs[p].steer;
         s->inputs[p].throttle = inputs[p].throttle;
