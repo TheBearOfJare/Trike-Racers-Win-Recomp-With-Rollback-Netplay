@@ -5,8 +5,11 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# Static VC++ CRT (/MT) so testers on fresh Windows 10/11 PCs never need VCRUNTIME140.dll
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 option(BB_BUILD_TESTS "Build standalone subsystem unit tests" OFF)
+option(BB_ENABLE_EOS "Enable Epic Online Services Lobbies + P2P Relay" OFF)
 
 set(TR_COMMON_INCLUDES
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -75,6 +78,7 @@ add_executable(TrikeRacersRecomp
     src/main.c
     src/rollback_bridge.c
     src/lobby_menu.c
+    src/net_eos/eos_backend.c
     ${TR_ASSET_SOURCES}
     ${TR_RUNTIME_SOURCES}
     ${TR_WORLD_SOURCES}
@@ -102,11 +106,27 @@ target_link_libraries(TrikeRacersRecomp PRIVATE
     user32
     winmm
     ws2_32
+    winhttp
     windowscodecs
     ole32
     uuid
     kernel32
 )
+
+if(BB_ENABLE_EOS)
+    set(EOS_SDK_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/eos/SDK")
+    if(NOT EXISTS "${EOS_SDK_ROOT}/Include/eos_sdk.h")
+        message(FATAL_ERROR "BB_ENABLE_EOS=ON requires EOS C SDK at ${EOS_SDK_ROOT} (see recomp/server/eos/README.md)")
+    endif()
+    target_compile_definitions(TrikeRacersRecomp PRIVATE BB_ENABLE_EOS=1)
+    target_include_directories(TrikeRacersRecomp PRIVATE "${EOS_SDK_ROOT}/Include")
+    target_link_libraries(TrikeRacersRecomp PRIVATE "${EOS_SDK_ROOT}/Lib/EOSSDK-Win64-Shipping.lib")
+    add_custom_command(TARGET TrikeRacersRecomp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${EOS_SDK_ROOT}/Bin/EOSSDK-Win64-Shipping.dll"
+            "$<TARGET_FILE_DIR:TrikeRacersRecomp>/EOSSDK-Win64-Shipping.dll"
+    )
+endif()
 
 if(BB_BUILD_TESTS)
     add_executable(asset_test src/assets/asset_test.c ${TR_ASSET_SOURCES})

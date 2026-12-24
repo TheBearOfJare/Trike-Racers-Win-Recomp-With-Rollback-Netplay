@@ -82,6 +82,8 @@ typedef struct RBCallbacks {
     int    (*load_state)(void *user, const uint8_t *src, size_t len);
     /* Advance simulation by one fixed 50 Hz tick. is_replay == 1 during rollback re-simulation. */
     void   (*step_frame)(void *user, const RBInput inputs[RB_MAX_PLAYERS], int is_replay);
+    /* Optional canonical gameplay checksum (when NULL, falls back to CRC-32 over raw snapshot bytes). */
+    uint32_t (*state_checksum)(void *user);
 } RBCallbacks;
 
 typedef struct RBConfig {

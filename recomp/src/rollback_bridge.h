@@ -31,6 +31,8 @@ typedef struct TRRollbackBridgeConfig {
     int         mode;             /* NET_MODE_OFFLINE / HOST / JOIN */
     uint16_t    port;
     const char *join_host;
+    int         use_eos;          /* 1 = transport packets over EOS P2P relay instead of UDP */
+    const char *eos_peer_puid;    /* remote host/peer ProductUserId (2P relay) */
     int         num_players;      /* 1..RB_MAX_PLAYERS (0 -> 2) */
     int         local_slot;       /* 0 for host, 1..7 for joining client */
     int         rollback_window;  /* 1..RB_MAX_ROLLBACK (0 -> default 8) */
@@ -50,6 +52,9 @@ typedef struct TRRollbackBridge {
     int        mode;
     int        initialized;
     int        net_open;
+    int        use_eos;
+    char       eos_peer_puid[64];
+    int        eos_connected;
     TRSimTickFn tick_fn;
     void      *tick_user;
     uint8_t   *scratch;

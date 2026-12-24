@@ -3,6 +3,7 @@
  */
 
 #include "rollback_bridge.h"
+#include "net_eos/eos_backend.h"
 #include "generated/game_recomp.h"
 #include "generated/game_data.h"
 #include "world/bb_collision.h"
@@ -159,6 +160,43 @@ uint64_t rb_bridge_hash(const TRRollbackBridge *br) {
 /* RBSession Callbacks                                                        */
 /* -------------------------------------------------------------------------- */
 
+static uint32_t fnv32_mix(uint32_t h, const void *data, size_t n) {
+    const uint8_t *b = (const uint8_t *)data;
+    for (size_t i = 0; i < n; ++i) {
+        h ^= (uint32_t)b[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+/* Canonical gameplay checksum: hashes RNG, virtual sim clock, and live entity
+ * physics state while ignoring freed menu arena leftovers (str/obj/v/i HWMs). */
+static uint32_t cb_state_checksum(void *user) {
+    const TRRollbackBridge *br = (const TRRollbackBridge *)user;
+    if (!br || !br->bb || !br->world) return 0u;
+    const BBState *s = br->bb;
+    const BBWorld *w = br->world;
+    uint32_t h = 2166136261u;
+    h = fnv32_mix(h, &s->sim_rng_state, sizeof(s->sim_rng_state));
+    h = fnv32_mix(h, &s->g_sim_time_ms, sizeof(s->g_sim_time_ms));
+    h = fnv32_mix(h, &w->entity_hwm, sizeof(w->entity_hwm));
+    for (int32_t i = 1; i <= w->entity_hwm; ++i) {
+        const BBEntity *e = &w->entities[i];
+        if (!e->used) continue;
+        h = fnv32_mix(h, &i, sizeof(i));
+        h = fnv32_mix(h, &e->visible, sizeof(e->visible));
+        h = fnv32_mix(h, &e->kind, sizeof(e->kind));
+        h = fnv32_mix(h, &e->parent, sizeof(e->parent));
+        h = fnv32_mix(h, &e->pos, sizeof(e->pos));
+        h = fnv32_mix(h, &e->rot, sizeof(e->rot));
+        h = fnv32_mix(h, &e->scale, sizeof(e->scale));
+        h = fnv32_mix(h, &e->coll_type, sizeof(e->coll_type));
+        h = fnv32_mix(h, &e->hit_count, sizeof(e->hit_count));
+        h = fnv32_mix(h, &e->anim_time, sizeof(e->anim_time));
+    }
+    return h;
+}
+
 static size_t cb_save_state(void *user, uint8_t *dst, size_t cap) {
     return rb_bridge_save((const TRRollbackBridge *)user, dst, cap);
 }
@@ -283,10 +321,11 @@ int rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
     size_t cap = cfg->max_state_size ? cfg->max_state_size : rb_bridge_recommended_cap(bb, world);
     RBConfig rbc;
     memset(&rbc, 0, sizeof(rbc));
-    rbc.callbacks.user       = br;
-    rbc.callbacks.save_state = cb_save_state;
-    rbc.callbacks.load_state = cb_load_state;
-    rbc.callbacks.step_frame = cb_step_frame;
+    rbc.callbacks.user           = br;
+    rbc.callbacks.save_state     = cb_save_state;
+    rbc.callbacks.load_state     = cb_load_state;
+    rbc.callbacks.step_frame     = cb_step_frame;
+    rbc.callbacks.state_checksum = cb_state_checksum;
     rbc.max_state_size       = cap;
     rbc.num_players          = np;
     rbc.local_player         = local_slot;
@@ -306,7 +345,17 @@ int rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
         return 0;
     }
 
-    if (cfg->mode == NET_MODE_HOST || cfg->mode == NET_MODE_JOIN) {
+    if (cfg->use_eos && eos_is_compiled_in()) {
+        br->use_eos = 1;
+        br->net.is_host = (cfg->mode == NET_MODE_HOST) ? 1 : 0;
+        br->net.match_seed = cfg->seed ? cfg->seed : 0x1234u;
+        br->net.state = NET_STATE_CONNECTED;
+        br->net_open = 1;
+        if (cfg->eos_peer_puid && cfg->eos_peer_puid[0]) {
+            strncpy_s(br->eos_peer_puid, sizeof(br->eos_peer_puid), cfg->eos_peer_puid, _TRUNCATE);
+        }
+        br->eos_connected = 1;
+    } else if (cfg->mode == NET_MODE_HOST || cfg->mode == NET_MODE_JOIN) {
         uint16_t bind_port = (cfg->mode == NET_MODE_HOST) ? cfg->port : 0u;
         int is_host = (cfg->mode == NET_MODE_HOST) ? 1 : 0;
         if (net_udp_open(&br->net, bind_port, is_host) != NET_OK) {
@@ -385,8 +434,111 @@ RBInput rb_bridge_sample_local_input(int player_idx, const int32_t keys[5]) {
     return inp;
 }
 
+static void eos_bridge_pump(TRRollbackBridge *br, uint32_t now_ms) {
+    char from_puid[64];
+    uint8_t buf[NET_MAX_PACKET_SIZE];
+    size_t len = 0;
+    (void)now_ms;
+    eos_tick();
+    while (eos_recv_packet(from_puid, sizeof(from_puid), buf, sizeof(buf), &len)) {
+        NetPacket pkt;
+        if (net_decode_packet(buf, len, &pkt) != NET_OK) continue;
+        if (from_puid[0] && !br->eos_peer_puid[0]) {
+            strncpy_s(br->eos_peer_puid, sizeof(br->eos_peer_puid), from_puid, _TRUNCATE);
+        }
+        if (pkt.type == NET_PKT_INPUT) {
+            int remote_p = (br->rb.cfg.local_player == 0) ? 1 : 0;
+            rb_update_player_frame(&br->rb, remote_p, pkt.body.input.current_frame,
+                                   pkt.body.input.frame_advantage);
+            for (uint8_t i = 0; i < pkt.body.input.count; ++i) {
+                rb_add_player_input(&br->rb, remote_p,
+                                    pkt.body.input.start_frame + (int32_t)i,
+                                    pkt.body.input.inputs[i]);
+            }
+        } else if (pkt.type == NET_PKT_CHECKSUM) {
+            int rc = rb_record_remote_checksum(&br->rb, pkt.body.checksum.frame,
+                                               pkt.body.checksum.checksum);
+            if (rc == RB_ERR_DESYNC && (uint32_t)(now_ms - br->last_perf_log_ms) >= 1000u) {
+                br->last_perf_log_ms = now_ms;
+                fprintf(stderr, "[rb-DESYNC] (EOS) f=%d conf=%d rb=%u desyncs=%u\n",
+                        br->rb.current_frame, br->rb.confirmed_frame,
+                        br->rb.stats.rollbacks, br->rb.stats.desyncs);
+                fflush(stderr);
+            }
+        }
+    }
+}
+
+static void eos_bridge_send_inputs(TRRollbackBridge *br, int32_t latest_frame) {
+    if (!br->eos_peer_puid[0]) {
+        char members[NET_MAX_PLAYERS][64];
+        int n = eos_get_lobby_members(members, NET_MAX_PLAYERS);
+        const char *me = eos_get_local_puid();
+        for (int i = 0; i < n; ++i) {
+            if (me[0] && strcmp(members[i], me) != 0) {
+                strncpy_s(br->eos_peer_puid, sizeof(br->eos_peer_puid), members[i], _TRUNCATE);
+                break;
+            }
+        }
+    }
+    if (!br->eos_peer_puid[0]) return;
+    RBInput buf[RB_REDUNDANT_INPUTS];
+    int32_t start = 0;
+    int count = 0;
+    if (rb_get_local_input_range(&br->rb, latest_frame, RB_REDUNDANT_INPUTS,
+                                 &start, buf, &count) != RB_OK || count <= 0) {
+        return;
+    }
+
+    NetPacket pkt;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type = NET_PKT_INPUT;
+    pkt.body.input.seq = ++br->net.tx_seq;
+    pkt.body.input.current_frame = br->rb.current_frame;
+    pkt.body.input.start_frame = start;
+    pkt.body.input.frame_advantage = rb_get_frame_advantage(&br->rb);
+    pkt.body.input.count = (uint8_t)count;
+    for (int i = 0; i < count; ++i) pkt.body.input.inputs[i] = buf[i];
+
+    uint8_t wire[NET_MAX_PACKET_SIZE];
+    size_t wlen = net_encode_packet(&pkt, wire, sizeof(wire));
+    if (wlen > 0) eos_send_packet(br->eos_peer_puid, wire, wlen, 0);
+}
+
+static void eos_bridge_send_checksum(TRRollbackBridge *br, int32_t frame, uint32_t cs) {
+    if (!br->eos_peer_puid[0]) return;
+    NetPacket pkt;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type = NET_PKT_CHECKSUM;
+    pkt.body.checksum.frame = frame;
+    pkt.body.checksum.checksum = cs;
+    uint8_t wire[NET_MAX_PACKET_SIZE];
+    size_t wlen = net_encode_packet(&pkt, wire, sizeof(wire));
+    if (wlen > 0) eos_send_packet(br->eos_peer_puid, wire, wlen, 0);
+}
+
 int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t now_ms) {
     if (!br || !br->initialized || !local_input) return RB_ERR_INVALID_ARG;
+
+    if (br->use_eos) {
+        eos_bridge_pump(br, now_ms);
+        if (rb_recommended_stall_frames(&br->rb) > 0) {
+            return 1;
+        }
+        int rc = rb_add_local_input(&br->rb, *local_input);
+        if (rc != RB_OK) return rc;
+        eos_bridge_send_inputs(br, br->rb.last_local_submitted);
+        rc = rb_step(&br->rb);
+        if (rc == RB_OK && br->rb.confirmed_frame >= br->last_checksum_frame_sent + 10) {
+            uint32_t cs = 0u;
+            if (rb_get_confirmed_checksum(&br->rb, br->rb.confirmed_frame, &cs) == RB_OK) {
+                eos_bridge_send_checksum(br, br->rb.confirmed_frame, cs);
+                br->last_checksum_frame_sent = br->rb.confirmed_frame;
+            }
+        }
+        eos_bridge_pump(br, now_ms);
+        return rc;
+    }
 
     if (br->net_open) {
         int desync = 0;

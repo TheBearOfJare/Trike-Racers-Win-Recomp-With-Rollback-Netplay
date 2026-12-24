@@ -3,10 +3,14 @@
  */
 
 #include "lobby_menu.h"
+#include "net_eos/eos_backend.h"
 
 #include "gfx/gfx_d3d11.h"
 #include "platform/platform_win32.h"
 
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <winhttp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -72,35 +76,233 @@ void lobby_load_config(const char *save_dir, const char *url_override, LobbyDisc
     }
 }
 
+static int winhttp_request(const char *base_url, const char *path_suffix,
+                           const wchar_t *method, const char *json_body,
+                           char *resp_buf, size_t resp_cap, DWORD *out_status) {
+    char full_url[512];
+    wchar_t wurl[512];
+    URL_COMPONENTSW uc;
+    wchar_t host[256];
+    wchar_t path[256];
+    HINTERNET hSession = NULL, hConnect = NULL, hRequest = NULL;
+    DWORD body_len = json_body ? (DWORD)strlen(json_body) : 0u;
+    DWORD status = 0u, status_sz = sizeof(status);
+    DWORD timeout_ms = 2500u;
+    int ok = 0;
+
+    if (out_status) *out_status = 0u;
+    if (resp_buf && resp_cap > 0) resp_buf[0] = '\0';
+    if (!base_url || !base_url[0]) return 0;
+
+    /* Strip trailing slash from base_url */
+    strncpy_s(full_url, sizeof(full_url), base_url, _TRUNCATE);
+    size_t blen = strlen(full_url);
+    while (blen > 0 && full_url[blen - 1] == '/') full_url[--blen] = '\0';
+    if (path_suffix && path_suffix[0]) {
+        strncat_s(full_url, sizeof(full_url), path_suffix, _TRUNCATE);
+    }
+
+    if (MultiByteToWideChar(CP_UTF8, 0, full_url, -1, wurl, (int)(sizeof(wurl) / sizeof(wurl[0]))) <= 0) {
+        return 0;
+    }
+
+    memset(&uc, 0, sizeof(uc));
+    memset(host, 0, sizeof(host));
+    memset(path, 0, sizeof(path));
+    uc.dwStructSize     = sizeof(uc);
+    uc.lpszHostName     = host;
+    uc.dwHostNameLength = (DWORD)(sizeof(host) / sizeof(host[0]));
+    uc.lpszUrlPath      = path;
+    uc.dwUrlPathLength  = (DWORD)(sizeof(path) / sizeof(path[0]));
+    if (!WinHttpCrackUrl(wurl, 0, 0, &uc)) return 0;
+
+    hSession = WinHttpOpen(L"TrikeRacersRecomp/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                           WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hSession) goto done;
+    WinHttpSetTimeouts(hSession, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
+
+    hConnect = WinHttpConnect(hSession, host, uc.nPort, 0);
+    if (!hConnect) goto done;
+
+    hRequest = WinHttpOpenRequest(hConnect, method, path[0] ? path : L"/",
+                                  NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                  (uc.nScheme == INTERNET_SCHEME_HTTPS) ? WINHTTP_FLAG_SECURE : 0);
+    if (!hRequest) goto done;
+
+    LPCWSTR hdrs = body_len > 0 ? L"Content-Type: application/json\r\n" : WINHTTP_NO_ADDITIONAL_HEADERS;
+    if (!WinHttpSendRequest(hRequest, hdrs, body_len > 0 ? (DWORD)-1 : 0,
+                            body_len > 0 ? (LPVOID)json_body : WINHTTP_NO_REQUEST_DATA,
+                            body_len, body_len, 0)) {
+        goto done;
+    }
+    if (!WinHttpReceiveResponse(hRequest, NULL)) goto done;
+    WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                        WINHTTP_HEADER_NAME_BY_INDEX, &status, &status_sz, WINHTTP_NO_HEADER_INDEX);
+    if (out_status) *out_status = status;
+
+    if (resp_buf && resp_cap > 1) {
+        size_t total = 0;
+        for (;;) {
+            DWORD avail = 0, read = 0;
+            if (!WinHttpQueryDataAvailable(hRequest, &avail) || avail == 0) break;
+            if (total + avail >= resp_cap) avail = (DWORD)(resp_cap - 1 - total);
+            if (avail == 0) break;
+            if (!WinHttpReadData(hRequest, resp_buf + total, avail, &read) || read == 0) break;
+            total += read;
+        }
+        resp_buf[total] = '\0';
+    }
+    ok = (status >= 200 && status < 300);
+
+done:
+    if (hRequest) WinHttpCloseHandle(hRequest);
+    if (hConnect) WinHttpCloseHandle(hConnect);
+    if (hSession) WinHttpCloseHandle(hSession);
+    return ok;
+}
+
+static void json_escape(const char *src, char *dst, size_t cap) {
+    size_t o = 0;
+    if (!dst || cap == 0) return;
+    if (!src) { dst[0] = '\0'; return; }
+    for (size_t i = 0; src[i] && o + 2 < cap; ++i) {
+        unsigned char c = (unsigned char)src[i];
+        if (c == '"' || c == '\\') {
+            dst[o++] = '\\';
+            dst[o++] = (char)c;
+        } else if (c >= 32 && c < 127) {
+            dst[o++] = (char)c;
+        }
+    }
+    dst[o] = '\0';
+}
+
+static int json_get_str(const char *obj, const char *key, char *out, size_t cap) {
+    char pat[64];
+    const char *p, *q;
+    size_t i = 0;
+    if (!obj || !key || !out || cap == 0) return 0;
+    out[0] = '\0';
+    sprintf_s(pat, sizeof(pat), "\"%s\"", key);
+    p = strstr(obj, pat);
+    if (!p) return 0;
+    p += strlen(pat);
+    while (*p == ' ' || *p == '\t' || *p == ':') ++p;
+    if (*p != '"') return 0;
+    ++p;
+    q = p;
+    while (*q && *q != '"' && i + 1 < cap) {
+        if (*q == '\\' && q[1]) ++q;
+        out[i++] = *q++;
+    }
+    out[i] = '\0';
+    return 1;
+}
+
+static int json_get_int(const char *obj, const char *key, int def_val) {
+    char pat[64];
+    const char *p;
+    if (!obj || !key) return def_val;
+    sprintf_s(pat, sizeof(pat), "\"%s\"", key);
+    p = strstr(obj, pat);
+    if (!p) return def_val;
+    p += strlen(pat);
+    while (*p == ' ' || *p == '\t' || *p == ':') ++p;
+    return atoi(p);
+}
+
 int lobby_dir_register(const LobbyDiscoveryConfig *cfg, const NetLobbyBeacon *beacon,
                        char *out_id, size_t id_cap) {
-    (void)beacon;
+    char ename[96], ehost[96], body[512], resp[1024];
+    DWORD status = 0;
     if (out_id && id_cap > 0) out_id[0] = '\0';
-    if (!cfg || !cfg->base_url[0]) return 0; /* LAN-only */
-    /* TODO(winhttp): POST <base_url>/lobbies (direct UDP only, no relay) */
-    return 0;
+    if (!cfg || !cfg->base_url[0] || !beacon) return 0;
+    json_escape(beacon->lobby_name, ename, sizeof(ename));
+    json_escape(beacon->host_name, ehost, sizeof(ehost));
+    sprintf_s(body, sizeof(body),
+              "{\"lobby_name\":\"%s\",\"host_name\":\"%s\",\"game_port\":%u,"
+              "\"track_index\":%u,\"player_count\":%u,\"max_players\":%u,\"in_race\":%u}",
+              ename, ehost, (unsigned)beacon->game_port, (unsigned)beacon->track_index,
+              (unsigned)beacon->player_count, (unsigned)beacon->max_players,
+              (unsigned)beacon->in_race);
+    if (!winhttp_request(cfg->base_url, "/lobbies", L"POST", body, resp, sizeof(resp), &status)) {
+        return 0;
+    }
+    return json_get_str(resp, "id", out_id, id_cap);
 }
 
 int lobby_dir_heartbeat(const LobbyDiscoveryConfig *cfg, const char *lobby_id,
                         const NetLobbyBeacon *beacon) {
-    (void)lobby_id; (void)beacon;
-    if (!cfg || !cfg->base_url[0]) return 0;
-    /* TODO(winhttp): POST <base_url>/lobbies/<id>/heartbeat */
-    return 0;
+    char path[128], body[256], resp[512];
+    DWORD status = 0;
+    if (!cfg || !cfg->base_url[0] || !lobby_id || !lobby_id[0] || !beacon) return 0;
+    sprintf_s(path, sizeof(path), "/lobbies/%s/heartbeat", lobby_id);
+    sprintf_s(body, sizeof(body),
+              "{\"player_count\":%u,\"in_race\":%u,\"track_index\":%u}",
+              (unsigned)beacon->player_count, (unsigned)beacon->in_race,
+              (unsigned)beacon->track_index);
+    return winhttp_request(cfg->base_url, path, L"POST", body, resp, sizeof(resp), &status);
 }
 
 int lobby_dir_list(const LobbyDiscoveryConfig *cfg, NetLobbyList *out_list, uint32_t now_ms) {
-    (void)out_list; (void)now_ms;
-    if (!cfg || !cfg->base_url[0]) return 0;
-    /* TODO(winhttp): GET <base_url>/lobbies */
-    return 0;
+    char resp[8192];
+    DWORD status = 0;
+    const char *p;
+    int added = 0;
+    if (!cfg || !cfg->base_url[0] || !out_list) return 0;
+    if (!winhttp_request(cfg->base_url, "/lobbies", L"GET", NULL, resp, sizeof(resp), &status)) {
+        return 0;
+    }
+    p = resp;
+    while ((p = strchr(p, '{')) != NULL && out_list->count < (int)NET_MAX_LOBBIES) {
+        const char *end = strchr(p, '}');
+        char obj[768];
+        size_t olen;
+        NetLobbyBeacon b;
+        int dup = 0;
+        if (!end) break;
+        olen = (size_t)(end - p + 1);
+        if (olen >= sizeof(obj)) olen = sizeof(obj) - 1;
+        memcpy(obj, p, olen);
+        obj[olen] = '\0';
+        p = end + 1;
+
+        memset(&b, 0, sizeof(b));
+        json_get_str(obj, "host_ip", b.host_ip, sizeof(b.host_ip));
+        json_get_str(obj, "lobby_name", b.lobby_name, sizeof(b.lobby_name));
+        json_get_str(obj, "host_name", b.host_name, sizeof(b.host_name));
+        b.game_port    = (uint16_t)json_get_int(obj, "game_port", 7000);
+        b.track_index  = (uint8_t)json_get_int(obj, "track_index", 0);
+        b.player_count = (uint8_t)json_get_int(obj, "player_count", 1);
+        b.max_players  = (uint8_t)json_get_int(obj, "max_players", 8);
+        b.in_race      = (uint8_t)json_get_int(obj, "in_race", 0);
+        if (!b.host_ip[0] || b.game_port == 0) continue;
+
+        for (int i = 0; i < out_list->count; ++i) {
+            if (strcmp(out_list->items[i].host_ip, b.host_ip) == 0 &&
+                out_list->items[i].game_port == b.game_port) {
+                b.last_seen_ms = now_ms;
+                out_list->items[i] = b;
+                dup = 1;
+                break;
+            }
+        }
+        if (!dup) {
+            b.last_seen_ms = now_ms;
+            out_list->items[out_list->count] = b;
+            out_list->count++;
+            added++;
+        }
+    }
+    return added;
 }
 
 int lobby_dir_unregister(const LobbyDiscoveryConfig *cfg, const char *lobby_id) {
-    (void)lobby_id;
-    if (!cfg || !cfg->base_url[0]) return 0;
-    /* TODO(winhttp): DELETE <base_url>/lobbies/<id> */
-    return 0;
+    char path[128], resp[256];
+    DWORD status = 0;
+    if (!cfg || !cfg->base_url[0] || !lobby_id || !lobby_id[0]) return 0;
+    sprintf_s(path, sizeof(path), "/lobbies/%s", lobby_id);
+    return winhttp_request(cfg->base_url, path, L"DELETE", NULL, resp, sizeof(resp), &status);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -255,6 +457,10 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     int max_players = (opts && opts->max_players >= 2 && opts->max_players <= 8) ? opts->max_players : 8;
     int track_index = 0;
     int game_port = (opts && opts->game_port > 0) ? (int)opts->game_port : 7000;
+    int eos_active = 0;
+    int eos_searched_once = 0;
+    int use_eos = 0;
+    EOSLobbyList eos_list;
     uint16_t joined_host_port = 0;
     char joined_host_ip[64];
     char lobby_name[NET_NAME_LEN];
@@ -271,11 +477,26 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     memset(&disc, 0, sizeof(disc));
     memset(&game, 0, sizeof(game));
     memset(&list, 0, sizeof(list));
+    memset(&eos_list, 0, sizeof(eos_list));
     dir_lobby_id[0] = '\0';
     joined_host_ip[0] = '\0';
     strcpy_s(lobby_name, sizeof(lobby_name), "Trike LAN");
     strcpy_s(player_name, sizeof(player_name), "Racer");
     strcpy_s(status_msg, sizeof(status_msg), "Game UDP 7000 | LAN discovery UDP 7001");
+
+    if (eos_is_compiled_in()) {
+        EOSConfig ecfg;
+        if (eos_load_config(opts ? opts->save_dir : NULL, &ecfg)) {
+            if (eos_get_state() == EOS_STATE_DISABLED || eos_get_state() == EOS_STATE_UNINIT) {
+                eos_active = eos_init(&ecfg);
+            } else {
+                eos_active = 1;
+            }
+            if (ecfg.display_name[0]) {
+                strncpy_s(player_name, sizeof(player_name), ecfg.display_name, _TRUNCATE);
+            }
+        }
+    }
 
     lobby_load_config(opts ? opts->save_dir : NULL,
                       opts ? opts->discovery_url : NULL,
@@ -320,6 +541,17 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
         px = (w - pw) / 2;
         py = (h - ph) / 2;
 
+        if (eos_active) {
+            eos_tick();
+            if (!eos_searched_once && eos_get_state() == EOS_STATE_READY) {
+                eos_search_lobbies();
+                eos_searched_once = 1;
+                use_eos = 1; /* default to ONLINE (EOS) once logged in */
+            }
+            if (screen == SCR_BROWSER) {
+                eos_get_search_results(&eos_list);
+            }
+        }
         if (disc_open && screen == SCR_BROWSER) {
             net_udp_poll_beacons(&disc, &list, now_ms);
             if (selected >= list.count) selected = list.count - 1;
@@ -327,11 +559,11 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
         if (game_open) {
             int desync = 0;
             net_udp_pump_session(&game, NULL, now_ms, &desync);
-            if (game.is_host && disc_open && (uint32_t)(now_ms - last_beacon_ms) >= 1000u) {
+            if (!use_eos && game.is_host && disc_open && (uint32_t)(now_ms - last_beacon_ms) >= 1000u) {
                 send_host_beacon(&disc, &game, lobby_name, player_name, track_index, max_players);
                 last_beacon_ms = now_ms;
             }
-            if (game.is_host && use_directory && (uint32_t)(now_ms - last_hb_ms) >= dcfg.heartbeat_ms) {
+            if (!use_eos && game.is_host && use_directory && (uint32_t)(now_ms - last_hb_ms) >= dcfg.heartbeat_ms) {
                 NetLobbyBeacon b;
                 memset(&b, 0, sizeof(b));
                 strncpy_s(b.lobby_name, sizeof(b.lobby_name), lobby_name, _TRUNCATE);
@@ -362,6 +594,9 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 if (dir_lobby_id[0]) {
                     lobby_dir_unregister(&dcfg, dir_lobby_id);
                     dir_lobby_id[0] = '\0';
+                }
+                if (eos_active && eos_get_current_lobby_id()[0]) {
+                    eos_leave_lobby();
                 }
                 screen = SCR_BROWSER;
             }
@@ -404,27 +639,42 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             int row_y = py + 92;
             char dir_line[320];
             bb_gfx_color(246, 208, 118);
-            draw_ui_text(px + 22, py + 78, "LAN ROOMS (UDP BROADCAST 7001):", 0, 1);
+            draw_ui_text(px + 22, py + 78,
+                         eos_active ? "ONLINE (EOS) & LAN ROOMS:" : "LAN ROOMS (UDP BROADCAST 7001):", 0, 1);
 
             draw_panel(px + 20, row_y, pw - 40, 204, 22, 16, 11);
-            if (list.count == 0) {
+            int total_rooms = list.count + eos_list.count;
+            if (selected >= total_rooms) selected = total_rooms - 1;
+            if (total_rooms == 0) {
                 bb_gfx_color(220, 205, 175);
                 draw_ui_text(px + pw / 2, row_y + 102,
-                             "No LAN lobbies found yet. Click HOST LOBBY to start one.", 1, 1);
+                             "No lobbies found yet. Click HOST LOBBY to start one.", 1, 1);
             } else {
-                int i;
-                for (i = 0; i < list.count && i < 6; ++i) {
+                int shown = 0;
+                for (int i = 0; i < eos_list.count && shown < 6; ++i, ++shown) {
+                    const EOSLobbyInfo *eb = &eos_list.items[i];
+                    char line[160];
+                    int ry = row_y + 8 + shown * 32;
+                    if (pt_in(mx, my, px + 28, ry, pw - 56, 28) && clicked) selected = shown;
+                    bb_gfx_color(selected == shown ? 142 : 40,
+                                 selected == shown ? 88  : 52,
+                                 selected == shown ? 30  : 36);
+                    bb_gfx_rect(px + 28, ry, pw - 56, 28, 1);
+                    sprintf_s(line, sizeof(line), "[EOS] %s | %u/%u",
+                              eb->lobby_name, (unsigned)eb->player_count, (unsigned)eb->max_players);
+                    bb_gfx_color(170, 245, 185);
+                    draw_ui_text(px + 40, ry + 14, line, 0, 1);
+                }
+                for (int i = 0; i < list.count && shown < 6; ++i, ++shown) {
                     const NetLobbyBeacon *b = &list.items[i];
                     char line[160];
-                    int ry = row_y + 8 + i * 32;
-                    if (pt_in(mx, my, px + 28, ry, pw - 56, 28) && clicked) {
-                        selected = i;
-                    }
-                    bb_gfx_color(selected == i ? 142 : 46,
-                                 selected == i ? 88  : 34,
-                                 selected == i ? 30  : 22);
+                    int ry = row_y + 8 + shown * 32;
+                    if (pt_in(mx, my, px + 28, ry, pw - 56, 28) && clicked) selected = shown;
+                    bb_gfx_color(selected == shown ? 142 : 46,
+                                 selected == shown ? 88  : 34,
+                                 selected == shown ? 30  : 22);
                     bb_gfx_rect(px + 28, ry, pw - 56, 28, 1);
-                    sprintf_s(line, sizeof(line), "%s | %s:%u | T%u | %u/%u%s",
+                    sprintf_s(line, sizeof(line), "[LAN] %s | %s:%u | T%u | %u/%u%s",
                               b->lobby_name, b->host_ip, (unsigned)b->game_port,
                               (unsigned)b->track_index, (unsigned)b->player_count,
                               (unsigned)b->max_players, b->in_race ? " [RACE]" : "");
@@ -433,17 +683,37 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 }
             }
 
-            /* Method A Discovery Directory status box */
+            /* EOS / Discovery Directory status box */
             draw_panel(px + 20, row_y + 218, pw - 40, 74, 26, 20, 14);
-            bb_gfx_color(246, 208, 118);
-            draw_ui_text(px + 34, row_y + 236, "DISCOVERY DIRECTORY (DIRECT UDP, NO RELAY):", 0, 1);
-            if (dcfg.base_url[0]) {
-                sprintf_s(dir_line, sizeof(dir_line), "URL: %s (%ums)",
-                          dcfg.base_url, (unsigned)dcfg.heartbeat_ms);
-                bb_gfx_color(140, 230, 165);
+            if (eos_is_compiled_in()) {
+                bb_gfx_color(246, 208, 118);
+                draw_ui_text(px + 34, row_y + 236, "EPIC ONLINE SERVICES (NO PORT FORWARDING):", 0, 1);
+                if (eos_active) {
+                    EOSState est = eos_get_state();
+                    sprintf_s(dir_line, sizeof(dir_line), "%s | Rooms: %d",
+                              eos_get_status_text(), eos_list.count);
+                    if (est == EOS_STATE_READY || est == EOS_STATE_IN_LOBBY) {
+                        bb_gfx_color(140, 230, 165);
+                    } else if (est == EOS_STATE_ERROR) {
+                        bb_gfx_color(255, 130, 120);
+                    } else {
+                        bb_gfx_color(230, 202, 130);
+                    }
+                } else {
+                    strcpy_s(dir_line, sizeof(dir_line), "Configure recomp_save\\eos.ini to enable EOS");
+                    bb_gfx_color(230, 202, 130);
+                }
             } else {
-                strcpy_s(dir_line, sizeof(dir_line), "LAN-only (set discovery_url in lobby.ini)");
-                bb_gfx_color(230, 202, 130);
+                bb_gfx_color(246, 208, 118);
+                draw_ui_text(px + 34, row_y + 236, "DISCOVERY DIRECTORY (DIRECT UDP, NO RELAY):", 0, 1);
+                if (dcfg.base_url[0]) {
+                    sprintf_s(dir_line, sizeof(dir_line), "URL: %s (%ums)",
+                              dcfg.base_url, (unsigned)dcfg.heartbeat_ms);
+                    bb_gfx_color(140, 230, 165);
+                } else {
+                    strcpy_s(dir_line, sizeof(dir_line), "LAN-only (set discovery_url in lobby.ini)");
+                    bb_gfx_color(230, 202, 130);
+                }
             }
             draw_ui_text(px + 34, row_y + 264, dir_line, 0, 1);
 
@@ -453,24 +723,34 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 bb_plat_flush_keys();
             }
             if (draw_button(px + 194, py + ph - 68, 126, 42, "JOIN", mx, my, clicked,
-                            (selected >= 0 && selected < list.count))) {
-                const NetLobbyBeacon *b = &list.items[selected];
-                if (net_udp_open(&game, 0, 0) == NET_OK &&
-                    net_udp_set_peer(&game, b->host_ip, b->game_port) == NET_OK) {
-                    game_open = 1;
-                    joined_host_port = b->game_port;
-                    strncpy_s(joined_host_ip, sizeof(joined_host_ip), b->host_ip, _TRUNCATE);
-                    if (out) strncpy_s(out->join_ip, sizeof(out->join_ip), b->host_ip, _TRUNCATE);
-                    net_udp_send_lobby_join(&game, player_name);
-                    screen = SCR_ROOM;
-                    strcpy_s(status_msg, sizeof(status_msg), "Joining lobby...");
+                            (selected >= 0 && selected < total_rooms))) {
+                if (selected < eos_list.count) {
+                    if (eos_join_lobby(eos_list.items[selected].lobby_id)) {
+                        screen = SCR_ROOM;
+                        strcpy_s(status_msg, sizeof(status_msg), "Joining EOS lobby (relay)...");
+                    } else {
+                        strcpy_s(status_msg, sizeof(status_msg), "Failed to join EOS lobby");
+                    }
                 } else {
-                    strcpy_s(status_msg, sizeof(status_msg), "Failed to open UDP socket for join");
+                    const NetLobbyBeacon *b = &list.items[selected - eos_list.count];
+                    if (net_udp_open(&game, 0, 0) == NET_OK &&
+                        net_udp_set_peer(&game, b->host_ip, b->game_port) == NET_OK) {
+                        game_open = 1;
+                        joined_host_port = b->game_port;
+                        strncpy_s(joined_host_ip, sizeof(joined_host_ip), b->host_ip, _TRUNCATE);
+                        if (out) strncpy_s(out->join_ip, sizeof(out->join_ip), b->host_ip, _TRUNCATE);
+                        net_udp_send_lobby_join(&game, player_name);
+                        screen = SCR_ROOM;
+                        strcpy_s(status_msg, sizeof(status_msg), "Joining LAN lobby...");
+                    } else {
+                        strcpy_s(status_msg, sizeof(status_msg), "Failed to open UDP socket for join");
+                    }
                 }
             }
             if (draw_button(px + 334, py + ph - 68, 140, 42, "REFRESH", mx, my, clicked, 1)) {
                 if (use_directory) lobby_dir_list(&dcfg, &list, now_ms);
-                strcpy_s(status_msg, sizeof(status_msg), "Refreshed LAN & directory scan");
+                if (eos_active && eos_get_state() == EOS_STATE_READY) eos_search_lobbies();
+                strcpy_s(status_msg, sizeof(status_msg), "Refreshed LAN & online scan");
             }
             if (draw_button(px + pw - 140, py + ph - 68, 120, 42, "BACK", mx, my, clicked, 1)) {
                 result = LOBBY_MENU_RESULT_BACK;
@@ -519,16 +799,25 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
 
             fy += 54;
             bb_gfx_color(246, 208, 118);
-            draw_ui_text(fx, fy + 16, "Visibility:", 0, 1);
-            if (draw_button(fx + 170, fy, 240, 32,
-                            use_directory ? "LAN + DIR" : "LAN ONLY",
-                            mx, my, clicked, dcfg.base_url[0] != '\0')) {
-                use_directory = !use_directory;
+            draw_ui_text(fx, fy + 16, "Mode:", 0, 1);
+            int eos_ready = (eos_active && eos_get_state() == EOS_STATE_READY);
+            if (draw_button(fx + 170, fy, 260, 36,
+                            use_eos ? "ONLINE (EOS)" : (use_directory ? "LAN + DIR" : "LAN ONLY"),
+                            mx, my, clicked, eos_ready || dcfg.base_url[0] != '\0')) {
+                if (eos_ready) {
+                    use_eos = !use_eos;
+                } else if (dcfg.base_url[0] != '\0') {
+                    use_directory = !use_directory;
+                }
             }
 
             fy += 54;
             bb_gfx_color(230, 205, 160);
-            sprintf_s(buf, sizeof(buf), "UDP Port: %d (Direct UDP / No Relay)", game_port);
+            if (use_eos && eos_ready) {
+                strcpy_s(buf, sizeof(buf), "Transport: EOS P2P Relay (No Port Forwarding)");
+            } else {
+                sprintf_s(buf, sizeof(buf), "Transport: LAN UDP %d (Discovery UDP 7001)", game_port);
+            }
             draw_ui_text(fx, fy + 16, buf, 0, 1);
 
             if (draw_button(px + 40, py + ph - 68, 170, 42, "CREATE", mx, my, clicked, 1)) {
@@ -536,11 +825,11 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                     NetLobbyBeacon b;
                     game_open = 1;
                     net_udp_configure_lobby(&game, lobby_name, player_name, max_players, track_index);
-                    if (disc_open) {
+                    if (!use_eos && disc_open) {
                         send_host_beacon(&disc, &game, lobby_name, player_name, track_index, max_players);
                         last_beacon_ms = now_ms;
                     }
-                    if (use_directory) {
+                    if (!use_eos && use_directory) {
                         memset(&b, 0, sizeof(b));
                         strncpy_s(b.lobby_name, sizeof(b.lobby_name), lobby_name, _TRUNCATE);
                         b.game_port = net_udp_get_local_port(&game);
@@ -549,8 +838,13 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                         lobby_dir_register(&dcfg, &b, dir_lobby_id, sizeof(dir_lobby_id));
                         last_hb_ms = now_ms;
                     }
+                    if (use_eos && eos_ready) {
+                        eos_create_lobby(lobby_name, max_players, track_index);
+                        strcpy_s(status_msg, sizeof(status_msg), "Hosting EOS online lobby (relay)...");
+                    } else {
+                        strcpy_s(status_msg, sizeof(status_msg), "Hosting LAN lobby - waiting for players");
+                    }
                     screen = SCR_ROOM;
-                    strcpy_s(status_msg, sizeof(status_msg), "Lobby created - waiting for players");
                 } else {
                     strcpy_s(status_msg, sizeof(status_msg), "Failed to bind host UDP port");
                 }
@@ -611,6 +905,9 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                     lobby_dir_unregister(&dcfg, dir_lobby_id);
                     dir_lobby_id[0] = '\0';
                 }
+                if (eos_active && eos_get_current_lobby_id()[0]) {
+                    eos_leave_lobby();
+                }
                 screen = SCR_BROWSER;
             }
         }
@@ -666,6 +963,10 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             out->assigned_slot = game.local_slot >= 0 ? game.local_slot : 0;
             out->track_index = game.track_index;
             out->match_seed = game.match_seed ? game.match_seed : 0x1234u;
+            out->use_eos = (use_eos && eos_active && eos_get_current_lobby_id()[0]) ? 1 : 0;
+            if (out->use_eos && eos_get_host_puid()[0] && !game.is_host) {
+                strncpy_s(out->eos_peer_puid, sizeof(out->eos_peer_puid), eos_get_host_puid(), _TRUNCATE);
+            }
             strncpy_s(out->lobby_name, sizeof(out->lobby_name), lobby_name, _TRUNCATE);
             strncpy_s(out->player_name, sizeof(out->player_name), player_name, _TRUNCATE);
         }

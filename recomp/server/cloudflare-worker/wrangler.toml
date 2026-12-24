@@ -1,0 +1,12 @@
+name = "trike-racers-lobby"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Optional persistent KV namespace for multi-edge consistency.
+# Create with:
+#   npx wrangler kv namespace create LOBBIES
+# Then uncomment and paste the returned ID:
+#
+# [[kv_namespaces]]
+# binding = "LOBBIES"
+# id = "YOUR_KV_NAMESPACE_ID"

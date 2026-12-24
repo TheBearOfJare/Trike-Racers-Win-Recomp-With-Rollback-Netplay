@@ -801,6 +801,8 @@ static void on_frame_flip(BBState *s, int mode) {
             bcfg.mode            = lout.is_host ? NET_MODE_HOST : NET_MODE_JOIN;
             bcfg.port            = lout.game_port;
             bcfg.join_host       = lout.join_ip[0] ? lout.join_ip : g_app.opts.join_host;
+            bcfg.use_eos         = lout.use_eos;
+            bcfg.eos_peer_puid   = lout.eos_peer_puid[0] ? lout.eos_peer_puid : NULL;
             bcfg.num_players     = (lout.num_players >= 2) ? lout.num_players : 2;
             bcfg.local_slot      = lout.assigned_slot;
             bcfg.input_delay     = g_app.opts.delay;

@@ -12,6 +12,8 @@
 *.gif
 recomp/build/
 recomp_save/
+recomp/src/net_eos/eos_local_config.h
+recomp/third_party/eos/
 extracted/
 analysis/*.json
 analysis/*.asm

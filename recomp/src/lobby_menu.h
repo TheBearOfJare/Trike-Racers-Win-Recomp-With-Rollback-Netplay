@@ -45,6 +45,8 @@ typedef struct LobbyMenuOutcome {
     int      assigned_slot;    /* 0 host, 1..7 client */
     int      track_index;      /* 0..10 */
     uint32_t match_seed;
+    int      use_eos;          /* 1 = use EOS P2P relay instead of raw UDP */
+    char     eos_peer_puid[64];
 } LobbyMenuOutcome;
 
 typedef struct LobbyMenuOptions {

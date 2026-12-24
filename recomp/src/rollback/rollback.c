@@ -131,7 +131,12 @@ static int save_snapshot(RBSession *rb, int32_t frame) {
     slot->frame          = frame;
     slot->state_len      = (uint32_t)written;
     slot->valid          = 1;
-    slot->checksum_valid = 0;
+    if (rb->cfg.callbacks.state_checksum) {
+        slot->checksum       = rb->cfg.callbacks.state_checksum(rb->cfg.callbacks.user);
+        slot->checksum_valid = 1;
+    } else {
+        slot->checksum_valid = 0;
+    }
     rb->stats.bytes_per_snapshot = (uint32_t)written;
     return RB_OK;
 }

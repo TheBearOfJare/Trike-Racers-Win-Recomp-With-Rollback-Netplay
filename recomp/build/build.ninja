@@ -50,272 +50,315 @@ cmake_ninja_workdir = C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\bu
 build cmake_object_order_depends_target_TrikeRacersRecomp: phony || .
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\main.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\main.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\rollback_bridge.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback_bridge.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\lobby_menu.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\lobby_menu.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
+build CMakeFiles\TrikeRacersRecomp.dir\src\net_eos\eos_backend.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\net_eos\eos_backend.c || cmake_object_order_depends_target_TrikeRacersRecomp
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
+  OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
+  OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\net_eos
+  TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
+  TARGET_PDB = TrikeRacersRecomp.pdb
+
 build CMakeFiles\TrikeRacersRecomp.dir\src\assets\vfs.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\assets
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\assets\tex_loader.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\tex_loader.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\assets
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\assets\b3d_loader.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\b3d_loader.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\assets
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\assets\mesh3ds_loader.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\mesh3ds_loader.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\assets
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\assets\wav_loader.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\wav_loader.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\assets
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_arenas.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_arenas.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\runtime
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_math.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_math.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\runtime
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_string.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_string.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\runtime
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_obj.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_obj.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\runtime
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_file.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_file.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\runtime
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_runtime.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_runtime.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\runtime
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_dispatch.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_dispatch.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\runtime
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_world.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_world.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\world
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_mesh.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_mesh.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\world
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_collision.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_collision.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\world
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_world_api.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_world_api.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\world
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\gfx\gfx_d3d11.cpp.obj: CXX_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx\gfx_d3d11.cpp || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\gfx
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\platform\platform_win32.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform\platform_win32.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\platform
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\platform\audio_winmm.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform\audio_winmm.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\platform
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\rollback\bb_rng.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\bb_rng.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\rollback
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\rollback\rollback.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\rollback.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\rollback
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\rollback\net_udp.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\net_udp.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\rollback
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_data.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_data.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_0.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_0.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_1.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_1.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_2.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_2.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_3.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_3.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_4.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_4.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_5.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_5.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_6.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_6.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_PDB = TrikeRacersRecomp.pdb
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_7.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_7.c || cmake_object_order_depends_target_TrikeRacersRecomp
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MD -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
-  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  DEFINES = -DBB_ENABLE_EOS=1
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
@@ -329,12 +372,12 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_7.c.obj: C_COMP
 #############################################
 # Link the executable TrikeRacersRecomp.exe
 
-build TrikeRacersRecomp.exe: CXX_EXECUTABLE_LINKER__TrikeRacersRecomp_Release CMakeFiles\TrikeRacersRecomp.dir\src\main.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback_bridge.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\lobby_menu.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\vfs.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\tex_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\b3d_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\mesh3ds_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\wav_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_arenas.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_math.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_string.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_obj.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_file.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_runtime.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_dispatch.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_world.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_mesh.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_collision.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_world_api.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\gfx\gfx_d3d11.cpp.obj CMakeFiles\TrikeRacersRecomp.dir\src\platform\platform_win32.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\platform\audio_winmm.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback\bb_rng.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback\rollback.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback\net_udp.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_data.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_0.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_1.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_2.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_3.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_4.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_5.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_6.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_7.c.obj
-  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MD -Z7
+build TrikeRacersRecomp.exe: CXX_EXECUTABLE_LINKER__TrikeRacersRecomp_Release CMakeFiles\TrikeRacersRecomp.dir\src\main.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback_bridge.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\lobby_menu.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\net_eos\eos_backend.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\vfs.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\tex_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\b3d_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\mesh3ds_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\assets\wav_loader.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_arenas.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_math.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_string.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_obj.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_file.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_runtime.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\runtime\bb_dispatch.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_world.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_mesh.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_collision.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\world\bb_world_api.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\gfx\gfx_d3d11.cpp.obj CMakeFiles\TrikeRacersRecomp.dir\src\platform\platform_win32.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\platform\audio_winmm.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback\bb_rng.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback\rollback.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\rollback\net_udp.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_data.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_0.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_1.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_2.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_3.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_4.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_5.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_6.c.obj CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_7.c.obj | C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Lib\EOSSDK-Win64-Shipping.lib
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT -Z7
   LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
-  LINK_LIBRARIES = d3d11.lib  dxgi.lib  d3dcompiler.lib  gdi32.lib  user32.lib  winmm.lib  ws2_32.lib  windowscodecs.lib  ole32.lib  uuid.lib  kernel32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  LINK_LIBRARIES = d3d11.lib  dxgi.lib  d3dcompiler.lib  gdi32.lib  user32.lib  winmm.lib  ws2_32.lib  winhttp.lib  windowscodecs.lib  ole32.lib  uuid.lib  kernel32.lib  C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Lib\EOSSDK-Win64-Shipping.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
-  POST_BUILD = cd .
+  POST_BUILD = C:\WINDOWS\system32\cmd.exe /C "cd /D C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\build && "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -E copy_if_different C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/third_party/eos/SDK/Bin/EOSSDK-Win64-Shipping.dll C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/EOSSDK-Win64-Shipping.dll"
   PRE_LINK = cd .
   TARGET_COMPILE_PDB = CMakeFiles\TrikeRacersRecomp.dir\
   TARGET_FILE = TrikeRacersRecomp.exe
