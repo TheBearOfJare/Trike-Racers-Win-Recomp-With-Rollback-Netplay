@@ -565,6 +565,9 @@ static struct {
     int              captured;
     int              trace_count;
     int              pending_lobby;
+    int              pending_match_start;
+    uint32_t         pending_match_seed;
+    int              pending_match_np;
     TRRollbackBridge bridge;
     int              bridge_active;
 } g_app;
@@ -787,6 +790,12 @@ static void on_frame_flip(BBState *s, int mode) {
         lopt.capture_frame     = g_app.opts.capture_frames;
         lopt.capture_bmp       = g_app.opts.capture_bmp;
         (void)lobby_menu_run(&lopt, &lout);
+        fprintf(stderr,
+                "[lobby-exit] result=%d is_host=%d use_eos=%d slot=%d np=%d seed=0x%08x peer=%s\n",
+                lout.result, lout.is_host, lout.use_eos, lout.assigned_slot,
+                lout.num_players, lout.match_seed,
+                lout.eos_peer_puid[0] ? lout.eos_peer_puid : "(none)");
+        fflush(stderr);
         if (lout.result == LOBBY_MENU_RESULT_QUIT) {
             s->should_quit = 1u;
         } else if (lout.result == LOBBY_MENU_RESULT_START_HOST ||
@@ -814,17 +823,26 @@ static void on_frame_flip(BBState *s, int mode) {
                 rb_bridge_set_active(&g_app.bridge);
             }
             /* Trigger _fmenunew to exit cleanly into GameNew(0).
-             * Spawn 2 human slots (_vmenunumberplayers = 1) for 2P sync so BOTH
-             * host (_vplayer1) and client (_vplayer2) exist identically on both machines. */
-            bb_w32(s, BB_DATA_ADDR(0x52ec4u), (bcfg.num_players >= 2) ? 1u : 0u);
-            s->sim_rng_state = bcfg.seed ? bcfg.seed : 0x1234u;
-            bb_w32(s, BB_DATA_ADDR(0x52c70u), 2u); /* _vfadecomplete = 2 (exit menu loop) */
-            if (s->ebp > 0x40u && s->ebp < s->mem_size) {
-                bb_w32(s, (uint32_t)(s->ebp - 0x38u), 2u); /* MenuNew return code = 2 -> GameNew(0) */
-            }
+             * If the game is still in LoadGame() (_vmenucamera == 0), defer until
+             * _fmenunew is actually running so its init doesn't overwrite our writes. */
+            g_app.pending_match_start = 1;
+            g_app.pending_match_seed  = bcfg.seed ? bcfg.seed : 0x1234u;
+            g_app.pending_match_np    = bcfg.num_players;
         }
         bb_plat_flush_keys();
         bb_plat_flush_mouse();
+    }
+    if (g_app.pending_match_start && bb_r32(s, BB_DATA_ADDR(0x52e68u)) != 0u) {
+        g_app.pending_match_start = 0;
+        bb_w32(s, BB_DATA_ADDR(0x52ec4u), (g_app.pending_match_np >= 2) ? 1u : 0u);
+        s->sim_rng_state = g_app.pending_match_seed;
+        bb_w32(s, BB_DATA_ADDR(0x52c70u), 2u); /* _vfadecomplete = 2 (exit menu loop) */
+        if (s->ebp > 0x40u && s->ebp < s->mem_size) {
+            bb_w32(s, (uint32_t)(s->ebp - 0x38u), 2u); /* MenuNew return code = 2 -> GameNew(0) */
+        }
+        fprintf(stderr, "[lobby-start] Triggered GameNew(0) seed=0x%08x np=%d ebp=0x%08x\n",
+                g_app.pending_match_seed, g_app.pending_match_np, (unsigned)s->ebp);
+        fflush(stderr);
     }
     if (g_app.opts.capture_bmp && !g_app.captured &&
         g_app.frame_count >= (g_app.opts.capture_frames > 0 ? g_app.opts.capture_frames : 1)) {

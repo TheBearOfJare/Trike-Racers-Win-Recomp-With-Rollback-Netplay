@@ -838,7 +838,35 @@ int net_udp_send_beacon_to(NetUdp *disc, const NetLobbyBeacon *beacon, const cha
 }
 
 int net_udp_send_beacon(NetUdp *disc, const NetLobbyBeacon *beacon, uint16_t port) {
-    return net_udp_send_beacon_to(disc, beacon, "255.255.255.255", port ? port : NET_DISCOVERY_PORT);
+    uint16_t target_port = port ? port : NET_DISCOVERY_PORT;
+    int rc = net_udp_send_beacon_to(disc, beacon, "255.255.255.255", target_port);
+#ifdef _WIN32
+    /* Also send directed subnet broadcast on every active IPv4 adapter so
+     * multi-NIC / Wi-Fi / Hyper-V / Tailscale PCs always see LAN beacons. */
+    SOCKET s = disc ? (SOCKET)disc->sock : INVALID_SOCKET;
+    if (s != INVALID_SOCKET && s != 0) {
+        INTERFACE_INFO ifaces[32];
+        DWORD bytes = 0;
+        if (WSAIoctl(s, SIO_GET_INTERFACE_LIST, NULL, 0,
+                     ifaces, sizeof(ifaces), &bytes, NULL, NULL) == 0) {
+            DWORD count = bytes / (DWORD)sizeof(INTERFACE_INFO);
+            for (DWORD i = 0; i < count; ++i) {
+                ULONG flags = ifaces[i].iiFlags;
+                if (!(flags & IFF_UP) || (flags & IFF_LOOPBACK)) continue;
+                uint32_t ip   = ifaces[i].iiAddress.AddressIn.sin_addr.s_addr;
+                uint32_t mask = ifaces[i].iiNetmask.AddressIn.sin_addr.s_addr;
+                if (ip == 0u || mask == 0u || mask == 0xFFFFFFFFu) continue;
+                struct in_addr bcast;
+                char ipbuf[32];
+                bcast.s_addr = ip | ~mask;
+                if (inet_ntop(AF_INET, &bcast, ipbuf, sizeof(ipbuf))) {
+                    net_udp_send_beacon_to(disc, beacon, ipbuf, target_port);
+                }
+            }
+        }
+    }
+#endif
+    return rc;
 }
 
 void net_lobby_list_prune(NetLobbyList *list, uint32_t now_ms, uint32_t max_age_ms) {

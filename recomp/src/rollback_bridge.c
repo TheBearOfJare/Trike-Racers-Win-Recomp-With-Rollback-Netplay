@@ -497,6 +497,7 @@ static void eos_bridge_send_inputs(TRRollbackBridge *br, int32_t latest_frame) {
     pkt.body.input.current_frame = br->rb.current_frame;
     pkt.body.input.start_frame = start;
     pkt.body.input.frame_advantage = rb_get_frame_advantage(&br->rb);
+    pkt.body.input.player_slot = (uint8_t)br->rb.cfg.local_player;
     pkt.body.input.count = (uint8_t)count;
     for (int i = 0; i < count; ++i) pkt.body.input.inputs[i] = buf[i];
 
@@ -523,6 +524,16 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
     if (br->use_eos) {
         eos_bridge_pump(br, now_ms);
         if (rb_recommended_stall_frames(&br->rb) > 0) {
+            if ((uint32_t)(now_ms - br->last_perf_log_ms) >= 1000u) {
+                br->last_perf_log_ms = now_ms;
+                fprintf(stderr, "[eos-rb] waiting f=%d conf=%d peer=%s\n",
+                        br->rb.current_frame, br->rb.confirmed_frame,
+                        br->eos_peer_puid[0] ? br->eos_peer_puid : "(none)");
+                fflush(stderr);
+            }
+            if (br->rb.last_local_submitted >= 0) {
+                eos_bridge_send_inputs(br, br->rb.last_local_submitted);
+            }
             return 1;
         }
         int rc = rb_add_local_input(&br->rb, *local_input);
@@ -535,6 +546,13 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
                 eos_bridge_send_checksum(br, br->rb.confirmed_frame, cs);
                 br->last_checksum_frame_sent = br->rb.confirmed_frame;
             }
+        }
+        if (rc == RB_OK && br->rb.current_frame > 0 && (br->rb.current_frame % 150) == 0) {
+            fprintf(stderr, "[rb-sync] (EOS) f=%d conf=%d rb=%u rep=%u desyncs=%u rng=0x%08x\n",
+                    br->rb.current_frame, br->rb.confirmed_frame,
+                    br->rb.stats.rollbacks, br->rb.stats.replay_frames,
+                    br->rb.stats.desyncs, (unsigned)br->bb->sim_rng_state);
+            fflush(stderr);
         }
         eos_bridge_pump(br, now_ms);
         return rc;

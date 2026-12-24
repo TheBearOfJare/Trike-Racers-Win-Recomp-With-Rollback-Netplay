@@ -61,7 +61,7 @@ if (Test-Path $EosDll) {
     Copy-Item $EosDll (Join-Path $StageDir "EOSSDK-Win64-Shipping.dll") -Force
 }
 
-# Optional game_files\ (private playtests only)
+# Optional game_files\ (private playtests only) or include the zero-dependency extractor
 if ($IncludeGameFiles) {
     $GameFiles = Join-Path $RepoRoot "game_files"
     if (-not (Test-Path $GameFiles)) {
@@ -69,13 +69,18 @@ if ($IncludeGameFiles) {
     }
     Write-Host "[pack] Copying game_files\ (private playtest build)..."
     Copy-Item $GameFiles (Join-Path $StageDir "game_files") -Recurse -Force
+} else {
+    $Extractor = Join-Path $PSScriptRoot "extract_game_files.py"
+    if (Test-Path $Extractor) {
+        Copy-Item $Extractor (Join-Path $StageDir "extract_game_files.py") -Force
+    }
 }
 
 # Tester README
 $ReadmeGameNote = if ($IncludeGameFiles) {
     "- All required game files are already included in game_files\."
 } else {
-    "- Copy your own extracted Tricycle Racers 'game_files\' folder next to TrikeRacersRecomp.exe."
+    "- Put your original 'Tricycle Racers (Europe).bin' next to this folder (or pass its path) and run:`r`n    python extract_game_files.py `"Tricycle Racers (Europe).bin`" -o game_files"
 }
 
 $ReadmeText = @"

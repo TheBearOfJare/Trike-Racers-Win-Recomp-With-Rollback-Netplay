@@ -439,6 +439,152 @@ static void send_host_beacon(NetUdp *disc, const NetUdp *game, const char *lobby
     net_udp_send_beacon_to(disc, &b, "127.0.0.1", NET_DISCOVERY_PORT);
 }
 
+static int eos_send_net_pkt(const char *peer_puid, const NetPacket *pkt, int reliable) {
+    uint8_t buf[NET_MAX_PACKET_SIZE];
+    size_t len;
+    if (!peer_puid || !peer_puid[0] || !pkt) return 0;
+    len = net_encode_packet(pkt, buf, sizeof(buf));
+    if (len == 0) return 0;
+    return eos_send_packet(peer_puid, buf, len, reliable);
+}
+
+static void eos_broadcast_lobby_state(const NetUdp *game, char eos_peer_puids[NET_MAX_PLAYERS][64]) {
+    NetPacket pkt;
+    if (!game || !game->is_host) return;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type = NET_PKT_LOBBY_STATE;
+    pkt.version = NET_WIRE_VERSION;
+    pkt.session_id = game->session_id;
+    strncpy_s(pkt.body.lobby_state.lobby_name, sizeof(pkt.body.lobby_state.lobby_name),
+              game->lobby_name, _TRUNCATE);
+    pkt.body.lobby_state.track_index = (uint8_t)game->track_index;
+    pkt.body.lobby_state.num_players = (uint8_t)net_udp_active_peer_count(game);
+    pkt.body.lobby_state.max_players = (uint8_t)game->max_players;
+    pkt.body.lobby_state.in_race = (uint8_t)(game->in_race ? 1 : 0);
+    for (int i = 0; i < (int)NET_MAX_PLAYERS; ++i) {
+        pkt.body.lobby_state.slots[i].active = game->peers[i].active;
+        pkt.body.lobby_state.slots[i].ready  = game->peers[i].ready;
+        strncpy_s(pkt.body.lobby_state.slots[i].name, sizeof(pkt.body.lobby_state.slots[i].name),
+                  game->peers[i].name, _TRUNCATE);
+    }
+    for (int i = 1; i < (int)NET_MAX_PLAYERS; ++i) {
+        if (game->peers[i].active && eos_peer_puids[i][0]) {
+            pkt.body.lobby_state.assigned_slot = (uint8_t)i;
+            eos_send_net_pkt(eos_peer_puids[i], &pkt, 1);
+        }
+    }
+}
+
+static void eos_broadcast_match_start(const NetUdp *game, char eos_peer_puids[NET_MAX_PLAYERS][64],
+                                      uint32_t seed, int track_index) {
+    NetPacket pkt;
+    if (!game || !game->is_host) return;
+    memset(&pkt, 0, sizeof(pkt));
+    pkt.type = NET_PKT_MATCH_START;
+    pkt.version = NET_WIRE_VERSION;
+    pkt.session_id = game->session_id;
+    pkt.body.match_start.match_seed = seed;
+    pkt.body.match_start.track_index = (uint8_t)track_index;
+    pkt.body.match_start.num_players = (uint8_t)net_udp_active_peer_count(game);
+    pkt.body.match_start.rollback_window = RB_DEFAULT_ROLLBACK;
+    pkt.body.match_start.input_delay = RB_DEFAULT_INPUT_DELAY;
+    for (int i = 1; i < (int)NET_MAX_PLAYERS; ++i) {
+        if (game->peers[i].active && eos_peer_puids[i][0]) {
+            pkt.body.match_start.assigned_slot = (uint8_t)i;
+            eos_send_net_pkt(eos_peer_puids[i], &pkt, 1);
+            fprintf(stderr, "[eos-lobby] Sent MATCH_START slot=%d seed=0x%08x\n", i, seed);
+            fflush(stderr);
+        }
+    }
+}
+
+static void eos_pump_room_packets(NetUdp *game, char eos_peer_puids[NET_MAX_PLAYERS][64],
+                                  uint32_t now_ms, int *out_start_join,
+                                  char *status_msg, size_t status_cap) {
+    char from_puid[64];
+    uint8_t raw[NET_MAX_PACKET_SIZE];
+    size_t raw_len = 0;
+    while (eos_recv_packet(from_puid, sizeof(from_puid), raw, sizeof(raw), &raw_len) > 0) {
+        NetPacket pkt;
+        if (net_decode_packet(raw, raw_len, &pkt) != NET_OK) continue;
+        if (game->is_host) {
+            if (pkt.type == NET_PKT_LOBBY_JOIN) {
+                int slot = -1;
+                for (int i = 1; i < game->max_players && i < (int)NET_MAX_PLAYERS; ++i) {
+                    if (game->peers[i].active && strcmp(eos_peer_puids[i], from_puid) == 0) {
+                        slot = i;
+                        break;
+                    }
+                }
+                if (slot < 0) {
+                    for (int i = 1; i < game->max_players && i < (int)NET_MAX_PLAYERS; ++i) {
+                        if (!game->peers[i].active) {
+                            slot = i;
+                            break;
+                        }
+                    }
+                }
+                if (slot >= 1) {
+                    game->peers[slot].active = 1;
+                    game->peers[slot].ready = 0;
+                    game->peers[slot].last_rx_ms = now_ms;
+                    strncpy_s(game->peers[slot].name, sizeof(game->peers[slot].name),
+                              pkt.body.lobby_join.player_name[0] ? pkt.body.lobby_join.player_name : "Racer",
+                              _TRUNCATE);
+                    strncpy_s(eos_peer_puids[slot], sizeof(eos_peer_puids[slot]), from_puid, _TRUNCATE);
+                    game->num_players = net_udp_active_peer_count(game);
+                    eos_broadcast_lobby_state(game, eos_peer_puids);
+                    if (status_msg && status_cap > 0) {
+                        sprintf_s(status_msg, status_cap, "%s joined slot %d via EOS",
+                                  game->peers[slot].name, slot + 1);
+                    }
+                    fprintf(stderr, "[eos-lobby] Peer joined slot %d (%s)\n",
+                            slot + 1, game->peers[slot].name);
+                    fflush(stderr);
+                }
+            } else if (pkt.type == NET_PKT_LOBBY_READY) {
+                for (int i = 1; i < (int)NET_MAX_PLAYERS; ++i) {
+                    if (game->peers[i].active && strcmp(eos_peer_puids[i], from_puid) == 0) {
+                        game->peers[i].ready = pkt.body.lobby_ready.ready ? 1 : 0;
+                        game->peers[i].last_rx_ms = now_ms;
+                        eos_broadcast_lobby_state(game, eos_peer_puids);
+                        break;
+                    }
+                }
+            }
+        } else {
+            if (pkt.type == NET_PKT_LOBBY_STATE) {
+                strncpy_s(game->lobby_name, sizeof(game->lobby_name),
+                          pkt.body.lobby_state.lobby_name, _TRUNCATE);
+                game->track_index = pkt.body.lobby_state.track_index;
+                game->num_players = pkt.body.lobby_state.num_players;
+                game->max_players = pkt.body.lobby_state.max_players;
+                game->in_race     = pkt.body.lobby_state.in_race;
+                game->local_slot  = pkt.body.lobby_state.assigned_slot;
+                for (int i = 0; i < (int)NET_MAX_PLAYERS; ++i) {
+                    game->peers[i].active = pkt.body.lobby_state.slots[i].active;
+                    game->peers[i].ready  = pkt.body.lobby_state.slots[i].ready;
+                    strncpy_s(game->peers[i].name, sizeof(game->peers[i].name),
+                              pkt.body.lobby_state.slots[i].name, _TRUNCATE);
+                }
+                if (status_msg && status_cap > 0) {
+                    strcpy_s(status_msg, status_cap, "Connected to EOS lobby - click READY");
+                }
+            } else if (pkt.type == NET_PKT_MATCH_START) {
+                game->match_seed  = pkt.body.match_start.match_seed;
+                game->track_index = pkt.body.match_start.track_index;
+                game->num_players = pkt.body.match_start.num_players;
+                game->local_slot  = pkt.body.match_start.assigned_slot;
+                game->state       = NET_STATE_CONNECTED;
+                if (out_start_join) *out_start_join = 1;
+                fprintf(stderr, "[eos-lobby] MATCH_START received slot=%d seed=0x%08x\n",
+                        game->local_slot, game->match_seed);
+                fflush(stderr);
+            }
+        }
+    }
+}
+
 /* -------------------------------------------------------------------------- */
 /* Modal Lobby Loop                                                           */
 /* -------------------------------------------------------------------------- */
@@ -460,7 +606,10 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     int eos_active = 0;
     int eos_searched_once = 0;
     int use_eos = 0;
+    int eos_room_open = 0;
     EOSLobbyList eos_list;
+    char eos_peer_puids[NET_MAX_PLAYERS][64];
+    char joined_host_puid[64];
     uint16_t joined_host_port = 0;
     char joined_host_ip[64];
     char lobby_name[NET_NAME_LEN];
@@ -471,6 +620,8 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     int captured = 0;
     uint32_t last_beacon_ms = 0u;
     uint32_t last_hb_ms = 0u;
+    uint32_t last_eos_search_ms = 0u;
+    uint32_t last_eos_join_ms = 0u;
     int result = LOBBY_MENU_RESULT_BACK;
 
     if (out) memset(out, 0, sizeof(*out));
@@ -478,6 +629,8 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     memset(&game, 0, sizeof(game));
     memset(&list, 0, sizeof(list));
     memset(&eos_list, 0, sizeof(eos_list));
+    memset(eos_peer_puids, 0, sizeof(eos_peer_puids));
+    joined_host_puid[0] = '\0';
     dir_lobby_id[0] = '\0';
     joined_host_ip[0] = '\0';
     strcpy_s(lobby_name, sizeof(lobby_name), "Trike LAN");
@@ -546,15 +699,60 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             if (!eos_searched_once && eos_get_state() == EOS_STATE_READY) {
                 eos_search_lobbies();
                 eos_searched_once = 1;
+                last_eos_search_ms = now_ms;
                 use_eos = 1; /* default to ONLINE (EOS) once logged in */
             }
             if (screen == SCR_BROWSER) {
+                if (eos_get_state() == EOS_STATE_READY &&
+                    (uint32_t)(now_ms - last_eos_search_ms) >= 4000u) {
+                    eos_search_lobbies();
+                    last_eos_search_ms = now_ms;
+                }
                 eos_get_search_results(&eos_list);
+            }
+            if (screen == SCR_ROOM && eos_room_open) {
+                int start_join = 0;
+                if (game.is_host) {
+                    if (!eos_peer_puids[0][0] && eos_get_local_puid()[0]) {
+                        strncpy_s(eos_peer_puids[0], sizeof(eos_peer_puids[0]),
+                                  eos_get_local_puid(), _TRUNCATE);
+                    }
+                } else {
+                    if (eos_get_host_puid()[0]) {
+                        strncpy_s(joined_host_puid, sizeof(joined_host_puid),
+                                  eos_get_host_puid(), _TRUNCATE);
+                        strncpy_s(eos_peer_puids[0], sizeof(eos_peer_puids[0]),
+                                  eos_get_host_puid(), _TRUNCATE);
+                    }
+                    if (eos_get_state() == EOS_STATE_IN_LOBBY && joined_host_puid[0] &&
+                        game.local_slot < 0 &&
+                        (uint32_t)(now_ms - last_eos_join_ms) >= 1000u) {
+                        NetPacket jp;
+                        memset(&jp, 0, sizeof(jp));
+                        jp.type = NET_PKT_LOBBY_JOIN;
+                        jp.version = NET_WIRE_VERSION;
+                        jp.body.lobby_join.nonce = now_ms;
+                        strncpy_s(jp.body.lobby_join.player_name,
+                                  sizeof(jp.body.lobby_join.player_name),
+                                  player_name, _TRUNCATE);
+                        eos_send_net_pkt(joined_host_puid, &jp, 1);
+                        last_eos_join_ms = now_ms;
+                        fprintf(stderr, "[eos-lobby] Sent LOBBY_JOIN to host\n");
+                        fflush(stderr);
+                    }
+                }
+                eos_pump_room_packets(&game, eos_peer_puids, now_ms, &start_join,
+                                      status_msg, sizeof(status_msg));
+                if (start_join) {
+                    result = LOBBY_MENU_RESULT_START_JOIN;
+                    break;
+                }
             }
         }
         if (disc_open && screen == SCR_BROWSER) {
             net_udp_poll_beacons(&disc, &list, now_ms);
-            if (selected >= list.count) selected = list.count - 1;
+            int total_rooms = list.count + eos_list.count;
+            if (selected >= total_rooms) selected = total_rooms - 1;
         }
         if (game_open) {
             int desync = 0;
@@ -725,7 +923,23 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             if (draw_button(px + 194, py + ph - 68, 126, 42, "JOIN", mx, my, clicked,
                             (selected >= 0 && selected < total_rooms))) {
                 if (selected < eos_list.count) {
-                    if (eos_join_lobby(eos_list.items[selected].lobby_id)) {
+                    const EOSLobbyInfo *eb = &eos_list.items[selected];
+                    if (eos_join_lobby(eb->lobby_id)) {
+                        use_eos = 1;
+                        eos_room_open = 1;
+                        is_ready = 0;
+                        memset(&game, 0, sizeof(game));
+                        memset(eos_peer_puids, 0, sizeof(eos_peer_puids));
+                        game.is_host = 0;
+                        game.state = NET_STATE_LOBBY;
+                        game.local_slot = -1;
+                        game.max_players = eb->max_players ? eb->max_players : 8;
+                        game.track_index = eb->track_index;
+                        strncpy_s(game.lobby_name, sizeof(game.lobby_name), eb->lobby_name, _TRUNCATE);
+                        strncpy_s(lobby_name, sizeof(lobby_name), eb->lobby_name, _TRUNCATE);
+                        strncpy_s(joined_host_puid, sizeof(joined_host_puid), eb->host_puid, _TRUNCATE);
+                        strncpy_s(eos_peer_puids[0], sizeof(eos_peer_puids[0]), eb->host_puid, _TRUNCATE);
+                        last_eos_join_ms = 0u;
                         screen = SCR_ROOM;
                         strcpy_s(status_msg, sizeof(status_msg), "Joining EOS lobby (relay)...");
                     } else {
@@ -778,6 +992,15 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             draw_panel(fx + 170, fy, 360, 32, 18, 13, 9);
             bb_gfx_color(255, 245, 220);
             draw_ui_text(fx + 182, fy + 16, lobby_name, 0, 1);
+            if (((now_ms / 500u) & 1u) == 0u) {
+                int nlen = (int)strlen(lobby_name);
+                int cx = fx + 182 + (nlen > 0 ? nlen * 10 + 4 : 0);
+                if (cx > fx + 170 + 352) cx = fx + 170 + 352;
+                bb_gfx_color(255, 224, 96);
+                bb_gfx_rect(cx, fy + 7, 2, 18, 1);
+            }
+            bb_gfx_color(190, 168, 128);
+            draw_ui_text(fx + 544, fy + 16, "(type to edit)", 0, 1);
 
             fy += 54;
             bb_gfx_color(246, 208, 118);
@@ -839,9 +1062,16 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                         last_hb_ms = now_ms;
                     }
                     if (use_eos && eos_ready) {
+                        eos_room_open = 1;
+                        memset(eos_peer_puids, 0, sizeof(eos_peer_puids));
+                        if (eos_get_local_puid()[0]) {
+                            strncpy_s(eos_peer_puids[0], sizeof(eos_peer_puids[0]),
+                                      eos_get_local_puid(), _TRUNCATE);
+                        }
                         eos_create_lobby(lobby_name, max_players, track_index);
                         strcpy_s(status_msg, sizeof(status_msg), "Hosting EOS online lobby (relay)...");
                     } else {
+                        eos_room_open = 0;
                         strcpy_s(status_msg, sizeof(status_msg), "Hosting LAN lobby - waiting for players");
                     }
                     screen = SCR_ROOM;
@@ -885,22 +1115,44 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             if (draw_button(px + 24, py + ph - 68, 145, 42,
                             is_ready ? "UNREADY" : "READY", mx, my, clicked, 1)) {
                 is_ready = !is_ready;
-                net_udp_send_lobby_ready(&game, is_ready);
+                if (eos_room_open) {
+                    if (game.is_host) {
+                        game.peers[0].ready = (uint8_t)is_ready;
+                        eos_broadcast_lobby_state(&game, eos_peer_puids);
+                    } else if (joined_host_puid[0]) {
+                        NetPacket rp;
+                        memset(&rp, 0, sizeof(rp));
+                        rp.type = NET_PKT_LOBBY_READY;
+                        rp.version = NET_WIRE_VERSION;
+                        rp.body.lobby_ready.player_slot = game.local_slot >= 0 ? (uint8_t)game.local_slot : 1u;
+                        rp.body.lobby_ready.ready = (uint8_t)is_ready;
+                        eos_send_net_pkt(joined_host_puid, &rp, 1);
+                    }
+                } else {
+                    net_udp_send_lobby_ready(&game, is_ready);
+                }
             }
             if (game.is_host) {
                 if (draw_button(px + 184, py + ph - 68, 185, 42, "START RACE", mx, my, clicked,
                                 net_udp_active_peer_count(&game) >= 1)) {
                     uint32_t seed = now_ms ? now_ms : 0x1234u;
-                    net_udp_send_match_start(&game, seed, track_index,
-                                             RB_DEFAULT_ROLLBACK, RB_DEFAULT_INPUT_DELAY);
+                    game.match_seed = seed;
+                    if (eos_room_open) {
+                        eos_broadcast_match_start(&game, eos_peer_puids, seed, track_index);
+                    } else {
+                        net_udp_send_match_start(&game, seed, track_index,
+                                                 RB_DEFAULT_ROLLBACK, RB_DEFAULT_INPUT_DELAY);
+                    }
                     result = LOBBY_MENU_RESULT_START_HOST;
                     break;
                 }
             }
             if (draw_button(px + pw - 144, py + ph - 68, 120, 42, "LEAVE", mx, my, clicked, 1)) {
-                net_udp_send_disconnect(&game, 0);
-                net_udp_close(&game);
-                game_open = 0;
+                if (game_open) {
+                    net_udp_send_disconnect(&game, 0);
+                    net_udp_close(&game);
+                    game_open = 0;
+                }
                 if (dir_lobby_id[0]) {
                     lobby_dir_unregister(&dcfg, dir_lobby_id);
                     dir_lobby_id[0] = '\0';
@@ -908,6 +1160,9 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 if (eos_active && eos_get_current_lobby_id()[0]) {
                     eos_leave_lobby();
                 }
+                eos_room_open = 0;
+                memset(eos_peer_puids, 0, sizeof(eos_peer_puids));
+                joined_host_puid[0] = '\0';
                 screen = SCR_BROWSER;
             }
         }
@@ -951,7 +1206,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
 
     if (out) {
         out->result = result;
-        if (game_open) {
+        if (game_open || eos_room_open) {
             out->is_host = game.is_host;
             out->game_port = game.is_host ? net_udp_get_local_port(&game)
                                           : (joined_host_port ? joined_host_port : net_udp_get_local_port(&game));
@@ -963,9 +1218,22 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             out->assigned_slot = game.local_slot >= 0 ? game.local_slot : 0;
             out->track_index = game.track_index;
             out->match_seed = game.match_seed ? game.match_seed : 0x1234u;
-            out->use_eos = (use_eos && eos_active && eos_get_current_lobby_id()[0]) ? 1 : 0;
-            if (out->use_eos && eos_get_host_puid()[0] && !game.is_host) {
-                strncpy_s(out->eos_peer_puid, sizeof(out->eos_peer_puid), eos_get_host_puid(), _TRUNCATE);
+            out->use_eos = (use_eos && eos_active && eos_room_open) ? 1 : 0;
+            if (out->use_eos) {
+                if (!game.is_host) {
+                    const char *hp = joined_host_puid[0] ? joined_host_puid : eos_get_host_puid();
+                    if (hp && hp[0]) {
+                        strncpy_s(out->eos_peer_puid, sizeof(out->eos_peer_puid), hp, _TRUNCATE);
+                    }
+                } else {
+                    for (int i = 1; i < (int)NET_MAX_PLAYERS; ++i) {
+                        if (game.peers[i].active && eos_peer_puids[i][0]) {
+                            strncpy_s(out->eos_peer_puid, sizeof(out->eos_peer_puid),
+                                      eos_peer_puids[i], _TRUNCATE);
+                            break;
+                        }
+                    }
+                }
             }
             strncpy_s(out->lobby_name, sizeof(out->lobby_name), lobby_name, _TRUNCATE);
             strncpy_s(out->player_name, sizeof(out->player_name), player_name, _TRUNCATE);

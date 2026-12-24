@@ -133,7 +133,9 @@ static void EOS_CALL on_p2p_conn_request(const EOS_P2P_OnIncomingConnectionReque
     opt.LocalUserId  = g_eos.local_puid;
     opt.RemoteUserId = data->RemoteUserId;
     opt.SocketId     = data->SocketId;
-    EOS_P2P_AcceptConnection(g_eos.p2p, &opt);
+    EOS_EResult r = EOS_P2P_AcceptConnection(g_eos.p2p, &opt);
+    fprintf(stderr, "[eos-p2p] Incoming connection accepted (%s)\n", EOS_EResult_ToString(r));
+    fflush(stderr);
 }
 
 static void finish_login(EOS_ProductUserId puid) {
@@ -298,40 +300,14 @@ static void EOS_CALL on_create_lobby(const EOS_Lobby_CreateLobbyCallbackInfo *da
         strncpy_s(g_eos.current_lobby_id, sizeof(g_eos.current_lobby_id), data->LobbyId, _TRUNCATE);
         strncpy_s(g_eos.host_puid_str, sizeof(g_eos.host_puid_str), g_eos.local_puid_str, _TRUNCATE);
         g_eos.is_host = 1;
-
-        /* Attach searchable BUCKET attribute so clients find this lobby */
-        EOS_HLobbyModification mod = NULL;
-        EOS_Lobby_UpdateLobbyModificationOptions mopt;
-        memset(&mopt, 0, sizeof(mopt));
-        mopt.ApiVersion  = EOS_LOBBY_UPDATELOBBYMODIFICATION_API_LATEST;
-        mopt.LocalUserId = g_eos.local_puid;
-        mopt.LobbyId     = g_eos.current_lobby_id;
-        if (EOS_Lobby_UpdateLobbyModification(g_eos.lobby, &mopt, &mod) == EOS_Success && mod) {
-            EOS_Lobby_AttributeData ad;
-            memset(&ad, 0, sizeof(ad));
-            ad.ApiVersion   = EOS_LOBBY_ATTRIBUTEDATA_API_LATEST;
-            ad.Key          = "BUCKET";
-            ad.ValueType    = EOS_AT_STRING;
-            ad.Value.AsUtf8 = TR_EOS_BUCKET_ID;
-
-            EOS_LobbyModification_AddAttributeOptions aopt;
-            memset(&aopt, 0, sizeof(aopt));
-            aopt.ApiVersion = EOS_LOBBYMODIFICATION_ADDATTRIBUTE_API_LATEST;
-            aopt.Attribute  = &ad;
-            aopt.Visibility = EOS_LAT_PUBLIC;
-            EOS_LobbyModification_AddAttribute(mod, &aopt);
-
-            EOS_Lobby_UpdateLobbyOptions uopt;
-            memset(&uopt, 0, sizeof(uopt));
-            uopt.ApiVersion              = EOS_LOBBY_UPDATELOBBY_API_LATEST;
-            uopt.LobbyModificationHandle = mod;
-            EOS_Lobby_UpdateLobby(g_eos.lobby, &uopt, NULL, NULL);
-            EOS_LobbyModification_Release(mod);
-        }
+        fprintf(stderr, "[eos] Lobby created id=%s bucket=%s\n", g_eos.current_lobby_id, TR_EOS_BUCKET_ID);
+        fflush(stderr);
         set_status(EOS_STATE_IN_LOBBY, "EOS lobby hosted (relay active)");
     } else {
         char buf[128];
         sprintf_s(buf, sizeof(buf), "EOS create failed (%s)", EOS_EResult_ToString(data->ResultCode));
+        fprintf(stderr, "[eos] %s\n", buf);
+        fflush(stderr);
         set_status(EOS_STATE_READY, buf);
     }
 }
@@ -357,11 +333,17 @@ static void EOS_CALL on_search_complete(const EOS_LobbySearch_FindCallbackInfo *
     if (!data || !g_eos.active_search) return;
     g_eos.search_results.count = 0;
     clear_search_details();
-    if (data->ResultCode != EOS_Success) return;
+    if (data->ResultCode != EOS_Success) {
+        fprintf(stderr, "[eos] Search failed (%s)\n", EOS_EResult_ToString(data->ResultCode));
+        fflush(stderr);
+        return;
+    }
 
     EOS_LobbySearch_GetSearchResultCountOptions copt;
     copt.ApiVersion = EOS_LOBBYSEARCH_GETSEARCHRESULTCOUNT_API_LATEST;
     uint32_t n = EOS_LobbySearch_GetSearchResultCount(g_eos.active_search, &copt);
+    fprintf(stderr, "[eos] Search complete: %u lobbies found\n", (unsigned)n);
+    fflush(stderr);
     for (uint32_t i = 0; i < n && g_eos.search_results.count < (int)NET_MAX_LOBBIES; ++i) {
         EOS_LobbySearch_CopySearchResultByIndexOptions ropt;
         ropt.ApiVersion = EOS_LOBBYSEARCH_COPYSEARCHRESULTBYINDEX_API_LATEST;
@@ -407,7 +389,7 @@ int eos_search_lobbies(void) {
     EOS_Lobby_AttributeData attr;
     memset(&attr, 0, sizeof(attr));
     attr.ApiVersion    = EOS_LOBBY_ATTRIBUTEDATA_API_LATEST;
-    attr.Key           = "BUCKET";
+    attr.Key           = EOS_LOBBY_SEARCH_BUCKET_ID; /* "bucket" — matches CreateLobbyOptions.BucketId */
     attr.ValueType     = EOS_AT_STRING;
     attr.Value.AsUtf8  = TR_EOS_BUCKET_ID;
 
@@ -538,7 +520,13 @@ int eos_send_packet(const char *peer_puid, const void *data, size_t len, int rel
     opt.Data                       = data;
     opt.bAllowDelayedDelivery      = EOS_TRUE;
     opt.Reliability                = reliable ? EOS_PR_ReliableOrdered : EOS_PR_UnreliableUnordered;
-    return EOS_P2P_SendPacket(g_eos.p2p, &opt) == EOS_Success ? 1 : 0;
+    EOS_EResult r = EOS_P2P_SendPacket(g_eos.p2p, &opt);
+    if (r != EOS_Success) {
+        fprintf(stderr, "[eos-p2p] SendPacket failed (%s)\n", EOS_EResult_ToString(r));
+        fflush(stderr);
+        return 0;
+    }
+    return 1;
 }
 
 int eos_recv_packet(char *out_peer_puid, size_t puid_cap,
