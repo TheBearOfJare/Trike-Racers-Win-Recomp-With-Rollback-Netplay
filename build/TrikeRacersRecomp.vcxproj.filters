@@ -10,6 +10,9 @@
     <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\lobby_menu.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\net_eos\eos_backend.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="C:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c">
       <Filter>Source Files</Filter>
     </ClCompile>

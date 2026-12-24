@@ -14,6 +14,18 @@
 			"value" : "OFF"
 		},
 		{
+			"name" : "BB_ENABLE_EOS",
+			"properties" : 
+			[
+				{
+					"name" : "HELPSTRING",
+					"value" : "Enable Epic Online Services Lobbies + P2P Relay"
+				}
+			],
+			"type" : "BOOL",
+			"value" : "OFF"
+		},
+		{
 			"name" : "CMAKE_AR",
 			"properties" : 
 			[

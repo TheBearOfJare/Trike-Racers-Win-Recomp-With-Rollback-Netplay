@@ -31,31 +31,31 @@
 			{
 				"command" : 0,
 				"file" : 0,
-				"line" : 74,
+				"line" : 77,
 				"parent" : 0
 			},
 			{
 				"command" : 1,
 				"file" : 0,
-				"line" : 97,
+				"line" : 101,
 				"parent" : 0
 			},
 			{
 				"command" : 2,
 				"file" : 0,
-				"line" : 90,
+				"line" : 94,
 				"parent" : 0
 			},
 			{
 				"command" : 3,
 				"file" : 0,
-				"line" : 87,
+				"line" : 91,
 				"parent" : 0
 			},
 			{
 				"command" : 4,
 				"file" : 0,
-				"line" : 92,
+				"line" : 96,
 				"parent" : 0
 			}
 		]
@@ -66,7 +66,7 @@
 			"compileCommandFragments" : 
 			[
 				{
-					"fragment" : "/DWIN32 /D_WINDOWS /O1 /Ob1 /DNDEBUG -std:c11 -MD"
+					"fragment" : "/DWIN32 /D_WINDOWS /O1 /Ob1 /DNDEBUG -std:c11 -MT"
 				},
 				{
 					"backtrace" : 3,
@@ -150,18 +150,19 @@
 				16,
 				17,
 				18,
-				20,
+				19,
 				21,
 				22,
 				23,
-				24
+				24,
+				25
 			]
 		},
 		{
 			"compileCommandFragments" : 
 			[
 				{
-					"fragment" : "/DWIN32 /D_WINDOWS /EHsc /O1 /Ob1 /DNDEBUG -std:c++17 -MD"
+					"fragment" : "/DWIN32 /D_WINDOWS /EHsc /O1 /Ob1 /DNDEBUG -std:c++17 -MT"
 				},
 				{
 					"backtrace" : 3,
@@ -226,14 +227,14 @@
 			},
 			"sourceIndexes" : 
 			[
-				19
+				20
 			]
 		},
 		{
 			"compileCommandFragments" : 
 			[
 				{
-					"fragment" : "/DWIN32 /D_WINDOWS /O1 /Ob1 /DNDEBUG -std:c11 -MD"
+					"fragment" : "/DWIN32 /D_WINDOWS /O1 /Ob1 /DNDEBUG -std:c11 -MT"
 				},
 				{
 					"backtrace" : 3,
@@ -302,7 +303,6 @@
 			},
 			"sourceIndexes" : 
 			[
-				25,
 				26,
 				27,
 				28,
@@ -310,7 +310,8 @@
 				30,
 				31,
 				32,
-				33
+				33,
+				34
 			]
 		}
 	],
@@ -326,7 +327,7 @@
 		"commandFragments" : 
 		[
 			{
-				"fragment" : "/DWIN32 /D_WINDOWS /EHsc /O1 /Ob1 /DNDEBUG -MD",
+				"fragment" : "/DWIN32 /D_WINDOWS /EHsc /O1 /Ob1 /DNDEBUG -MT",
 				"role" : "flags"
 			},
 			{
@@ -366,6 +367,11 @@
 			{
 				"backtrace" : 2,
 				"fragment" : "ws2_32.lib",
+				"role" : "libraries"
+			},
+			{
+				"backtrace" : 2,
+				"fragment" : "winhttp.lib",
 				"role" : "libraries"
 			},
 			{
@@ -441,7 +447,8 @@
 				30,
 				31,
 				32,
-				33
+				33,
+				34
 			]
 		}
 	],
@@ -463,6 +470,12 @@
 			"backtrace" : 1,
 			"compileGroupIndex" : 0,
 			"path" : "src/lobby_menu.c",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 1,
+			"compileGroupIndex" : 0,
+			"path" : "src/net_eos/eos_backend.c",
 			"sourceGroupIndex" : 0
 		},
 		{

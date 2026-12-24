@@ -872,7 +872,9 @@ static void on_frame_flip(BBState *s, int mode) {
     }
     if (g_app.pending_match_start && bb_r32(s, BB_DATA_ADDR(0x52e68u)) != 0u) {
         g_app.pending_match_start = 0;
-        bb_w32(s, BB_DATA_ADDR(0x52ec4u), (g_app.pending_match_np >= 2) ? 1u : 0u);
+        /* Single full-screen camera + single HUD on every peer; direct N-player hook
+         * in rollback_bridge.c / _fplayerupdate maps slots 0..np-1 to inputs[slot]. */
+        bb_w32(s, BB_DATA_ADDR(0x52ec4u), 0u);
         s->sim_rng_state = g_app.pending_match_seed;
         bb_w32(s, BB_DATA_ADDR(0x52c70u), 2u); /* _vfadecomplete = 2 (exit menu loop) */
         if (s->ebp > 0x40u && s->ebp < s->mem_size) {
@@ -911,6 +913,7 @@ static void on_window_resize(int32_t w, int32_t h, void *user) {
     (void)user;
     if (w > 0 && h > 0 && gfx_is_initialized()) {
         gfx_resize(w, h);
+        plat_set_logical_size(w, h);
     }
 }
 

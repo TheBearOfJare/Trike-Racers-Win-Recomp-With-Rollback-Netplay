@@ -27,12 +27,65 @@ void rb_bridge_set_trace_enabled(int enabled) {
     g_rb_trace_enabled = enabled ? 1 : 0;
 }
 
+int rb_bridge_is_online(void) {
+    return (g_active_bridge && g_active_bridge->initialized && g_active_bridge->net_open) ? 1 : 0;
+}
+
+int rb_bridge_local_slot(void) {
+    return rb_bridge_is_online() ? g_active_bridge->rb.cfg.local_player : 0;
+}
+
+int rb_bridge_query_player_action(const BBState *s, int pnum_1based, int action) {
+    (void)s;
+    if (!rb_bridge_is_online()) return 0;
+    int slot = pnum_1based - 1;
+    if (slot < 0 || slot >= g_active_bridge->rb.num_players || slot >= RB_MAX_PLAYERS) return 0;
+    uint16_t b = g_active_bridge->last_inputs[slot].buttons;
+    switch (action) {
+        case 0: return (b & RB_BTN_ACCEL)  ? 1 : 0;
+        case 1: return (b & RB_BTN_RIGHT)  ? 1 : 0;
+        case 2: return (b & RB_BTN_BRAKE)  ? 1 : 0;
+        case 3: return (b & RB_BTN_LEFT)   ? 1 : 0;
+        case 4: return (b & RB_BTN_WEAPON) ? 1 : 0;
+        default: return 0;
+    }
+}
+
+int rb_bridge_is_local_player_obj(const BBState *s, uint32_t obj_addr) {
+    if (!rb_bridge_is_online()) return 1;
+    int ls = g_active_bridge->rb.cfg.local_player;
+    if (g_active_bridge->slot_map_ready && ls >= 0 && ls < RB_MAX_PLAYERS &&
+        g_active_bridge->slot_player_obj[ls] != 0u) {
+        return (obj_addr == g_active_bridge->slot_player_obj[ls]) ? 1 : 0;
+    }
+    if (s && obj_addr && obj_addr + 0x10u <= s->mem_size) {
+        uint32_t flds = bb_r32(s, obj_addr + BB_OBJ_OFF_FIELDS);
+        if (flds && flds + 0x0cu <= s->mem_size) {
+            return ((int32_t)bb_r32(s, flds + 0x08u) == (ls + 1)) ? 1 : 0;
+        }
+    }
+    return 0;
+}
+
 static void default_game_tick(BBState *s, BBWorld *w, int is_replay, void *user) {
     (void)w;
     (void)is_replay;
     (void)user;
+    uint32_t orig_v1 = 0u;
+    int swapped_v1 = 0;
+    if (g_active_bridge && g_active_bridge->net_open && g_active_bridge->slot_map_ready) {
+        int ls = g_active_bridge->rb.cfg.local_player;
+        if (ls >= 0 && ls < RB_MAX_PLAYERS && g_active_bridge->slot_player_obj[ls] != 0u) {
+            orig_v1 = bb_r32(s, BB_DATA_ADDR(0x52cfcu)); /* _vplayer1 */
+            bb_w32(s, BB_DATA_ADDR(0x52cfcu), g_active_bridge->slot_player_obj[ls]);
+            swapped_v1 = 1;
+        }
+    }
     bb_push32(s, 0u);
     bb_fn__fgameupdate(s);
+    if (swapped_v1) {
+        bb_w32(s, BB_DATA_ADDR(0x52cfcu), orig_v1);
+    }
     bb_world_update_world(g_hook_elapsed);
 }
 
@@ -174,13 +227,50 @@ static uint32_t fnv32_mix(uint32_t h, const void *data, size_t n) {
     return h;
 }
 
+static int is_descendant_of_cam(const BBWorld *w, int32_t ent_idx,
+                                int32_t cam1, int32_t cam1_piv,
+                                int32_t cam2, int32_t cam2_piv) {
+    if (ent_idx == cam1 || ent_idx == cam1_piv || ent_idx == cam2 || ent_idx == cam2_piv) {
+        return 1;
+    }
+    int32_t cur = w->entities[ent_idx].parent;
+    for (int depth = 0; depth < 16 && cur > 0 && cur <= w->entity_hwm; ++depth) {
+        if (cur == cam1 || cur == cam1_piv || cur == cam2 || cur == cam2_piv) {
+            return 1;
+        }
+        if (!w->entities[cur].used) break;
+        cur = w->entities[cur].parent;
+    }
+    return 0;
+}
+
 /* Canonical gameplay checksum: hashes RNG, virtual sim clock, and live entity
- * physics state while ignoring freed menu arena leftovers (str/obj/v/i HWMs). */
+ * physics state while ignoring freed menu arena leftovers (str/obj/v/i HWMs)
+ * and per-peer camera/HUD presentation hierarchies. */
 static uint32_t cb_state_checksum(void *user) {
     const TRRollbackBridge *br = (const TRRollbackBridge *)user;
     if (!br || !br->bb || !br->world) return 0u;
     const BBState *s = br->bb;
     const BBWorld *w = br->world;
+    int32_t cam1     = (int32_t)bb_r32(s, BB_DATA_ADDR(0x52c80u)); /* _vgamecamera */
+    int32_t cam1_piv = (int32_t)bb_r32(s, BB_DATA_ADDR(0x52c84u)); /* _vgamecamerapivot */
+    int32_t cam2     = (int32_t)bb_r32(s, BB_DATA_ADDR(0x52c88u)); /* _vgamecamera2 */
+    int32_t cam2_piv = (int32_t)bb_r32(s, BB_DATA_ADDR(0x52c8cu)); /* _vgamecamerapivot2 */
+    int32_t sky_ent  = (int32_t)bb_r32(s, BB_DATA_ADDR(0x52d64u)); /* _vworldsky (follows local cam) */
+    int32_t hud_pu0  = 0;
+    uint32_t gp_arr  = bb_r32(s, BB_DATA_ADDR(0x52c94u)); /* _agamepowerup */
+    if (gp_arr && gp_arr + 4u <= s->mem_size) {
+        uint32_t gp0 = bb_r32(s, gp_arr);
+        if (gp0 && gp0 + 4u <= s->mem_size) {
+            uint32_t gf = bb_r32(s, gp0);
+            if (gf && gf + 0x48u <= s->mem_size) {
+                uint32_t sp_ptr = bb_r32(s, gf + 0x44u);
+                if (sp_ptr && sp_ptr + 4u <= s->mem_size) {
+                    hud_pu0 = (int32_t)bb_r32(s, sp_ptr);
+                }
+            }
+        }
+    }
     uint32_t h = 2166136261u;
     h = fnv32_mix(h, &s->sim_rng_state, sizeof(s->sim_rng_state));
     h = fnv32_mix(h, &s->g_sim_time_ms, sizeof(s->g_sim_time_ms));
@@ -188,6 +278,9 @@ static uint32_t cb_state_checksum(void *user) {
     for (int32_t i = 1; i <= w->entity_hwm; ++i) {
         const BBEntity *e = &w->entities[i];
         if (!e->used) continue;
+        /* Skip cameras, skybox (follows local cam), & camera-attached HUD hierarchies */
+        if (e->kind == BB_ENT_CAMERA || i == sky_ent || (hud_pu0 > 0 && i == hud_pu0)) continue;
+        if (is_descendant_of_cam(w, i, cam1, cam1_piv, cam2, cam2_piv)) continue;
         h = fnv32_mix(h, &i, sizeof(i));
         h = fnv32_mix(h, &e->visible, sizeof(e->visible));
         h = fnv32_mix(h, &e->kind, sizeof(e->kind));
@@ -285,6 +378,32 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
         bb_w32(s, BB_DATA_ADDR(0x52970u), (uint32_t)s->sim_base_ms); /* _valphatimer */
         bb_w32(s, BB_DATA_ADDR(0x52978u), (uint32_t)s->sim_base_ms); /* _valphagadgettimer */
         bb_w32(s, BB_DATA_ADDR(0x52c64u), (uint32_t)s->sim_base_ms); /* _vfadetimer */
+
+        /* Assign deterministic online slot -> _tplayer mapping (identical on all peers).
+         * Slots 0..num_players-1 get pnum = 1..num_players; remaining racers stay AI (pnum = 0). */
+        br->saved_vplayer1 = bb_r32(s, BB_DATA_ADDR(0x52cfcu));
+        memset(br->slot_player_obj, 0, sizeof(br->slot_player_obj));
+        int mapped = 0;
+        uint32_t sent = BB_DATA_ADDR(0x53510u) + BB_TYPE_OFF_USED; /* _tplayer */
+        uint32_t cur  = bb_r32(s, sent + BB_OBJ_OFF_NEXT);
+        int guard = 0;
+        while (cur && cur != sent && cur + 0x14u <= s->mem_size &&
+               mapped < br->rb.num_players && mapped < RB_MAX_PLAYERS && guard++ < 16) {
+            uint32_t flds = bb_r32(s, cur + BB_OBJ_OFF_FIELDS);
+            if (flds && flds + 0x10u <= s->mem_size) {
+                br->slot_player_obj[mapped] = cur;
+                bb_w32(s, flds + 0x08u, (uint32_t)(mapped + 1)); /* pnum = 1..np */
+                mapped++;
+            }
+            cur = bb_r32(s, cur + BB_OBJ_OFF_NEXT);
+        }
+        br->slot_map_ready = (mapped > 0) ? 1 : 0;
+        if (g_rb_trace_enabled) {
+            fprintf(stderr, "[rb-slots] slot=%d np=%d mapped=%d v1=0x%08x\n",
+                    br->rb.cfg.local_player, br->rb.num_players, mapped,
+                    (unsigned)br->saved_vplayer1);
+            fflush(stderr);
+        }
         if (g_rb_trace_enabled) {
             fprintf(stderr,
                     "[rb-sync] start seed=0x%08x slot=%d np=%d game_port=%u sim=0x%016llx world=0x%08x ent=%d\n"
@@ -325,13 +444,31 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
          * a countdown step early or twice. */
         int32_t f = (int32_t)s->sim_tick;
         uint32_t ev = bb_r32(s, BB_DATA_ADDR(0x52cacu));
-        if (f < 250) {
+        if (f <= 250) {
             if (!is_replay &&
                 ((f == 50  && ev == 0u) ||
                  (f == 100 && ev == 1u) ||
                  (f == 150 && ev == 2u) ||
-                 (f == 200 && ev == 3u))) {
+                 (f == 200 && ev == 3u) ||
+                 (f == 250 && ev == 4u))) {
                 bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0u);
+                if (f == 250 && ev == 4u) {
+                    /* Explicitly hide startlight housing + bulbs so children don't linger */
+                    uint32_t sc_arr = bb_r32(s, BB_DATA_ADDR(0x52cbcu)); /* _astartlightcube */
+                    uint32_t sl_arr = bb_r32(s, BB_DATA_ADDR(0x52cccu)); /* _astartlight */
+                    if (sc_arr) {
+                        for (int k = 0; k <= 3; ++k) {
+                            int32_t h = (int32_t)bb_r32(s, sc_arr + (uint32_t)k * 4u);
+                            if (h > 0) bb_hide_entity(br->world, h);
+                        }
+                    }
+                    if (sl_arr) {
+                        for (int k = 0; k <= 2; ++k) {
+                            int32_t h = (int32_t)bb_r32(s, sl_arr + (uint32_t)k * 4u);
+                            if (h > 0) bb_hide_entity(br->world, h);
+                        }
+                    }
+                }
                 if (g_rb_trace_enabled) {
                     fprintf(stderr, "[rb-cd] slot=%d f=%d t=%d ev=%u rng=0x%08x\n",
                             br->rb.cfg.local_player, f, s->g_sim_time_ms,
@@ -556,12 +693,13 @@ RBInput rb_bridge_sample_local_input(int player_idx, const int32_t keys[5]) {
     return inp;
 }
 
-static void eos_bridge_pump(TRRollbackBridge *br, uint32_t now_ms) {
+static void eos_bridge_pump(TRRollbackBridge *br, uint32_t now_ms, int do_tick) {
     char from_puid[64];
     uint8_t buf[NET_MAX_PACKET_SIZE];
     size_t len = 0;
-    (void)now_ms;
-    eos_tick();
+    if (do_tick) {
+        eos_tick();
+    }
     while (eos_recv_packet(from_puid, sizeof(from_puid), buf, sizeof(buf), &len)) {
         NetPacket pkt;
         if (net_decode_packet(buf, len, &pkt) != NET_OK) continue;
@@ -582,9 +720,14 @@ static void eos_bridge_pump(TRRollbackBridge *br, uint32_t now_ms) {
                                                pkt.body.checksum.checksum);
             if (rc == RB_ERR_DESYNC && (uint32_t)(now_ms - br->last_perf_log_ms) >= 1000u) {
                 br->last_perf_log_ms = now_ms;
-                fprintf(stderr, "[rb-DESYNC] (EOS) f=%d conf=%d rb=%u desyncs=%u\n",
-                        br->rb.current_frame, br->rb.confirmed_frame,
-                        br->rb.stats.rollbacks, br->rb.stats.desyncs);
+                uint32_t local_cs = 0u;
+                (void)rb_get_confirmed_checksum(&br->rb, pkt.body.checksum.frame, &local_cs);
+                fprintf(stderr,
+                        "[rb-DESYNC] (EOS) f=%d cf=%d conf=%d rb=%u desyncs=%u local=0x%08x remote=0x%08x\n",
+                        br->rb.current_frame, pkt.body.checksum.frame,
+                        br->rb.confirmed_frame,
+                        br->rb.stats.rollbacks, br->rb.stats.desyncs,
+                        (unsigned)local_cs, (unsigned)pkt.body.checksum.checksum);
                 fflush(stderr);
             }
         }
@@ -645,7 +788,9 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
 
     if (br->use_eos) {
         static uint32_t s_last_eos_resend_ms = 0u;
-        eos_bridge_pump(br, now_ms);
+        uint32_t t_a = bb_plat_monotonic_ms();
+        eos_bridge_pump(br, now_ms, 1);
+        uint32_t t_b = bb_plat_monotonic_ms();
         if (rb_recommended_stall_frames(&br->rb) > 0) {
             /* Never let _fgamenew observe _vgamestarttimer == 0 while stalled! */
             if (br->bb && (int32_t)br->bb->sim_tick < 250) {
@@ -670,7 +815,11 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
         int rc = rb_add_local_input(&br->rb, *local_input);
         if (rc != RB_OK) return rc;
         eos_bridge_send_inputs(br, br->rb.last_local_submitted);
+        uint32_t t_c = bb_plat_monotonic_ms();
+        uint32_t prev_rb = br->rb.stats.rollbacks;
+        uint32_t prev_rep = br->rb.stats.replay_frames;
         rc = rb_step(&br->rb);
+        uint32_t t_d = bb_plat_monotonic_ms();
         if (rc == RB_OK && br->rb.confirmed_frame >= br->last_checksum_frame_sent + 10) {
             uint32_t cs = 0u;
             if (rb_get_confirmed_checksum(&br->rb, br->rb.confirmed_frame, &cs) == RB_OK) {
@@ -687,7 +836,18 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
                     (unsigned)br->last_inputs[1].buttons);
             fflush(stderr);
         }
-        eos_bridge_pump(br, now_ms);
+        eos_bridge_pump(br, now_ms, 0);
+        uint32_t t_e = bb_plat_monotonic_ms();
+        if (g_rb_trace_enabled && (uint32_t)(t_e - t_a) >= 20u) {
+            fprintf(stderr, "[rb-hitch] f=%d tot=%ums pump1=%ums send=%ums step=%ums pump2=%ums rb+%u rep+%u snap=%uKB\n",
+                    br->rb.current_frame,
+                    (unsigned)(t_e - t_a), (unsigned)(t_b - t_a), (unsigned)(t_c - t_b),
+                    (unsigned)(t_d - t_c), (unsigned)(t_e - t_d),
+                    (unsigned)(br->rb.stats.rollbacks - prev_rb),
+                    (unsigned)(br->rb.stats.replay_frames - prev_rep),
+                    (unsigned)(br->rb.stats.bytes_per_snapshot / 1024u));
+            fflush(stderr);
+        }
         return rc;
     }
 

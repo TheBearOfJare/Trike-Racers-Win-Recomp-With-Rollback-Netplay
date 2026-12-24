@@ -66,6 +66,9 @@ typedef struct TRRollbackBridge {
     uint32_t   last_perf_log_ms;
     int32_t    last_checksum_frame_sent;
     void      *trace_fp;
+    uint32_t   slot_player_obj[RB_MAX_PLAYERS];
+    int        slot_map_ready;
+    uint32_t   saved_vplayer1;
 } TRRollbackBridge;
 
 /* Compute a safe per-snapshot byte cap from live BBState + BBWorld sizes
@@ -90,6 +93,12 @@ int      rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32
 
 /* Bind the active bridge used by bb_game_tick_hook (NULL = direct passthrough). */
 void     rb_bridge_set_active(TRRollbackBridge *br);
+
+/* Direct N-player hook helpers for lifted game code (online rollback mode). */
+int      rb_bridge_is_online(void);
+int      rb_bridge_local_slot(void);
+int      rb_bridge_query_player_action(const BBState *s, int pnum_1based, int action);
+int      rb_bridge_is_local_player_obj(const BBState *s, uint32_t obj_addr);
 
 /* Enable/disable verbose rollback diagnostics and sync_trace_slot<N>.log output (--trace). */
 void     rb_bridge_set_trace_enabled(int enabled);
