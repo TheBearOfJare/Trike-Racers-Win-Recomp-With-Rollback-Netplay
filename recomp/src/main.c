@@ -179,6 +179,15 @@ static int parse_args(int argc, char **argv, AppOptions *o) {
 /* BBWorld -> GfxSceneProvider Adapter (transposes column-vec to row-vec!)    */
 /* -------------------------------------------------------------------------- */
 
+typedef struct SurfVertCache {
+    GfxVertex *verts;
+    uint32_t   cap;
+    uint32_t   vert_start;
+    uint32_t   vert_count;
+    uint32_t   version;
+    uint8_t    valid;
+} SurfVertCache;
+
 static struct {
     BBWorld        *world;
     GfxRenderItem  *items;
@@ -187,7 +196,51 @@ static struct {
     int32_t         surfs_cap;
     GfxVertex      *verts;
     int32_t         verts_cap;
+    SurfVertCache  *surf_cache;
+    int32_t         surf_cache_cap;
 } g_scene;
+
+static uint32_t pack_rgba(float r, float g, float b, float a);
+
+static const GfxVertex *get_cached_surface_verts(const BBWorld *w, int32_t sh, const BBSurface *sf) {
+    if (sh >= g_scene.surf_cache_cap) {
+        int32_t new_cap = sh + 256;
+        g_scene.surf_cache = (SurfVertCache *)realloc(
+            g_scene.surf_cache, (size_t)new_cap * sizeof(SurfVertCache));
+        memset(g_scene.surf_cache + g_scene.surf_cache_cap, 0,
+               (size_t)(new_cap - g_scene.surf_cache_cap) * sizeof(SurfVertCache));
+        g_scene.surf_cache_cap = new_cap;
+    }
+    SurfVertCache *sc = &g_scene.surf_cache[sh];
+    if (sc->valid && sc->version == sf->dirty_version &&
+        sc->vert_start == sf->vert_start && sc->vert_count == sf->vert_count) {
+        return sc->verts;
+    }
+    if (sf->vert_count > sc->cap) {
+        sc->cap = sf->vert_count + 32u;
+        sc->verts = (GfxVertex *)realloc(sc->verts, (size_t)sc->cap * sizeof(GfxVertex));
+    }
+    for (uint32_t vi = 0u; vi < sf->vert_count; ++vi) {
+        const BBVertex *bv = &w->vertices[sf->vert_start + vi];
+        GfxVertex *gv = &sc->verts[vi];
+        gv->x     = bv->x;
+        gv->y     = bv->y;
+        gv->z     = bv->z;
+        gv->nx    = bv->nx;
+        gv->ny    = bv->ny;
+        gv->nz    = bv->nz;
+        gv->color = pack_rgba(bv->r, bv->g, bv->b, bv->a);
+        gv->u0    = bv->u[0];
+        gv->v0    = bv->v[0];
+        gv->u1    = bv->u[1];
+        gv->v1    = bv->v[1];
+    }
+    sc->vert_start = sf->vert_start;
+    sc->vert_count = sf->vert_count;
+    sc->version    = sf->dirty_version;
+    sc->valid      = 1u;
+    return sc->verts;
+}
 
 static GfxMat4 bb_to_gfx_mat4(const BBMat4 *src) {
     GfxMat4 dst;
@@ -384,7 +437,7 @@ static GfxMat4 build_sprite_world(BBWorld *w, const BBEntity *e, float tween,
 static int32_t scene_get_render_items(void *user, float tween, const GfxRenderItem **out_items) {
     BBWorld *w = (BBWorld *)user;
     ensure_scene_buffers(w->entity_hwm + 1, w->surface_hwm + w->entity_hwm + 2,
-                         (int32_t)w->vert_hwm + (w->entity_hwm + 1) * 4 + 1);
+                         (w->entity_hwm + 1) * 4 + 1);
 
     /* Find primary camera transform for billboard sprites. */
     BBMat4 primary_cam = bb_mat4_identity();
@@ -479,28 +532,13 @@ static int32_t scene_get_render_items(void *user, float tween, const GfxRenderIt
             const BBSurface *sf = &w->surfaces[sh];
             if (sf->vert_count == 0u || sf->idx_count == 0u) continue;
 
-            GfxVertex *gv = &g_scene.verts[vert_n];
-            for (uint32_t vi = 0u; vi < sf->vert_count; ++vi) {
-                const BBVertex *bv = &w->vertices[sf->vert_start + vi];
-                gv[vi].x     = bv->x;
-                gv[vi].y     = bv->y;
-                gv[vi].z     = bv->z;
-                gv[vi].nx    = bv->nx;
-                gv[vi].ny    = bv->ny;
-                gv[vi].nz    = bv->nz;
-                gv[vi].color = pack_rgba(bv->r, bv->g, bv->b, bv->a);
-                gv[vi].u0    = bv->u[0];
-                gv[vi].v0    = bv->v[0];
-                gv[vi].u1    = bv->u[1];
-                gv[vi].v1    = bv->v[1];
-            }
-            vert_n += (int32_t)sf->vert_count;
+            const GfxVertex *gv = get_cached_surface_verts(w, sh, sf);
 
             GfxSurfaceDesc *gs = &g_scene.surfs[surf_n++];
             memset(gs, 0, sizeof(*gs));
             gs->mesh_id      = (uint32_t)i;
             gs->surface_id   = (uint32_t)sh;
-            gs->version      = sf->dirty_version + e->dirty_version;
+            gs->version      = sf->dirty_version;
             gs->vertices     = gv;
             gs->vertex_count = sf->vert_count;
             gs->indices      = &w->indices[sf->idx_start];

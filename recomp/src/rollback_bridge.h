@@ -65,6 +65,7 @@ typedef struct TRRollbackBridge {
     int        has_static_baseline;
     uint32_t   last_perf_log_ms;
     int32_t    last_checksum_frame_sent;
+    void      *trace_fp;
 } TRRollbackBridge;
 
 /* Compute a safe per-snapshot byte cap from live BBState + BBWorld sizes

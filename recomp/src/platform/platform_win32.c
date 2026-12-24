@@ -1123,6 +1123,12 @@ void plat_set_player_keys(int player, const int32_t keys[PLAT_PLAYER_KEY_COUNT])
     memcpy(g_plat.ov[player].keys, keys, sizeof(g_plat.ov[player].keys));
 }
 
+static int g_override_joy_enabled = 1;
+
+void plat_set_override_joy_enabled(int enabled) {
+    g_override_joy_enabled = enabled ? 1 : 0;
+}
+
 void plat_set_input_override(int player, int enabled, uint32_t buttons_mask,
                              int8_t steer, int8_t throttle) {
     PlayerOverrideState *ov;
@@ -1415,13 +1421,16 @@ static uint32_t override_button_mask_for_joy(int32_t button) {
 
 int32_t bb_plat_joy_type(int32_t port) {
     if (port < 0 || port >= TR_XINPUT_MAX_PORTS) return 0;
-    if (port < PLAT_MAX_PLAYERS && g_plat.ov[port].enabled) return 1; /* digital/analog pad */
+    if (port < PLAT_MAX_PLAYERS && g_plat.ov[port].enabled) {
+        return g_override_joy_enabled ? 1 : 0;
+    }
     return g_plat.pads[port].connected ? 1 : 0;
 }
 
 int32_t bb_plat_joy_down(int32_t button, int32_t port) {
     if (port < 0 || port >= TR_XINPUT_MAX_PORTS || button < 1 || button > TR_JOY_BUTTONS) return 0;
     if (port < PLAT_MAX_PLAYERS && g_plat.ov[port].enabled) {
+        if (!g_override_joy_enabled) return 0;
         uint32_t mask = override_button_mask_for_joy(button);
         return (g_plat.ov[port].buttons & mask) ? 1 : 0;
     }
@@ -1432,6 +1441,7 @@ int32_t bb_plat_joy_hit(int32_t button, int32_t port) {
     int32_t c;
     if (port < 0 || port >= TR_XINPUT_MAX_PORTS || button < 1 || button > TR_JOY_BUTTONS) return 0;
     if (port < PLAT_MAX_PLAYERS && g_plat.ov[port].enabled) {
+        if (!g_override_joy_enabled) return 0;
         uint32_t mask = override_button_mask_for_joy(button);
         int cur  = (g_plat.ov[port].buttons & mask) ? 1 : 0;
         int prev = (g_plat.ov[port].prev_buttons & mask) ? 1 : 0;
@@ -1445,6 +1455,7 @@ int32_t bb_plat_joy_hit(int32_t button, int32_t port) {
 int32_t bb_plat_joy_x_dir(int32_t port) {
     if (port < 0 || port >= TR_XINPUT_MAX_PORTS) return 0;
     if (port < PLAT_MAX_PLAYERS && g_plat.ov[port].enabled) {
+        if (!g_override_joy_enabled) return 0;
         const PlayerOverrideState *ov = &g_plat.ov[port];
         if (ov->steer < -32 || (ov->buttons & PLAT_BTN_LEFT))  return -1;
         if (ov->steer >  32 || (ov->buttons & PLAT_BTN_RIGHT)) return  1;
@@ -1456,6 +1467,7 @@ int32_t bb_plat_joy_x_dir(int32_t port) {
 int32_t bb_plat_joy_y_dir(int32_t port) {
     if (port < 0 || port >= TR_XINPUT_MAX_PORTS) return 0;
     if (port < PLAT_MAX_PLAYERS && g_plat.ov[port].enabled) {
+        if (!g_override_joy_enabled) return 0;
         const PlayerOverrideState *ov = &g_plat.ov[port];
         /* Blitz3D JoyYDir: -1 = up/accelerate, +1 = down/brake */
         if (ov->throttle >  32 || (ov->buttons & PLAT_BTN_ACCEL)) return -1;

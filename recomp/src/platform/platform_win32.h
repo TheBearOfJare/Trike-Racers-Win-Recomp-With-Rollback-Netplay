@@ -216,6 +216,7 @@ void     plat_set_player_keys(int player, const int32_t keys[PLAT_PLAYER_KEY_COU
  * the deterministic state from (buttons_mask, steer, throttle), never live OS input. */
 void     plat_set_input_override(int player, int enabled, uint32_t buttons_mask,
                                  int8_t steer, int8_t throttle);
+void     plat_set_override_joy_enabled(int enabled);
 void     plat_clear_input_overrides(void);
 int      plat_is_input_override_active(void);
 

@@ -197,6 +197,60 @@ static uint32_t cb_state_checksum(void *user) {
     return h;
 }
 
+static uint32_t cb_state_checksum(void *user);
+
+static void write_sync_trace_line(TRRollbackBridge *br, const BBState *s, int32_t f,
+                                  const RBInput inputs[RB_MAX_PLAYERS], int is_replay) {
+    FILE *fp = (FILE *)br->trace_fp;
+    if (!fp) return;
+    if (!is_replay) {
+        if (f > 400 && f <= 3000 && (f % 5) != 0) return;
+        if (f > 3000 && (f % 25) != 0) return;
+    } else if (f > 600) {
+        return;
+    }
+
+    uint32_t cd_timer = bb_r32(s, BB_DATA_ADDR(0x52ca4u));
+    uint32_t game_ev  = bb_r32(s, BB_DATA_ADDR(0x52cacu));
+    uint32_t cs = cb_state_checksum(br);
+    fprintf(fp, "%sf=%05d t=%d rng=0x%08x cd=0x%x ev=%u cs=0x%08x b=%02x,%02x st=%d,%d th=%d,%d rb=%u rep=%u",
+            is_replay ? "[RB] " : "",
+            f, s->g_sim_time_ms, (unsigned)s->sim_rng_state, (unsigned)cd_timer,
+            (unsigned)game_ev, (unsigned)cs,
+            (unsigned)inputs[0].buttons, (unsigned)inputs[1].buttons,
+            (int)inputs[0].steer, (int)inputs[1].steer,
+            (int)inputs[0].throttle, (int)inputs[1].throttle,
+            (unsigned)br->rb.stats.rollbacks, (unsigned)br->rb.stats.replay_frames);
+
+    uint32_t sent = BB_DATA_ADDR(0x53510u) + BB_TYPE_OFF_USED; /* _tplayer */
+    uint32_t cur  = bb_r32(s, sent + BB_OBJ_OFF_NEXT);
+    int guard = 0;
+    const BBWorld *w = br->world;
+    while (cur && cur != sent && cur + 0x14u <= s->mem_size && guard++ < 8) {
+        uint32_t flds = bb_r32(s, cur + BB_OBJ_OFF_FIELDS);
+        if (flds && flds + 0x60u <= s->mem_size) {
+            int32_t pnum = (int32_t)bb_r32(s, flds + 0x08u);
+            int32_t ent  = (int32_t)bb_r32(s, flds + 0x10u);
+            float vx = bb_rf32(s, flds + 0x50u);
+            float vy = bb_rf32(s, flds + 0x54u);
+            float vz = bb_rf32(s, flds + 0x58u);
+            if (w && ent > 0 && ent <= w->entity_hwm && w->entities[ent].used) {
+                const BBEntity *e = &w->entities[ent];
+                fprintf(fp, " | P%d(e%d):pos=%.3f,%.3f,%.3f ry=%.2f v=%.4f,%.4f,%.4f hc=%d",
+                        pnum, ent, e->pos.x, e->pos.y, e->pos.z, e->rot.y,
+                        vx, vy, vz, e->hit_count);
+            } else {
+                fprintf(fp, " | P%d(e%d):v=%.4f,%.4f,%.4f", pnum, ent, vx, vy, vz);
+            }
+        }
+        cur = bb_r32(s, cur + BB_OBJ_OFF_NEXT);
+    }
+    fputc('\n', fp);
+    if (is_replay || f <= 260 || (f % 25) == 0) {
+        fflush(fp);
+    }
+}
+
 static size_t cb_save_state(void *user, uint8_t *dst, size_t cap) {
     return rb_bridge_save((const TRRollbackBridge *)user, dst, cap);
 }
@@ -217,8 +271,10 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
          * same virtual clock and match seed. */
         s->sim_rng_state = br->net.match_seed ? br->net.match_seed : s->sim_rng_state;
         s->g_sim_time_ms = s->sim_base_ms;
+        s->sim_tick      = 0u;
         bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0x7FFFFFFFu); /* _vgamestarttimer: lock to sim ticks */
         bb_w32(s, BB_DATA_ADDR(0x52ca8u), 0x7FFFFFFFu); /* _vgameendtimer: lock to sim ticks */
+        bb_w32(s, BB_DATA_ADDR(0x52cacu), 0u);          /* _vgameevent: start at 0 on both peers */
         fprintf(stderr,
                 "[rb-sync] start seed=0x%08x slot=%d np=%d game_port=%u sim=0x%016llx world=0x%08x ent=%d\n"
                 "[rb-dump] arenas data=%u obj=%u arr=%u str=%u heap=%u | world br=%d sf=%d v=%u i=%u tr=%d cp=%d dirty=%u\n",
@@ -235,15 +291,42 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
                 br->world->terrain_hwm, br->world->coll_pair_count,
                 (unsigned)br->world->global_dirty_version);
         fflush(stderr);
+        if (!br->trace_fp && br->rb.num_players >= 2 && br->tick_fn == default_game_tick) {
+            char tpath[128];
+            FILE *fp = NULL;
+            sprintf_s(tpath, sizeof(tpath), "sync_trace_slot%d.log", br->rb.cfg.local_player);
+            if (fopen_s(&fp, tpath, "w") == 0 && fp) {
+                br->trace_fp = fp;
+                fprintf(fp, "# seed=0x%08x slot=%d np=%d use_eos=%d\n",
+                        (unsigned)s->sim_rng_state, br->rb.cfg.local_player,
+                        br->rb.num_players, br->use_eos);
+                fflush(fp);
+                fprintf(stderr, "[rb-trace] Writing player state trace to %s\n", tpath);
+                fflush(stderr);
+            }
+        }
     }
     if (br->net_open) {
-        /* Drive _fgamenew's 1-second countdown transitions deterministically at
-         * frames 50, 100, 150, 200, 250 instead of unsynced wall-clock MilliSecs(). */
-        int32_t f = br->rb.current_frame;
-        if (f == 50 || f == 100 || f == 150 || f == 200 || f == 250) {
-            bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0u);
-        } else if (f < 250) {
-            bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0x7FFFFFFFu);
+        /* Drive _fgamenew's 1-second countdown transitions deterministically using
+         * s->sim_tick (NOT rb.current_frame), and gate each step on the expected
+         * _vgameevent value so neither stalls nor rollback replays can ever advance
+         * a countdown step early or twice. */
+        int32_t f = (int32_t)s->sim_tick;
+        uint32_t ev = bb_r32(s, BB_DATA_ADDR(0x52cacu));
+        if (f < 250) {
+            if (!is_replay &&
+                ((f == 50  && ev == 0u) ||
+                 (f == 100 && ev == 1u) ||
+                 (f == 150 && ev == 2u) ||
+                 (f == 200 && ev == 3u))) {
+                bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0u);
+                fprintf(stderr, "[rb-cd] slot=%d f=%d t=%d ev=%u rng=0x%08x\n",
+                        br->rb.cfg.local_player, f, s->g_sim_time_ms,
+                        (unsigned)ev, (unsigned)s->sim_rng_state);
+                fflush(stderr);
+            } else {
+                bb_w32(s, BB_DATA_ADDR(0x52ca4u), 0x7FFFFFFFu);
+            }
         }
     }
     s->in_sim_step = 1u;
@@ -263,6 +346,12 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
             }
             /* Both _aplayerkey and plat_set_player_keys use {0=UP, 1=RIGHT, 2=DOWN, 3=LEFT, 4=FIRE}. */
             plat_set_player_keys(p, pkeys);
+            if (br->net_open && br->rb.current_frame == 0 && !is_replay) {
+                fprintf(stderr, "[rb-keys] slot=%d p=%d keys=[%d,%d,%d,%d,%d]\n",
+                        br->rb.cfg.local_player, p,
+                        pkeys[0], pkeys[1], pkeys[2], pkeys[3], pkeys[4]);
+                fflush(stderr);
+            }
         }
         s->inputs[p].buttons  = (uint8_t)(inputs[p].buttons & 0xFFu);
         s->inputs[p].steer    = inputs[p].steer;
@@ -270,15 +359,30 @@ static void cb_step_frame(void *user, const RBInput inputs[RB_MAX_PLAYERS], int 
         plat_set_input_override(p, 1, inputs[p].buttons, inputs[p].steer, inputs[p].throttle);
     }
 
+    /* Route P1/P2 strictly through per-player KeyDown(PlayerKey[p,*]) during
+     * rollback simulation so shared default joy_port=0 never leaks P0 to P1. */
+    uint32_t ctrl_data = bb_r32(s, BB_DATA_ADDR(0x52918u)); /* _aplayercontrol */
+    if (ctrl_data != 0u) {
+        bb_w32(s, ctrl_data + 0u, 0u);
+        bb_w32(s, ctrl_data + 4u, 0u);
+    }
+    plat_set_override_joy_enabled(0);
+
     audio_set_suppressed(is_replay ? 1 : 0);
     gfx_set_replay(is_replay ? 1 : 0);
 
+    int32_t trace_frame = (int32_t)s->sim_tick;
     if (br->tick_fn) {
         br->tick_fn(s, br->world, is_replay, br->tick_user);
     }
 
+    if (br->net_open && br->trace_fp) {
+        write_sync_trace_line(br, s, trace_frame, inputs, is_replay);
+    }
+
     gfx_set_replay(0);
     audio_set_suppressed(0);
+    plat_set_override_joy_enabled(1);
     plat_clear_input_overrides();
 
     s->in_sim_step = prev_sim;
@@ -388,6 +492,10 @@ int rb_bridge_init(TRRollbackBridge *br, BBState *bb, BBWorld *world,
 
 void rb_bridge_shutdown(TRRollbackBridge *br) {
     if (!br) return;
+    if (br->trace_fp) {
+        fclose((FILE *)br->trace_fp);
+        br->trace_fp = NULL;
+    }
     if (br->net_open) {
         net_udp_close(&br->net);
         br->net_open = 0;
@@ -522,16 +630,25 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
     if (!br || !br->initialized || !local_input) return RB_ERR_INVALID_ARG;
 
     if (br->use_eos) {
+        static uint32_t s_last_eos_resend_ms = 0u;
         eos_bridge_pump(br, now_ms);
         if (rb_recommended_stall_frames(&br->rb) > 0) {
+            /* Never let _fgamenew observe _vgamestarttimer == 0 while stalled! */
+            if (br->bb && (int32_t)br->bb->sim_tick < 250) {
+                bb_w32(br->bb, BB_DATA_ADDR(0x52ca4u), 0x7FFFFFFFu);
+            }
             if ((uint32_t)(now_ms - br->last_perf_log_ms) >= 1000u) {
                 br->last_perf_log_ms = now_ms;
-                fprintf(stderr, "[eos-rb] waiting f=%d conf=%d peer=%s\n",
+                fprintf(stderr, "[eos-rb] waiting f=%d conf=%d peer=%s b=[0x%02x,0x%02x]\n",
                         br->rb.current_frame, br->rb.confirmed_frame,
-                        br->eos_peer_puid[0] ? br->eos_peer_puid : "(none)");
+                        br->eos_peer_puid[0] ? br->eos_peer_puid : "(none)",
+                        (unsigned)br->last_inputs[0].buttons,
+                        (unsigned)br->last_inputs[1].buttons);
                 fflush(stderr);
             }
-            if (br->rb.last_local_submitted >= 0) {
+            if (br->rb.last_local_submitted >= 0 &&
+                (uint32_t)(now_ms - s_last_eos_resend_ms) >= 40u) {
+                s_last_eos_resend_ms = now_ms;
                 eos_bridge_send_inputs(br, br->rb.last_local_submitted);
             }
             return 1;
@@ -548,10 +665,12 @@ int rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32_t no
             }
         }
         if (rc == RB_OK && br->rb.current_frame > 0 && (br->rb.current_frame % 150) == 0) {
-            fprintf(stderr, "[rb-sync] (EOS) f=%d conf=%d rb=%u rep=%u desyncs=%u rng=0x%08x\n",
+            fprintf(stderr, "[rb-sync] (EOS) f=%d conf=%d rb=%u rep=%u desyncs=%u rng=0x%08x b=[0x%02x,0x%02x]\n",
                     br->rb.current_frame, br->rb.confirmed_frame,
                     br->rb.stats.rollbacks, br->rb.stats.replay_frames,
-                    br->rb.stats.desyncs, (unsigned)br->bb->sim_rng_state);
+                    br->rb.stats.desyncs, (unsigned)br->bb->sim_rng_state,
+                    (unsigned)br->last_inputs[0].buttons,
+                    (unsigned)br->last_inputs[1].buttons);
             fflush(stderr);
         }
         eos_bridge_pump(br, now_ms);
