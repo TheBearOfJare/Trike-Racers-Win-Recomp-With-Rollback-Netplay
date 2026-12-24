@@ -17,8 +17,19 @@ extern "C" {
 #define NET_DISCOVERY_PORT    7001u
 #define NET_MAX_PACKET_SIZE   512u
 #define NET_NAME_LEN          32u
+#define NET_PLAYER_NAME_MAX   5u
+#define NET_STAGE_COUNT       11u
 #define NET_MAX_LOBBIES       16u
 #define NET_BEACON_STALE_MS   4000u
+
+/* Match modes chosen on the Stage Select screen */
+#define NET_MATCH_SINGLE      0u /* single picked stage */
+#define NET_MATCH_GRAND_PRIX  1u /* all 11 stages in order */
+#define NET_MATCH_RANDOM      2u /* X random stages */
+
+/* Lobby room sub-phases */
+#define NET_LOBBY_PHASE_ROOM         0u /* join / ready screen */
+#define NET_LOBBY_PHASE_STAGE_SELECT 1u /* stage / mode select screen */
 
 /* Wire packet types */
 #define NET_PKT_HELLO         1u
@@ -168,11 +179,15 @@ typedef struct NetPacket {
             uint8_t      max_players;
             uint8_t      in_race;
             uint8_t      assigned_slot;
+            uint8_t      phase;       /* NET_LOBBY_PHASE_* */
+            uint8_t      match_mode;  /* NET_MATCH_* */
+            uint8_t      stage_count; /* 1..NET_STAGE_COUNT */
             NetLobbySlot slots[NET_MAX_PLAYERS];
         } lobby_state;
         struct {
             uint8_t player_slot;
             uint8_t ready;
+            char    player_name[NET_NAME_LEN];
         } lobby_ready;
         struct {
             uint32_t match_seed;
@@ -181,6 +196,8 @@ typedef struct NetPacket {
             uint8_t  assigned_slot;
             uint8_t  rollback_window;
             uint8_t  input_delay;
+            uint8_t  match_mode;  /* NET_MATCH_* */
+            uint8_t  stage_count; /* 1..NET_STAGE_COUNT */
         } match_start;
     } body;
 } NetPacket;
@@ -206,6 +223,9 @@ typedef struct NetUdp {
     int         num_players;
     int         max_players;
     int         track_index;
+    int         lobby_phase;  /* NET_LOBBY_PHASE_* */
+    int         match_mode;   /* NET_MATCH_* */
+    int         stage_count;  /* 1..NET_STAGE_COUNT */
     int         in_race;
     uint8_t     match_rollback_window;
     uint8_t     match_input_delay;
@@ -280,6 +300,13 @@ int  net_udp_send_lobby_ready(NetUdp *net, int ready);
 int  net_udp_send_lobby_state(NetUdp *net);
 int  net_udp_send_match_start(NetUdp *net, uint32_t seed, int track_index,
                               uint8_t rollback_window, uint8_t input_delay);
+
+/* Stage playlist & Grand Prix scoring helpers (deterministic across all peers) */
+void net_clamp_player_name(const char *src, char dst[NET_NAME_LEN]);
+void net_build_stage_playlist(int match_mode, int selected_track, int requested_count,
+                              uint32_t seed, uint8_t out_playlist[NET_STAGE_COUNT],
+                              int *out_count);
+int  net_gp_points_for_place(int place_1based);
 
 /* Non-blocking receive (returns 1 if a valid packet was decoded, 0 if no data, <0 on error) */
 int net_udp_poll(NetUdp *net, NetPacket *out_pkt);

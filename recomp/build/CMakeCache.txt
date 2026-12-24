@@ -15,7 +15,7 @@
 ########################
 
 //Build standalone subsystem unit tests
-BB_BUILD_TESTS:BOOL=OFF
+BB_BUILD_TESTS:BOOL=ON
 
 //Enable Epic Online Services Lobbies + P2P Relay
 BB_ENABLE_EOS:BOOL=ON

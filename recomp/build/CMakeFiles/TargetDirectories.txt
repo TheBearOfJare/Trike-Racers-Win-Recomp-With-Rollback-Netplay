@@ -1,3 +1,9 @@
 C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/TrikeRacersRecomp.dir
+C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/asset_test.dir
+C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/world_test.dir
+C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/platform_test.dir
+C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/rollback_test.dir
+C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/gfx_test.dir
+C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/file_test.dir
 C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/edit_cache.dir
 C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build/CMakeFiles/rebuild_cache.dir

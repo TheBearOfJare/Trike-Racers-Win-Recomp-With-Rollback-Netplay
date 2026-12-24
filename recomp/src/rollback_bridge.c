@@ -239,6 +239,9 @@ static int is_descendant_of_cam(const BBWorld *w, int32_t ent_idx,
             return 1;
         }
         if (!w->entities[cur].used) break;
+        if (w->entities[cur].kind == BB_ENT_CAMERA) {
+            return 1;
+        }
         cur = w->entities[cur].parent;
     }
     return 0;
@@ -274,7 +277,6 @@ static uint32_t cb_state_checksum(void *user) {
     uint32_t h = 2166136261u;
     h = fnv32_mix(h, &s->sim_rng_state, sizeof(s->sim_rng_state));
     h = fnv32_mix(h, &s->g_sim_time_ms, sizeof(s->g_sim_time_ms));
-    h = fnv32_mix(h, &w->entity_hwm, sizeof(w->entity_hwm));
     for (int32_t i = 1; i <= w->entity_hwm; ++i) {
         const BBEntity *e = &w->entities[i];
         if (!e->used) continue;

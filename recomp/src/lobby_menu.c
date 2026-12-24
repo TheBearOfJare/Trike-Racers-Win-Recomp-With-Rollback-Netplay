@@ -18,7 +18,8 @@
 enum {
     SCR_BROWSER = 0,
     SCR_HOST_SETUP = 1,
-    SCR_ROOM = 2
+    SCR_ROOM = 2,
+    SCR_STAGE_SELECT = 3
 };
 
 enum {
@@ -66,6 +67,10 @@ void lobby_load_config(const char *save_dir, const char *url_override, LobbyDisc
             } else if (strncmp(line, "heartbeat_ms=", 13) == 0) {
                 int v = atoi(line + 13);
                 if (v >= 2000 && v <= 120000) out->heartbeat_ms = (uint32_t)v;
+            } else if (strncmp(line, "player_name=", 12) == 0) {
+                char clamped[NET_NAME_LEN];
+                net_clamp_player_name(line + 12, clamped);
+                strncpy_s(out->player_name, sizeof(out->player_name), clamped, _TRUNCATE);
             }
         }
         fclose(f);
@@ -73,6 +78,26 @@ void lobby_load_config(const char *save_dir, const char *url_override, LobbyDisc
 
     if (url_override && url_override[0]) {
         strncpy_s(out->base_url, sizeof(out->base_url), url_override, _TRUNCATE);
+    }
+}
+
+void lobby_save_player_name(const char *save_dir, const LobbyDiscoveryConfig *cfg, const char *player_name) {
+    char path[512];
+    char clamped[NET_NAME_LEN];
+    FILE *f;
+    net_clamp_player_name(player_name && player_name[0] ? player_name : "RACER", clamped);
+    if (save_dir && save_dir[0]) {
+        sprintf_s(path, sizeof(path), "%s\\lobby.ini", save_dir);
+    } else {
+        strcpy_s(path, sizeof(path), "recomp_save\\lobby.ini");
+    }
+    if (fopen_s(&f, path, "w") == 0 && f) {
+        if (cfg && cfg->base_url[0]) {
+            fprintf(f, "discovery_url=%s\n", cfg->base_url);
+        }
+        fprintf(f, "heartbeat_ms=%u\n", (unsigned)(cfg && cfg->heartbeat_ms >= 2000u ? cfg->heartbeat_ms : 15000u));
+        fprintf(f, "player_name=%s\n", clamped);
+        fclose(f);
     }
 }
 
@@ -461,6 +486,9 @@ static void eos_broadcast_lobby_state(const NetUdp *game, char eos_peer_puids[NE
     pkt.body.lobby_state.num_players = (uint8_t)net_udp_active_peer_count(game);
     pkt.body.lobby_state.max_players = (uint8_t)game->max_players;
     pkt.body.lobby_state.in_race = (uint8_t)(game->in_race ? 1 : 0);
+    pkt.body.lobby_state.phase = (uint8_t)game->lobby_phase;
+    pkt.body.lobby_state.match_mode = (uint8_t)game->match_mode;
+    pkt.body.lobby_state.stage_count = (uint8_t)(game->stage_count > 0 ? game->stage_count : 1);
     for (int i = 0; i < (int)NET_MAX_PLAYERS; ++i) {
         pkt.body.lobby_state.slots[i].active = game->peers[i].active;
         pkt.body.lobby_state.slots[i].ready  = game->peers[i].ready;
@@ -488,6 +516,8 @@ static void eos_broadcast_match_start(const NetUdp *game, char eos_peer_puids[NE
     pkt.body.match_start.num_players = (uint8_t)net_udp_active_peer_count(game);
     pkt.body.match_start.rollback_window = RB_DEFAULT_ROLLBACK;
     pkt.body.match_start.input_delay = RB_DEFAULT_INPUT_DELAY;
+    pkt.body.match_start.match_mode = (uint8_t)game->match_mode;
+    pkt.body.match_start.stage_count = (uint8_t)(game->stage_count > 0 ? game->stage_count : 1);
     for (int i = 1; i < (int)NET_MAX_PLAYERS; ++i) {
         if (game->peers[i].active && eos_peer_puids[i][0]) {
             pkt.body.match_start.assigned_slot = (uint8_t)i;
@@ -528,9 +558,9 @@ static void eos_pump_room_packets(NetUdp *game, char eos_peer_puids[NET_MAX_PLAY
                     game->peers[slot].active = 1;
                     game->peers[slot].ready = 0;
                     game->peers[slot].last_rx_ms = now_ms;
-                    strncpy_s(game->peers[slot].name, sizeof(game->peers[slot].name),
-                              pkt.body.lobby_join.player_name[0] ? pkt.body.lobby_join.player_name : "Racer",
-                              _TRUNCATE);
+                    net_clamp_player_name(
+                        pkt.body.lobby_join.player_name[0] ? pkt.body.lobby_join.player_name : "RACER",
+                        game->peers[slot].name);
                     strncpy_s(eos_peer_puids[slot], sizeof(eos_peer_puids[slot]), from_puid, _TRUNCATE);
                     game->num_players = net_udp_active_peer_count(game);
                     eos_broadcast_lobby_state(game, eos_peer_puids);
@@ -547,6 +577,9 @@ static void eos_pump_room_packets(NetUdp *game, char eos_peer_puids[NET_MAX_PLAY
                     if (game->peers[i].active && strcmp(eos_peer_puids[i], from_puid) == 0) {
                         game->peers[i].ready = pkt.body.lobby_ready.ready ? 1 : 0;
                         game->peers[i].last_rx_ms = now_ms;
+                        if (pkt.body.lobby_ready.player_name[0]) {
+                            net_clamp_player_name(pkt.body.lobby_ready.player_name, game->peers[i].name);
+                        }
                         eos_broadcast_lobby_state(game, eos_peer_puids);
                         break;
                     }
@@ -560,6 +593,10 @@ static void eos_pump_room_packets(NetUdp *game, char eos_peer_puids[NET_MAX_PLAY
                 game->num_players = pkt.body.lobby_state.num_players;
                 game->max_players = pkt.body.lobby_state.max_players;
                 game->in_race     = pkt.body.lobby_state.in_race;
+                game->lobby_phase = pkt.body.lobby_state.phase;
+                game->match_mode  = pkt.body.lobby_state.match_mode;
+                game->stage_count = pkt.body.lobby_state.stage_count > 0
+                                        ? pkt.body.lobby_state.stage_count : 1;
                 game->local_slot  = pkt.body.lobby_state.assigned_slot;
                 for (int i = 0; i < (int)NET_MAX_PLAYERS; ++i) {
                     game->peers[i].active = pkt.body.lobby_state.slots[i].active;
@@ -568,13 +605,19 @@ static void eos_pump_room_packets(NetUdp *game, char eos_peer_puids[NET_MAX_PLAY
                               pkt.body.lobby_state.slots[i].name, _TRUNCATE);
                 }
                 if (status_msg && status_cap > 0) {
-                    strcpy_s(status_msg, status_cap, "Connected to EOS lobby - click READY");
+                    strcpy_s(status_msg, status_cap,
+                             game->lobby_phase == (int)NET_LOBBY_PHASE_STAGE_SELECT
+                                 ? "Host is choosing stage / mode..."
+                                 : "Connected to EOS lobby - click READY");
                 }
             } else if (pkt.type == NET_PKT_MATCH_START) {
                 game->match_seed  = pkt.body.match_start.match_seed;
                 game->track_index = pkt.body.match_start.track_index;
                 game->num_players = pkt.body.match_start.num_players;
                 game->local_slot  = pkt.body.match_start.assigned_slot;
+                game->match_mode  = pkt.body.match_start.match_mode;
+                game->stage_count = pkt.body.match_start.stage_count > 0
+                                        ? pkt.body.match_start.stage_count : 1;
                 game->state       = NET_STATE_CONNECTED;
                 if (out_start_join) *out_start_join = 1;
                 fprintf(stderr, "[eos-lobby] MATCH_START received slot=%d seed=0x%08x\n",
@@ -602,6 +645,10 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     int use_directory = 0;
     int max_players = (opts && opts->max_players >= 2 && opts->max_players <= 8) ? opts->max_players : 8;
     int track_index = 0;
+    int match_mode = (int)NET_MATCH_SINGLE;
+    int random_count = 3;
+    int host_edit_field = 0; /* 0 = lobby_name, 1 = player_name */
+    int browser_edit_name = 0;
     int game_port = (opts && opts->game_port > 0) ? (int)opts->game_port : 7000;
     int eos_active = 0;
     int eos_searched_once = 0;
@@ -634,7 +681,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     dir_lobby_id[0] = '\0';
     joined_host_ip[0] = '\0';
     strcpy_s(lobby_name, sizeof(lobby_name), "Trike LAN");
-    strcpy_s(player_name, sizeof(player_name), "Racer");
+    strcpy_s(player_name, sizeof(player_name), "RACER");
     strcpy_s(status_msg, sizeof(status_msg), "Game UDP 7000 | LAN discovery UDP 7001");
 
     if (eos_is_compiled_in()) {
@@ -646,7 +693,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 eos_active = 1;
             }
             if (ecfg.display_name[0]) {
-                strncpy_s(player_name, sizeof(player_name), ecfg.display_name, _TRUNCATE);
+                net_clamp_player_name(ecfg.display_name, player_name);
             }
         }
     }
@@ -654,6 +701,9 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     lobby_load_config(opts ? opts->save_dir : NULL,
                       opts ? opts->discovery_url : NULL,
                       &dcfg);
+    if (dcfg.player_name[0]) {
+        net_clamp_player_name(dcfg.player_name, player_name);
+    }
     use_directory = dcfg.base_url[0] ? 1 : 0;
 
     if (net_udp_open_discovery(&disc, NET_DISCOVERY_PORT) == NET_OK) {
@@ -710,7 +760,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 }
                 eos_get_search_results(&eos_list);
             }
-            if (screen == SCR_ROOM && eos_room_open) {
+            if ((screen == SCR_ROOM || screen == SCR_STAGE_SELECT) && eos_room_open) {
                 int start_join = 0;
                 if (game.is_host) {
                     if (!eos_peer_puids[0][0] && eos_get_local_puid()[0]) {
@@ -732,9 +782,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                         jp.type = NET_PKT_LOBBY_JOIN;
                         jp.version = NET_WIRE_VERSION;
                         jp.body.lobby_join.nonce = now_ms;
-                        strncpy_s(jp.body.lobby_join.player_name,
-                                  sizeof(jp.body.lobby_join.player_name),
-                                  player_name, _TRUNCATE);
+                        net_clamp_player_name(player_name, jp.body.lobby_join.player_name);
                         eos_send_net_pkt(joined_host_puid, &jp, 1);
                         last_eos_join_ms = now_ms;
                         fprintf(stderr, "[eos-lobby] Sent LOBBY_JOIN to host\n");
@@ -743,6 +791,13 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 }
                 eos_pump_room_packets(&game, eos_peer_puids, now_ms, &start_join,
                                       status_msg, sizeof(status_msg));
+                if (!game.is_host) {
+                    if (game.lobby_phase == (int)NET_LOBBY_PHASE_STAGE_SELECT && screen == SCR_ROOM) {
+                        screen = SCR_STAGE_SELECT;
+                    } else if (game.lobby_phase == (int)NET_LOBBY_PHASE_ROOM && screen == SCR_STAGE_SELECT) {
+                        screen = SCR_ROOM;
+                    }
+                }
                 if (start_join) {
                     result = LOBBY_MENU_RESULT_START_JOIN;
                     break;
@@ -757,6 +812,13 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
         if (game_open) {
             int desync = 0;
             net_udp_pump_session(&game, NULL, now_ms, &desync);
+            if (!game.is_host) {
+                if (game.lobby_phase == (int)NET_LOBBY_PHASE_STAGE_SELECT && screen == SCR_ROOM) {
+                    screen = SCR_STAGE_SELECT;
+                } else if (game.lobby_phase == (int)NET_LOBBY_PHASE_ROOM && screen == SCR_STAGE_SELECT) {
+                    screen = SCR_ROOM;
+                }
+            }
             if (!use_eos && game.is_host && disc_open && (uint32_t)(now_ms - last_beacon_ms) >= 1000u) {
                 send_host_beacon(&disc, &game, lobby_name, player_name, track_index, max_players);
                 last_beacon_ms = now_ms;
@@ -783,7 +845,12 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 break;
             } else if (screen == SCR_HOST_SETUP) {
                 screen = SCR_BROWSER;
-            } else if (screen == SCR_ROOM) {
+            } else if (screen == SCR_STAGE_SELECT && game.is_host) {
+                game.lobby_phase = (int)NET_LOBBY_PHASE_ROOM;
+                if (eos_room_open) eos_broadcast_lobby_state(&game, eos_peer_puids);
+                else net_udp_send_lobby_state(&game);
+                screen = SCR_ROOM;
+            } else if (screen == SCR_ROOM || screen == SCR_STAGE_SELECT) {
                 if (game_open) {
                     net_udp_send_disconnect(&game, 0);
                     net_udp_close(&game);
@@ -796,6 +863,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 if (eos_active && eos_get_current_lobby_id()[0]) {
                     eos_leave_lobby();
                 }
+                eos_room_open = 0;
                 screen = SCR_BROWSER;
             }
         }
@@ -819,9 +887,10 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
         if (g_lobby_assets.logo_img > 0) {
             bb_gfx_draw_image(g_lobby_assets.logo_img, px + 14, py - 8, 0);
             bb_gfx_color(255, 226, 132);
-            draw_title_text(px + pw - 138, py + 34,
+            draw_title_text(px + pw - 168, py + 34,
                             screen == SCR_BROWSER ? "8P LOBBY" :
                             screen == SCR_HOST_SETUP ? "HOST SETUP" :
+                            screen == SCR_STAGE_SELECT ? "STAGE SELECT" :
                             "LOBBY ROOM",
                             0, 1);
         } else {
@@ -829,6 +898,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             draw_title_text(px + 20, py + 34,
                             screen == SCR_BROWSER ? "TRICYCLE RACERS - 8P LOBBY" :
                             screen == SCR_HOST_SETUP ? "HOST 8-PLAYER LOBBY SETUP" :
+                            screen == SCR_STAGE_SELECT ? "STAGE & MODE SELECT" :
                             "LOBBY ROOM (1-8 PLAYERS)",
                             0, 1);
         }
@@ -836,6 +906,57 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
         if (screen == SCR_BROWSER) {
             int row_y = py + 92;
             char dir_line[320];
+            /* Editable 5-char display name field in top-right of browser */
+            {
+                int nx = px + pw - 228;
+                int ny = py + 70;
+                int nw = 112;
+                int nh = 22;
+                if (clicked) {
+                    if (pt_in(mx, my, nx, ny - 2, nw, nh + 2)) {
+                        browser_edit_name = 1;
+                        bb_plat_flush_keys();
+                    } else {
+                        if (browser_edit_name) {
+                            net_clamp_player_name(player_name, player_name);
+                            if (!player_name[0]) strcpy_s(player_name, sizeof(player_name), "RACER");
+                            lobby_save_player_name(opts ? opts->save_dir : NULL, &dcfg, player_name);
+                        }
+                        browser_edit_name = 0;
+                    }
+                }
+                if (browser_edit_name) {
+                    int ch;
+                    while ((ch = bb_plat_get_key()) > 0) {
+                        size_t len = strlen(player_name);
+                        if (ch == 8 && len > 0) {
+                            player_name[len - 1] = '\0';
+                        } else if (ch == 13) {
+                            net_clamp_player_name(player_name, player_name);
+                            if (!player_name[0]) strcpy_s(player_name, sizeof(player_name), "RACER");
+                            lobby_save_player_name(opts ? opts->save_dir : NULL, &dcfg, player_name);
+                            browser_edit_name = 0;
+                        } else if (ch >= 32 && ch < 127 && len < NET_PLAYER_NAME_MAX) {
+                            player_name[len] = (char)ch;
+                            player_name[len + 1] = '\0';
+                        }
+                    }
+                }
+                bb_gfx_color(246, 208, 118);
+                draw_ui_text(nx - 62, ny + 8, "NAME:", 0, 1);
+                draw_panel(nx, ny - 3, nw, nh, browser_edit_name ? 42 : 20, browser_edit_name ? 30 : 14, 10);
+                bb_gfx_color(255, 245, 215);
+                draw_ui_text(nx + 8, ny + 8, player_name, 0, 1);
+                if (browser_edit_name && (((now_ms / 450u) & 1u) == 0u)) {
+                    int cx = nx + 8 + (int)strlen(player_name) * 10 + 2;
+                    if (cx > nx + nw - 6) cx = nx + nw - 6;
+                    bb_gfx_color(255, 224, 96);
+                    bb_gfx_rect(cx, ny + 1, 2, 14, 1);
+                }
+                bb_gfx_color(185, 162, 120);
+                draw_ui_text(nx + nw + 8, ny + 8, "(5 MAX)", 0, 1);
+            }
+
             bb_gfx_color(246, 208, 118);
             draw_ui_text(px + 22, py + 78,
                          eos_active ? "ONLINE (EOS) & LAN ROOMS:" : "LAN ROOMS (UDP BROADCAST 7001):", 0, 1);
@@ -922,6 +1043,9 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             }
             if (draw_button(px + 194, py + ph - 68, 126, 42, "JOIN", mx, my, clicked,
                             (selected >= 0 && selected < total_rooms))) {
+                net_clamp_player_name(player_name, player_name);
+                if (!player_name[0]) strcpy_s(player_name, sizeof(player_name), "RACER");
+                lobby_save_player_name(opts ? opts->save_dir : NULL, &dcfg, player_name);
                 if (selected < eos_list.count) {
                     const EOSLobbyInfo *eb = &eos_list.items[selected];
                     if (eos_join_lobby(eb->lobby_id)) {
@@ -976,23 +1100,45 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             int fx = px + 40;
             int fy = py + 98;
 
-            /* Keyboard editing for lobby name */
+            if (clicked) {
+                if (pt_in(mx, my, fx + 170, fy, 360, 32)) {
+                    host_edit_field = 0;
+                    bb_plat_flush_keys();
+                } else if (pt_in(mx, my, fx + 170, fy + 54, 180, 32)) {
+                    host_edit_field = 1;
+                    bb_plat_flush_keys();
+                }
+            }
+
+            /* Keyboard editing for focused field */
             while ((ch = bb_plat_get_key()) > 0) {
-                size_t len = strlen(lobby_name);
-                if (ch == 8 && len > 0) {
-                    lobby_name[len - 1] = '\0';
-                } else if (ch >= 32 && ch < 127 && len + 1 < sizeof(lobby_name)) {
-                    lobby_name[len] = (char)ch;
-                    lobby_name[len + 1] = '\0';
+                if (host_edit_field == 0) {
+                    size_t len = strlen(lobby_name);
+                    if (ch == 8 && len > 0) {
+                        lobby_name[len - 1] = '\0';
+                    } else if (ch >= 32 && ch < 127 && len + 1 < sizeof(lobby_name)) {
+                        lobby_name[len] = (char)ch;
+                        lobby_name[len + 1] = '\0';
+                    }
+                } else {
+                    size_t len = strlen(player_name);
+                    if (ch == 8 && len > 0) {
+                        player_name[len - 1] = '\0';
+                    } else if (ch >= 32 && ch < 127 && len < NET_PLAYER_NAME_MAX) {
+                        player_name[len] = (char)ch;
+                        player_name[len + 1] = '\0';
+                    }
                 }
             }
 
             bb_gfx_color(246, 208, 118);
             draw_ui_text(fx, fy + 16, "Lobby Name:", 0, 1);
-            draw_panel(fx + 170, fy, 360, 32, 18, 13, 9);
+            draw_panel(fx + 170, fy, 360, 32,
+                       host_edit_field == 0 ? 40 : 18,
+                       host_edit_field == 0 ? 28 : 13, 9);
             bb_gfx_color(255, 245, 220);
             draw_ui_text(fx + 182, fy + 16, lobby_name, 0, 1);
-            if (((now_ms / 500u) & 1u) == 0u) {
+            if (host_edit_field == 0 && (((now_ms / 500u) & 1u) == 0u)) {
                 int nlen = (int)strlen(lobby_name);
                 int cx = fx + 182 + (nlen > 0 ? nlen * 10 + 4 : 0);
                 if (cx > fx + 170 + 352) cx = fx + 170 + 352;
@@ -1000,7 +1146,25 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 bb_gfx_rect(cx, fy + 7, 2, 18, 1);
             }
             bb_gfx_color(190, 168, 128);
-            draw_ui_text(fx + 544, fy + 16, "(type to edit)", 0, 1);
+            draw_ui_text(fx + 544, fy + 16, "(click to edit)", 0, 1);
+
+            fy += 54;
+            bb_gfx_color(246, 208, 118);
+            draw_ui_text(fx, fy + 16, "Your Name:", 0, 1);
+            draw_panel(fx + 170, fy, 180, 32,
+                       host_edit_field == 1 ? 40 : 18,
+                       host_edit_field == 1 ? 28 : 13, 9);
+            bb_gfx_color(255, 245, 220);
+            draw_ui_text(fx + 182, fy + 16, player_name, 0, 1);
+            if (host_edit_field == 1 && (((now_ms / 500u) & 1u) == 0u)) {
+                int nlen = (int)strlen(player_name);
+                int cx = fx + 182 + (nlen > 0 ? nlen * 10 + 4 : 0);
+                if (cx > fx + 170 + 172) cx = fx + 170 + 172;
+                bb_gfx_color(255, 224, 96);
+                bb_gfx_rect(cx, fy + 7, 2, 18, 1);
+            }
+            bb_gfx_color(190, 168, 128);
+            draw_ui_text(fx + 364, fy + 16, "(5 chars max)", 0, 1);
 
             fy += 54;
             bb_gfx_color(246, 208, 118);
@@ -1010,15 +1174,6 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             bb_gfx_color(255, 245, 220);
             draw_title_text(fx + 245, fy + 16, buf, 1, 1);
             if (draw_button(fx + 278, fy, 42, 32, "+", mx, my, clicked, max_players < 8)) max_players++;
-
-            fy += 54;
-            bb_gfx_color(246, 208, 118);
-            draw_ui_text(fx, fy + 16, "Track (0..10):", 0, 1);
-            sprintf_s(buf, sizeof(buf), "Track %d", track_index);
-            if (draw_button(fx + 170, fy, 42, 32, "-", mx, my, clicked, track_index > 0)) track_index--;
-            bb_gfx_color(255, 245, 220);
-            draw_ui_text(fx + 265, fy + 16, buf, 1, 1);
-            if (draw_button(fx + 318, fy, 42, 32, "+", mx, my, clicked, track_index < 10)) track_index++;
 
             fy += 54;
             bb_gfx_color(246, 208, 118);
@@ -1042,12 +1197,21 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 sprintf_s(buf, sizeof(buf), "Transport: LAN UDP %d (Discovery UDP 7001)", game_port);
             }
             draw_ui_text(fx, fy + 16, buf, 0, 1);
+            bb_gfx_color(196, 178, 140);
+            draw_ui_text(fx, fy + 44, "Stage & Grand Prix mode are chosen after players join/ready.", 0, 1);
 
             if (draw_button(px + 40, py + ph - 68, 170, 42, "CREATE", mx, my, clicked, 1)) {
+                net_clamp_player_name(player_name, player_name);
+                if (!player_name[0]) strcpy_s(player_name, sizeof(player_name), "RACER");
+                lobby_save_player_name(opts ? opts->save_dir : NULL, &dcfg, player_name);
                 if (net_udp_open(&game, (uint16_t)game_port, 1) == NET_OK) {
                     NetLobbyBeacon b;
                     game_open = 1;
                     net_udp_configure_lobby(&game, lobby_name, player_name, max_players, track_index);
+                    game.lobby_phase = (int)NET_LOBBY_PHASE_ROOM;
+                    game.match_mode = match_mode;
+                    game.stage_count = (match_mode == (int)NET_MATCH_GRAND_PRIX) ? (int)NET_STAGE_COUNT :
+                                       (match_mode == (int)NET_MATCH_RANDOM) ? random_count : 1;
                     if (!use_eos && disc_open) {
                         send_host_beacon(&disc, &game, lobby_name, player_name, track_index, max_players);
                         last_beacon_ms = now_ms;
@@ -1082,11 +1246,11 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             if (draw_button(px + pw - 160, py + ph - 68, 120, 42, "CANCEL", mx, my, clicked, 1)) {
                 screen = SCR_BROWSER;
             }
-        } else { /* SCR_ROOM */
+        } else if (screen == SCR_ROOM) {
             int i;
             char hdr[128];
-            sprintf_s(hdr, sizeof(hdr), "Room: %s | T%d | Port %u | %d/%d Players",
-                      game.lobby_name, game.track_index, (unsigned)net_udp_get_local_port(&game),
+            sprintf_s(hdr, sizeof(hdr), "Room: %s | Port %u | %d/%d Players | READY UP",
+                      game.lobby_name, (unsigned)net_udp_get_local_port(&game),
                       net_udp_active_peer_count(&game), game.max_players);
             bb_gfx_color(246, 208, 118);
             draw_ui_text(px + 22, py + 82, hdr, 0, 1);
@@ -1102,8 +1266,8 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 if (ps->active) {
                     const char *role = (i == 0) ? "HOST" : "PEER";
                     const char *rdy  = ps->ready ? "READY" : "WAIT";
-                    sprintf_s(sline, sizeof(sline), "Slot %d | %s | %s | %s",
-                              i + 1, ps->name[0] ? ps->name : "Player", role, rdy);
+                    sprintf_s(sline, sizeof(sline), "Slot %d | %-5s | %s | %s",
+                              i + 1, ps->name[0] ? ps->name : "RACER", role, rdy);
                     bb_gfx_color(ps->ready ? 155 : 255, ps->ready ? 245 : 230, ps->ready ? 140 : 150);
                 } else {
                     sprintf_s(sline, sizeof(sline), "Slot %d | OPEN", i + 1);
@@ -1115,9 +1279,13 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             if (draw_button(px + 24, py + ph - 68, 145, 42,
                             is_ready ? "UNREADY" : "READY", mx, my, clicked, 1)) {
                 is_ready = !is_ready;
+                net_clamp_player_name(player_name, player_name);
+                if (!player_name[0]) strcpy_s(player_name, sizeof(player_name), "RACER");
+                net_clamp_player_name(player_name, game.local_name);
                 if (eos_room_open) {
                     if (game.is_host) {
                         game.peers[0].ready = (uint8_t)is_ready;
+                        net_clamp_player_name(player_name, game.peers[0].name);
                         eos_broadcast_lobby_state(&game, eos_peer_puids);
                     } else if (joined_host_puid[0]) {
                         NetPacket rp;
@@ -1126,6 +1294,7 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                         rp.version = NET_WIRE_VERSION;
                         rp.body.lobby_ready.player_slot = game.local_slot >= 0 ? (uint8_t)game.local_slot : 1u;
                         rp.body.lobby_ready.ready = (uint8_t)is_ready;
+                        net_clamp_player_name(player_name, rp.body.lobby_ready.player_name);
                         eos_send_net_pkt(joined_host_puid, &rp, 1);
                     }
                 } else {
@@ -1133,19 +1302,200 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
                 }
             }
             if (game.is_host) {
-                if (draw_button(px + 184, py + ph - 68, 185, 42, "START RACE", mx, my, clicked,
+                if (draw_button(px + 184, py + ph - 68, 205, 42, "STAGE SELECT", mx, my, clicked,
+                                net_udp_active_peer_count(&game) >= 1)) {
+                    game.lobby_phase = (int)NET_LOBBY_PHASE_STAGE_SELECT;
+                    game.match_mode = match_mode;
+                    game.track_index = track_index;
+                    game.stage_count = (match_mode == (int)NET_MATCH_GRAND_PRIX) ? (int)NET_STAGE_COUNT :
+                                       (match_mode == (int)NET_MATCH_RANDOM) ? random_count : 1;
+                    if (eos_room_open) eos_broadcast_lobby_state(&game, eos_peer_puids);
+                    else net_udp_send_lobby_state(&game);
+                    strcpy_s(status_msg, sizeof(status_msg), "Choose Single Stage, Grand Prix, or Random X");
+                    screen = SCR_STAGE_SELECT;
+                }
+            }
+            if (draw_button(px + pw - 144, py + ph - 68, 120, 42, "LEAVE", mx, my, clicked, 1)) {
+                if (game_open) {
+                    net_udp_send_disconnect(&game, 0);
+                    net_udp_close(&game);
+                    game_open = 0;
+                }
+                if (dir_lobby_id[0]) {
+                    lobby_dir_unregister(&dcfg, dir_lobby_id);
+                    dir_lobby_id[0] = '\0';
+                }
+                if (eos_active && eos_get_current_lobby_id()[0]) {
+                    eos_leave_lobby();
+                }
+                eos_room_open = 0;
+                memset(eos_peer_puids, 0, sizeof(eos_peer_puids));
+                joined_host_puid[0] = '\0';
+                screen = SCR_BROWSER;
+            }
+        } else { /* SCR_STAGE_SELECT */
+            int cur_mode = game.is_host ? match_mode : game.match_mode;
+            int cur_track = game.is_host ? track_index : game.track_index;
+            int cur_count = game.is_host ? random_count : (game.stage_count > 0 ? game.stage_count : 1);
+            int changed = 0;
+            char buf[160];
+            int sx = px + 36;
+            int sy = py + 94;
+
+            bb_gfx_color(246, 208, 118);
+            draw_ui_text(sx, sy,
+                         game.is_host ? "SELECT MATCH MODE:" : "HOST IS SELECTING MATCH MODE:",
+                         0, 1);
+            sy += 24;
+
+            /* Three mode selector cards/buttons */
+            int bw = (pw - 96) / 3;
+            if (draw_button(sx, sy, bw, 46,
+                            cur_mode == (int)NET_MATCH_SINGLE ? "[ SINGLE STAGE ]" : "SINGLE STAGE",
+                            mx, my, clicked, game.is_host)) {
+                match_mode = (int)NET_MATCH_SINGLE;
+                changed = 1;
+            }
+            if (draw_button(sx + bw + 12, sy, bw, 46,
+                            cur_mode == (int)NET_MATCH_GRAND_PRIX ? "[ GRAND PRIX ]" : "GRAND PRIX",
+                            mx, my, clicked, game.is_host)) {
+                match_mode = (int)NET_MATCH_GRAND_PRIX;
+                changed = 1;
+            }
+            if (draw_button(sx + (bw + 12) * 2, sy, bw, 46,
+                            cur_mode == (int)NET_MATCH_RANDOM ? "[ RANDOM STAGES ]" : "RANDOM STAGES",
+                            mx, my, clicked, game.is_host)) {
+                match_mode = (int)NET_MATCH_RANDOM;
+                changed = 1;
+            }
+
+            /* Mode-specific configuration panel */
+            sy += 62;
+            draw_panel(sx, sy, pw - 72, 134, 24, 17, 12);
+            if (cur_mode == (int)NET_MATCH_SINGLE) {
+                bb_gfx_color(255, 230, 140);
+                draw_title_text(sx + 24, sy + 28, "SINGLE STAGE", 0, 1);
+                bb_gfx_color(220, 205, 175);
+                draw_ui_text(sx + 24, sy + 56, "Pick one track (0..10) for a single race.", 0, 1);
+                sprintf_s(buf, sizeof(buf), "TRACK %d", cur_track);
+                if (draw_button(sx + 24, sy + 78, 48, 36, "-", mx, my, clicked,
+                                game.is_host && track_index > 0)) {
+                    track_index--;
+                    changed = 1;
+                }
+                bb_gfx_color(255, 248, 224);
+                draw_title_text(sx + 144, sy + 96, buf, 1, 1);
+                if (draw_button(sx + 216, sy + 78, 48, 36, "+", mx, my, clicked,
+                                game.is_host && track_index < (int)NET_STAGE_COUNT - 1)) {
+                    track_index++;
+                    changed = 1;
+                }
+                /* Quick track buttons 0..10 */
+                if (game.is_host) {
+                    for (int t = 0; t < (int)NET_STAGE_COUNT; ++t) {
+                        char tl[8];
+                        sprintf_s(tl, sizeof(tl), "%d", t);
+                        int tx = sx + 290 + t * 38;
+                        if (tx + 34 < sx + pw - 80) {
+                            if (draw_button(tx, sy + 80, 34, 32, tl, mx, my, clicked, 1)) {
+                                track_index = t;
+                                changed = 1;
+                            }
+                        }
+                    }
+                }
+            } else if (cur_mode == (int)NET_MATCH_GRAND_PRIX) {
+                bb_gfx_color(255, 220, 96);
+                draw_title_text(sx + 24, sy + 28, "GRAND PRIX (ALL 11 STAGES)", 0, 1);
+                bb_gfx_color(230, 214, 180);
+                draw_ui_text(sx + 24, sy + 60, "Race every track (0 -> 10) in order.", 0, 1);
+                draw_ui_text(sx + 24, sy + 84, "Points accumulate after each race. Champion crowned at the end!", 0, 1);
+                bb_gfx_color(170, 240, 175);
+                draw_ui_text(sx + 24, sy + 108, "Points: 1st=10  2nd=8  3rd=6  4th=5  5th=4  6th=3  7th=2  8th=1", 0, 1);
+            } else {
+                bb_gfx_color(160, 232, 255);
+                draw_title_text(sx + 24, sy + 28, "RANDOM STAGE SERIES", 0, 1);
+                bb_gfx_color(220, 205, 175);
+                draw_ui_text(sx + 24, sy + 56, "Play X shuffled random stages with Grand Prix points!", 0, 1);
+                sprintf_s(buf, sizeof(buf), "%d STAGES", cur_count);
+                if (draw_button(sx + 24, sy + 78, 48, 36, "-", mx, my, clicked,
+                                game.is_host && random_count > 1)) {
+                    random_count--;
+                    changed = 1;
+                }
+                bb_gfx_color(255, 248, 224);
+                draw_title_text(sx + 150, sy + 96, buf, 1, 1);
+                if (draw_button(sx + 228, sy + 78, 48, 36, "+", mx, my, clicked,
+                                game.is_host && random_count < (int)NET_STAGE_COUNT)) {
+                    random_count++;
+                    changed = 1;
+                }
+                bb_gfx_color(170, 240, 175);
+                draw_ui_text(sx + 296, sy + 96, "Pts: 10/8/6/5/4/3/2/1", 0, 1);
+            }
+
+            if (changed && game.is_host) {
+                game.match_mode = match_mode;
+                game.track_index = track_index;
+                game.stage_count = (match_mode == (int)NET_MATCH_GRAND_PRIX) ? (int)NET_STAGE_COUNT :
+                                   (match_mode == (int)NET_MATCH_RANDOM) ? random_count : 1;
+                if (eos_room_open) eos_broadcast_lobby_state(&game, eos_peer_puids);
+                else net_udp_send_lobby_state(&game);
+            }
+
+            /* Players in lobby strip */
+            sy += 150;
+            bb_gfx_color(246, 208, 118);
+            draw_ui_text(sx, sy, "RACERS IN SERIES:", 0, 1);
+            sy += 20;
+            draw_panel(sx, sy, pw - 72, 62, 22, 16, 11);
+            {
+                int shown = 0;
+                for (int i = 0; i < (int)NET_MAX_PLAYERS; ++i) {
+                    if (!game.peers[i].active) continue;
+                    char pchip[32];
+                    int cx = sx + 14 + (shown % 4) * 165;
+                    int cy = sy + 18 + (shown / 4) * 26;
+                    sprintf_s(pchip, sizeof(pchip), "P%d %-5s",
+                              i + 1, game.peers[i].name[0] ? game.peers[i].name : "RACER");
+                    bb_gfx_color(i == 0 ? 255 : 210, i == 0 ? 228 : 235, i == 0 ? 120 : 255);
+                    draw_ui_text(cx, cy, pchip, 0, 1);
+                    shown++;
+                }
+            }
+
+            if (game.is_host) {
+                if (draw_button(px + 24, py + ph - 68, 175, 42, "BACK TO ROOM", mx, my, clicked, 1)) {
+                    game.lobby_phase = (int)NET_LOBBY_PHASE_ROOM;
+                    if (eos_room_open) eos_broadcast_lobby_state(&game, eos_peer_puids);
+                    else net_udp_send_lobby_state(&game);
+                    screen = SCR_ROOM;
+                }
+                if (draw_button(px + 214, py + ph - 68, 195, 42, "START RACE", mx, my, clicked,
                                 net_udp_active_peer_count(&game) >= 1)) {
                     uint32_t seed = now_ms ? now_ms : 0x1234u;
+                    uint8_t pl[NET_STAGE_COUNT];
+                    int pl_count = 1;
+                    game.match_mode = match_mode;
+                    game.stage_count = (match_mode == (int)NET_MATCH_GRAND_PRIX) ? (int)NET_STAGE_COUNT :
+                                       (match_mode == (int)NET_MATCH_RANDOM) ? random_count : 1;
+                    net_build_stage_playlist(game.match_mode, track_index, game.stage_count,
+                                             seed, pl, &pl_count);
+                    game.stage_count = pl_count;
+                    game.track_index = pl[0];
                     game.match_seed = seed;
                     if (eos_room_open) {
-                        eos_broadcast_match_start(&game, eos_peer_puids, seed, track_index);
+                        eos_broadcast_match_start(&game, eos_peer_puids, seed, pl[0]);
                     } else {
-                        net_udp_send_match_start(&game, seed, track_index,
+                        net_udp_send_match_start(&game, seed, pl[0],
                                                  RB_DEFAULT_ROLLBACK, RB_DEFAULT_INPUT_DELAY);
                     }
                     result = LOBBY_MENU_RESULT_START_HOST;
                     break;
                 }
+            } else {
+                bb_gfx_color(230, 210, 150);
+                draw_ui_text(px + 28, py + ph - 47, "Waiting for host to start...", 0, 1);
             }
             if (draw_button(px + pw - 144, py + ph - 68, 120, 42, "LEAVE", mx, my, clicked, 1)) {
                 if (game_open) {
@@ -1217,7 +1567,21 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
             out->num_players = game.num_players > 0 ? game.num_players : net_udp_active_peer_count(&game);
             out->assigned_slot = game.local_slot >= 0 ? game.local_slot : 0;
             out->track_index = game.track_index;
+            out->match_mode = game.match_mode;
             out->match_seed = game.match_seed ? game.match_seed : 0x1234u;
+            {
+                int pl_count = 1;
+                net_build_stage_playlist(game.match_mode, game.track_index,
+                                         game.stage_count > 0 ? game.stage_count : 1,
+                                         out->match_seed, out->playlist, &pl_count);
+                out->stage_count = pl_count;
+                out->track_index = out->playlist[0];
+            }
+            for (int i = 0; i < (int)NET_MAX_PLAYERS; ++i) {
+                char clamped[NET_NAME_LEN];
+                net_clamp_player_name(game.peers[i].name[0] ? game.peers[i].name : "RACER", clamped);
+                strncpy_s(out->player_names[i], sizeof(out->player_names[i]), clamped, _TRUNCATE);
+            }
             out->use_eos = (use_eos && eos_active && eos_room_open) ? 1 : 0;
             if (out->use_eos) {
                 if (!game.is_host) {
@@ -1244,4 +1608,198 @@ int lobby_menu_run(const LobbyMenuOptions *opts, LobbyMenuOutcome *out) {
     if (game_open) net_udp_close(&game);
     if (disc_open) net_udp_close(&disc);
     return result;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Grand Prix / Random Series Standings & Winner Screen                       */
+/* -------------------------------------------------------------------------- */
+
+int lobby_menu_standings_run(const GrandPrixState *gp, const char *capture_bmp) {
+    int order[NET_MAX_PLAYERS];
+    int np;
+    int is_final;
+    int captured = 0;
+    int frames = 0;
+    int ret = 0;
+
+    if (!gp || !gp->active) return 0;
+    np = gp->num_players;
+    if (np < 1) np = 1;
+    if (np > (int)NET_MAX_PLAYERS) np = (int)NET_MAX_PLAYERS;
+    is_final = (gp->current_stage + 1 >= gp->total_stages);
+
+    for (int i = 0; i < np; ++i) order[i] = i;
+    /* Sort descending by cumulative points, tie-break by last race place ascending */
+    for (int i = 0; i < np - 1; ++i) {
+        for (int j = i + 1; j < np; ++j) {
+            int a = order[i], b = order[j];
+            if (gp->points[b] > gp->points[a] ||
+                (gp->points[b] == gp->points[a] &&
+                 gp->last_race_place[b] > 0 &&
+                 (gp->last_race_place[a] <= 0 || gp->last_race_place[b] < gp->last_race_place[a]))) {
+                order[i] = b;
+                order[j] = a;
+            }
+        }
+    }
+
+    lobby_ensure_assets();
+    plat_show_pointer();
+    bb_plat_flush_keys();
+    bb_plat_flush_mouse();
+
+    fprintf(stderr, "[gp-ui] Showing standings: stage=%d/%d final=%d np=%d\n",
+            gp->current_stage + 1, gp->total_stages, is_final, np);
+    fflush(stderr);
+
+    while (!plat_should_quit()) {
+        if (!plat_pump_events()) {
+            ret = -1;
+            break;
+        }
+        int mx = bb_plat_mouse_x();
+        int my = bb_plat_mouse_y();
+        int clicked = bb_plat_mouse_hit(1);
+        int w = bb_gfx_graphics_width();
+        int h = bb_gfx_graphics_height();
+        int px, py, pw, ph;
+        char hdr[128];
+
+        if (w <= 0) w = 800;
+        if (h <= 0) h = 600;
+        pw = w - 24;
+        ph = h - 24;
+        if (pw < 320) pw = w;
+        if (ph < 240) ph = h;
+        px = (w - pw) / 2;
+        py = (h - ph) / 2;
+
+        if (bb_plat_key_hit(DIK_ESC)) {
+            ret = 0;
+            break;
+        }
+        if (bb_plat_key_hit(DIK_ENTER) || bb_plat_key_hit(DIK_SPACE)) {
+            ret = is_final ? 0 : 1;
+            break;
+        }
+
+        bb_gfx_cls_color(34, 24, 16);
+        gfx_cls();
+        if (g_lobby_assets.bg_img > 0) {
+            gfx_tile_image(g_lobby_assets.bg_img, 0, 0, 0);
+        }
+        bb_gfx_color(14, 10, 6);
+        bb_gfx_rect(px + 6, py + 6, pw, ph, 1);
+        draw_panel(px, py, pw, ph, 32, 24, 16);
+
+        bb_gfx_color(56, 38, 22);
+        bb_gfx_rect(px + 2, py + 2, pw - 4, 62, 1);
+        bb_gfx_color(214, 164, 70);
+        bb_gfx_rect(px + 2, py + 64, pw - 4, 2, 1);
+
+        if (is_final) {
+            int champ = order[0];
+            sprintf_s(hdr, sizeof(hdr), "CHAMPION: %s (%d PTS)",
+                      gp->player_names[champ][0] ? gp->player_names[champ] : "RACER",
+                      gp->points[champ]);
+            bb_gfx_color(255, 224, 80);
+            draw_title_text(px + pw / 2, py + 34,
+                            gp->match_mode == (int)NET_MATCH_GRAND_PRIX
+                                ? "GRAND PRIX WINNER!"
+                                : "SERIES WINNER!",
+                            1, 1);
+            draw_panel(px + 30, py + 78, pw - 60, 56, 86, 58, 18);
+            bb_gfx_color(255, 238, 128);
+            draw_title_text(px + pw / 2, py + 106, hdr, 1, 1);
+        } else {
+            int next_idx = gp->current_stage + 1;
+            int next_track = (next_idx >= 0 && next_idx < (int)NET_STAGE_COUNT)
+                                 ? (int)gp->playlist[next_idx] : 0;
+            sprintf_s(hdr, sizeof(hdr), "RACE %d / %d COMPLETE  (NEXT: TRACK %d)",
+                      gp->current_stage + 1, gp->total_stages, next_track);
+            bb_gfx_color(255, 232, 150);
+            draw_title_text(px + pw / 2, py + 34,
+                            gp->match_mode == (int)NET_MATCH_GRAND_PRIX
+                                ? "GRAND PRIX STANDINGS"
+                                : "RANDOM SERIES STANDINGS",
+                            1, 1);
+            bb_gfx_color(230, 210, 150);
+            draw_ui_text(px + pw / 2, py + 86, hdr, 1, 1);
+        }
+
+        /* Table header */
+        int ty = is_final ? py + 150 : py + 114;
+        bb_gfx_color(246, 208, 118);
+        draw_ui_text(px + 44, ty, "RANK   NAME    PLACE   +PTS    TOTAL", 0, 1);
+        ty += 18;
+
+        for (int idx = 0; idx < np; ++idx) {
+            int p = order[idx];
+            int ry = ty + idx * 34;
+            char row[128];
+            char place_str[16];
+            if (gp->last_race_place[p] > 0) {
+                sprintf_s(place_str, sizeof(place_str), "%d", gp->last_race_place[p]);
+            } else {
+                strcpy_s(place_str, sizeof(place_str), "-");
+            }
+            draw_panel(px + 30, ry, pw - 60, 29,
+                       idx == 0 ? 92 : 44,
+                       idx == 0 ? 64 : 32,
+                       idx == 0 ? 22 : 20);
+            sprintf_s(row, sizeof(row), "#%-2d    %-5s   %-5s   +%-4d   %d",
+                      idx + 1,
+                      gp->player_names[p][0] ? gp->player_names[p] : "RACER",
+                      place_str,
+                      gp->last_race_pts[p],
+                      gp->points[p]);
+            if (idx == 0) {
+                bb_gfx_color(255, 232, 110);
+            } else {
+                bb_gfx_color(240, 228, 200);
+            }
+            draw_ui_text(px + 44, ry + 14, row, 0, 1);
+        }
+
+        if (is_final) {
+            if (draw_button(px + pw / 2 - 110, py + ph - 68, 220, 44, "BACK TO MENU", mx, my, clicked, 1)) {
+                ret = 0;
+                break;
+            }
+        } else {
+            if (draw_button(px + 36, py + ph - 68, 200, 44, "NEXT RACE", mx, my, clicked, 1)) {
+                ret = 1;
+                break;
+            }
+            if (draw_button(px + pw - 196, py + ph - 68, 160, 44, "END SERIES", mx, my, clicked, 1)) {
+                ret = 0;
+                break;
+            }
+        }
+
+        /* Crisp logical mouse cursor */
+        {
+            int r;
+            bb_gfx_color(20, 14, 8);
+            for (r = 0; r < 14; ++r) {
+                int span = (r < 9) ? (r + 2) : ((14 - r) * 2 / 3 + 2);
+                bb_gfx_rect(mx - 1, my + r - 1, span + 2, 2, 1);
+            }
+            bb_gfx_color(255, 224, 96);
+            for (r = 0; r < 12; ++r) {
+                int span = (r < 8) ? (r + 1) : ((12 - r) * 2 / 3 + 1);
+                bb_gfx_rect(mx, my + r, span, 1, 1);
+            }
+        }
+
+        bb_gfx_flip(0);
+        frames++;
+        if (capture_bmp && !captured && frames >= 2) {
+            gfx_capture_bmp(capture_bmp);
+            captured = 1;
+        }
+    }
+
+    if (plat_should_quit()) return -1;
+    return ret;
 }

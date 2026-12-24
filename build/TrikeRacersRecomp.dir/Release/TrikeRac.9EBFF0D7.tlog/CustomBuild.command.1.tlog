@@ -1,0 +1,10 @@
+^C:\USERS\DARKP\DOCUMENTS\TRIKE-RACERS_WIN_EN_CD\RECOMP\CMAKELISTS.TXT
+setlocal
+"C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" -SC:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp -BC:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/build --check-stamp-file C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/build/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd

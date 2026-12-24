@@ -18,9 +18,10 @@
 #include <windows.h>
 #endif
 
-#define BB_MAX_FILES 64
-#define BB_MAX_DIRS  16
-#define BB_MAX_PATH  512
+#define BB_MAX_FILES       64
+#define BB_MAX_DIRS        16
+#define BB_MAX_DIR_ENTRIES 256
+#define BB_MAX_PATH        512
 
 typedef struct BBFileSlot {
     int   used;
@@ -28,12 +29,10 @@ typedef struct BBFileSlot {
 } BBFileSlot;
 
 typedef struct BBDirSlot {
-    int used;
-#ifdef _WIN32
-    HANDLE           find;
-    WIN32_FIND_DATAA data;
-    int              first;
-#endif
+    int   used;
+    char *entries[BB_MAX_DIR_ENTRIES];
+    int   count;
+    int   cursor;
 } BBDirSlot;
 
 static BBFileSlot g_files[BB_MAX_FILES];
@@ -123,15 +122,17 @@ void bb_file_system_shutdown(void) {
         g_files[i].used = 0;
         g_files[i].fp = NULL;
     }
-#ifdef _WIN32
     for (int i = 0; i < BB_MAX_DIRS; ++i) {
-        if (g_dirs[i].used && g_dirs[i].find != INVALID_HANDLE_VALUE) {
-            FindClose(g_dirs[i].find);
+        if (g_dirs[i].used) {
+            for (int j = 0; j < g_dirs[i].count; ++j) {
+                vfs_free(g_dirs[i].entries[j]);
+                g_dirs[i].entries[j] = NULL;
+            }
         }
         g_dirs[i].used = 0;
-        g_dirs[i].find = INVALID_HANDLE_VALUE;
+        g_dirs[i].count = 0;
+        g_dirs[i].cursor = 0;
     }
-#endif
 }
 
 static int32_t alloc_file_slot(FILE *fp) {
@@ -386,45 +387,35 @@ void bb_file_change_dir(const char *path) {
 }
 
 int32_t bb_file_read_dir(const char *path) {
-#ifdef _WIN32
-    char rel[BB_MAX_PATH], os[BB_MAX_PATH], pat[BB_MAX_PATH];
+    char rel[BB_MAX_PATH];
     join_rel_path(path, rel, sizeof(rel));
-    if (!resolve_dir_os(rel, os, sizeof(os))) return 0;
-    snprintf(pat, sizeof(pat), "%s\\*", os);
 
     for (int i = 0; i < BB_MAX_DIRS; ++i) {
         if (!g_dirs[i].used) {
-            HANDLE h = FindFirstFileA(pat, &g_dirs[i].data);
-            if (h == INVALID_HANDLE_VALUE) return 0;
+            size_t n = vfs_list_dir(rel, g_dirs[i].entries, BB_MAX_DIR_ENTRIES, false);
+            if (n == 0) return 0;
             g_dirs[i].used = 1;
-            g_dirs[i].find = h;
-            g_dirs[i].first = 1;
+            g_dirs[i].count = (int)n;
+            g_dirs[i].cursor = 0;
             return (int32_t)(i + 1);
         }
     }
-#else
-    (void)path;
-#endif
     return 0;
 }
 
 uint32_t bb_file_next_file(BBState *s, int32_t dir_handle) {
-#ifdef _WIN32
     if (dir_handle <= 0 || dir_handle > BB_MAX_DIRS) return bb_str_new_len(s, "", 0u);
     BBDirSlot *slot = &g_dirs[dir_handle - 1];
-    if (!slot->used || slot->find == INVALID_HANDLE_VALUE) return bb_str_new_len(s, "", 0u);
-    if (slot->first) {
-        slot->first = 0;
-        return bb_str_new_cstr(s, slot->data.cFileName);
+    if (!slot->used) return bb_str_new_len(s, "", 0u);
+    if (slot->cursor < slot->count) {
+        return bb_str_new_cstr(s, slot->entries[slot->cursor++]);
     }
-    if (FindNextFileA(slot->find, &slot->data)) {
-        return bb_str_new_cstr(s, slot->data.cFileName);
+    for (int j = 0; j < slot->count; ++j) {
+        vfs_free(slot->entries[j]);
+        slot->entries[j] = NULL;
     }
-    FindClose(slot->find);
-    slot->find = INVALID_HANDLE_VALUE;
+    slot->count = 0;
+    slot->cursor = 0;
     slot->used = 0;
-#else
-    (void)dir_handle;
-#endif
     return bb_str_new_len(s, "", 0u);
 }

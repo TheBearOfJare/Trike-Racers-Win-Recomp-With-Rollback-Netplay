@@ -252,6 +252,19 @@ static void test_fallbacks(Stats *st) {
     tex_free(&b);
 }
 
+static void test_vfs_list_dir(Stats *st) {
+    char *entries[128];
+    size_t n = vfs_list_dir("Tracks\\", entries, 128, false);
+    if (n > 0) st->vfs_ok++;
+    else {
+        printf("FAIL: vfs_list_dir('Tracks\\') returned 0 entries\n");
+        st->vfs_fail++;
+    }
+    for (size_t i = 0; i < n; ++i) {
+        vfs_free(entries[i]);
+    }
+}
+
 int main(int argc, char **argv) {
     const char *root = (argc > 1) ? argv[1] : "c:\\Users\\darkp\\Documents\\Trike-Racers_Win_EN_CD\\game_files";
     printf("Asset root: %s\n", root);
@@ -266,6 +279,7 @@ int main(int argc, char **argv) {
     memset(&st, 0, sizeof(st));
 
     test_vfs_cases(&st);
+    test_vfs_list_dir(&st);
     test_fallbacks(&st);
     printf("\n=== Full Asset Load Sweep ===\n");
     walk_and_test(root, "", &st);

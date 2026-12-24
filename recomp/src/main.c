@@ -59,6 +59,7 @@ typedef struct AppOptions {
     int         force_warp;
     int         selftest_rollback;
     int         trace;
+    int         arrows_as_numpad;
     int         net_mode;
     uint16_t    port;
     const char *join_host;
@@ -115,6 +116,8 @@ static int parse_args(int argc, char **argv, AppOptions *o) {
             o->selftest_rollback = 1;
         } else if (strcmp(a, "--trace") == 0) {
             o->trace = 1;
+        } else if (strcmp(a, "--arrows-as-numpad") == 0) {
+            o->arrows_as_numpad = 1;
         } else if (strcmp(a, "--host") == 0 && i + 1 < argc) {
             o->net_mode = NET_MODE_HOST;
             o->port = (uint16_t)atoi(argv[++i]);
@@ -164,7 +167,15 @@ static int parse_args(int argc, char **argv, AppOptions *o) {
                    "  --capture <bmp>        Capture backbuffer to BMP file\n"
                    "  --capture-frames <n>   Frame index to capture BMP on\n"
                    "  --max-frames <n>       Exit cleanly after N Flip calls\n"
-                   "  --selftest-rollback    Run integrated rollback determinism self-test\n",
+                   "  --selftest-rollback    Run integrated rollback determinism self-test\n"
+                   "  --arrows-as-numpad     Alias Arrow keys to P1 Numpad 8/6/2/4\n"
+                   "  --trace                Enable verbose debug & missing-texture logging\n"
+                   "\nDefault controls:\n"
+                   "  P1: Numpad 8/6/2/4 + Right Ctrl (or use --arrows-as-numpad / Options menu)\n"
+                   "  P2: WASD + Left Ctrl (XInput gamepads auto-detected)\n"
+                   "\nP2P rollback example:\n"
+                   "  Host: TrikeRacersRecomp.exe --host 7000\n"
+                   "  Join: TrikeRacersRecomp.exe --join 127.0.0.1:7000\n",
                    RB_DEFAULT_INPUT_DELAY, RB_DEFAULT_ROLLBACK);
             exit(0);
         } else {
@@ -608,7 +619,57 @@ static struct {
     int              pending_match_np;
     TRRollbackBridge bridge;
     int              bridge_active;
+    GrandPrixState   gp;
+    int              gp_in_race;
+    int              gp_race_scored;
+    int              gp_pending_transition; /* 0 = none, 1 = next race (L_01bcfb), 2 = exit to menu (L_01e702) */
 } g_app;
+
+/* Called from bb_fn__fgamenew main loop (L_01e03e).
+ * Returns 1 to jump to L_01bcfb (next race), 2 to jump to L_01e702 (exit to menu), 0 for normal tick. */
+int tr_gp_poll_transition(BBState *s) {
+    int t = g_app.gp_pending_transition;
+    (void)s;
+    if (t != 0) {
+        g_app.gp_pending_transition = 0;
+        fprintf(stderr, "[gp-nav] Executing transition=%d (stage %d/%d)\n",
+                t, g_app.gp.current_stage + 1, g_app.gp.total_stages);
+        fflush(stderr);
+    }
+    return t;
+}
+
+static uint32_t gp_stage_seed(uint32_t base_seed, int stage_idx) {
+    uint32_t s = base_seed ^ (uint32_t)(stage_idx * 0x9E3779B9u);
+    return s ? s : 0x1234u;
+}
+
+/* Invoked by lifted bb_fn__fgamenew right before _ftrackload("Gfx\\" + _vgamerace\name).
+ * Walks the _tgamerace linked list to the active Grand Prix / Single / Random track index. */
+void tr_gp_apply_track_override(BBState *s) {
+    int target;
+    uint32_t head;
+    uint32_t cur;
+    if (!s || !g_app.gp.active) return;
+    if (g_app.gp.current_stage < 0 || g_app.gp.current_stage >= g_app.gp.total_stages) return;
+    target = (int)g_app.gp.playlist[g_app.gp.current_stage];
+    if (target < 0 || target >= (int)NET_STAGE_COUNT) return;
+
+    /* _vgamerace currently points at the first _tgamerace object */
+    head = bb_r32(s, BB_DATA_ADDR(0x52cf4u));
+    cur = head;
+    for (int i = 0; i < target && cur != 0u; ++i) {
+        uint32_t next = bb_r32(s, cur + BB_OBJ_OFF_NEXT);
+        if (next == 0u || next == BB_DATA_ADDR(0x53474u) || next == cur) break;
+        cur = next;
+    }
+    if (cur != 0u && cur != head) {
+        bb_w32(s, BB_DATA_ADDR(0x52cf4u), cur);
+    }
+    fprintf(stderr, "[gp-track] Stage %d/%d -> Track %d (mode=%d)\n",
+            g_app.gp.current_stage + 1, g_app.gp.total_stages, target, g_app.gp.match_mode);
+    fflush(stderr);
+}
 
 static void get_online_cam_override(int32_t *hide_cam, int32_t *full_cam) {
     *hide_cam = 0;
@@ -866,6 +927,99 @@ static void on_frame_flip(BBState *s, int mode) {
             g_app.pending_match_start = 1;
             g_app.pending_match_seed  = bcfg.seed ? bcfg.seed : 0x1234u;
             g_app.pending_match_np    = bcfg.num_players;
+
+            /* Populate Grand Prix / Single / Random series state */
+            memset(&g_app.gp, 0, sizeof(g_app.gp));
+            g_app.gp.active        = 1;
+            g_app.gp.match_mode    = lout.match_mode;
+            g_app.gp.total_stages  = (lout.stage_count > 0 && lout.stage_count <= (int)NET_STAGE_COUNT)
+                                         ? lout.stage_count : 1;
+            g_app.gp.current_stage = 0;
+            memcpy(g_app.gp.playlist, lout.playlist, sizeof(g_app.gp.playlist));
+            g_app.gp.match_seed    = g_app.pending_match_seed;
+            g_app.gp.num_players   = bcfg.num_players;
+            g_app.gp.local_slot    = bcfg.local_slot;
+            g_app.gp.is_host       = lout.is_host;
+            g_app.gp.use_eos       = lout.use_eos;
+            g_app.gp.game_port     = lout.game_port;
+            strncpy_s(g_app.gp.join_ip, sizeof(g_app.gp.join_ip), lout.join_ip, _TRUNCATE);
+            strncpy_s(g_app.gp.eos_peer_puid, sizeof(g_app.gp.eos_peer_puid), lout.eos_peer_puid, _TRUNCATE);
+            strncpy_s(g_app.gp.lobby_name, sizeof(g_app.gp.lobby_name), lout.lobby_name, _TRUNCATE);
+            for (int i = 0; i < (int)NET_MAX_PLAYERS; ++i) {
+                strncpy_s(g_app.gp.player_names[i], sizeof(g_app.gp.player_names[i]),
+                          lout.player_names[i][0] ? lout.player_names[i] : "RACER", _TRUNCATE);
+            }
+            g_app.gp_in_race     = 1;
+            g_app.gp_race_scored = 0;
+            fprintf(stderr, "[gp-init] mode=%d stages=%d first_track=%d seed=0x%08x\n",
+                    g_app.gp.match_mode, g_app.gp.total_stages,
+                    (int)g_app.gp.playlist[0], g_app.gp.match_seed);
+            fflush(stderr);
+        }
+        bb_plat_flush_keys();
+        bb_plat_flush_mouse();
+    }
+    if (g_app.gp.active && g_app.gp_in_race && !g_app.gp_race_scored &&
+        bb_r32(s, BB_DATA_ADDR(0x52cacu)) == 6u) {
+        /* Race finished (scoreboard state): record placements & award Grand Prix points */
+        g_app.gp_race_scored = 1;
+        for (int p = 0; p < g_app.gp.num_players && p < (int)NET_MAX_PLAYERS; ++p) {
+            int place = 0;
+            uint32_t obj = g_app.bridge_active ? g_app.bridge.slot_player_obj[p] : 0u;
+            if (obj != 0u && obj + BB_OBJ_OFF_FIELDS + 4u <= s->mem_size) {
+                uint32_t flds = bb_r32(s, obj + BB_OBJ_OFF_FIELDS);
+                if (flds != 0u && flds + 0x9Cu <= s->mem_size) {
+                    int32_t raw_place = (int32_t)bb_r32(s, flds + 0x98u);
+                    if (raw_place >= 0 && raw_place < 8) {
+                        place = raw_place + 1;
+                    }
+                }
+            }
+            g_app.gp.last_race_place[p] = place;
+            g_app.gp.last_race_pts[p]   = (place > 0) ? net_gp_points_for_place(place) : 0;
+            g_app.gp.points[p]         += g_app.gp.last_race_pts[p];
+        }
+        if (g_app.gp.match_mode != (int)NET_MATCH_SINGLE || g_app.gp.total_stages > 1) {
+            int action = lobby_menu_standings_run(&g_app.gp, NULL);
+            if (action < 0) {
+                s->should_quit = 1u;
+            } else if (action == 1 && g_app.gp.current_stage + 1 < g_app.gp.total_stages) {
+                /* Advance to next race in Grand Prix / Random series */
+                g_app.gp.current_stage++;
+                g_app.gp_race_scored = 0;
+                uint32_t next_seed = gp_stage_seed(g_app.gp.match_seed, g_app.gp.current_stage);
+                if (g_app.bridge_active) {
+                    rb_bridge_set_active(NULL);
+                    rb_bridge_shutdown(&g_app.bridge);
+                    g_app.bridge_active = 0;
+                }
+                TRRollbackBridgeConfig bcfg;
+                memset(&bcfg, 0, sizeof(bcfg));
+                bcfg.mode            = g_app.gp.is_host ? NET_MODE_HOST : NET_MODE_JOIN;
+                bcfg.port            = g_app.gp.game_port;
+                bcfg.join_host       = g_app.gp.join_ip[0] ? g_app.gp.join_ip : g_app.opts.join_host;
+                bcfg.use_eos         = g_app.gp.use_eos;
+                bcfg.eos_peer_puid   = g_app.gp.eos_peer_puid[0] ? g_app.gp.eos_peer_puid : NULL;
+                bcfg.num_players     = g_app.gp.num_players;
+                bcfg.local_slot      = g_app.gp.local_slot;
+                bcfg.input_delay     = g_app.opts.delay;
+                bcfg.rollback_window = g_app.opts.rollback;
+                bcfg.base_time_ms    = 0u;
+                bcfg.seed            = next_seed;
+                g_app.bridge_active  = rb_bridge_init(&g_app.bridge, s, g_scene.world, &bcfg);
+                if (g_app.bridge_active) {
+                    rb_bridge_set_active(&g_app.bridge);
+                }
+                s->sim_rng_state = next_seed;
+                g_app.gp_pending_transition = 1; /* jump cleanly to L_01bcfb inside _fgamenew */
+            } else {
+                g_app.gp.active  = 0;
+                g_app.gp_in_race = 0;
+                g_app.gp_pending_transition = 2; /* jump cleanly to L_01e702 (back to menu) */
+            }
+        } else {
+            g_app.gp.active  = 0;
+            g_app.gp_in_race = 0;
         }
         bb_plat_flush_keys();
         bb_plat_flush_mouse();
@@ -1019,6 +1173,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     rb_bridge_set_trace_enabled(g_app.opts.trace);
+    gfx_set_verbose(g_app.opts.trace);
 
     if (g_app.opts.selftest_rollback) {
         plat_init();
@@ -1037,6 +1192,7 @@ int main(int argc, char **argv) {
 
     plat_init();
     plat_set_headless_dialogs(g_app.opts.headless);
+    plat_set_arrows_as_numpad(g_app.opts.arrows_as_numpad);
     plat_set_resize_callback(on_window_resize, NULL);
 
     audio_init(g_app.opts.headless ? 0 : 1);

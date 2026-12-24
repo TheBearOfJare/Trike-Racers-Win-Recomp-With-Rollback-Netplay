@@ -4523,6 +4523,7 @@ L_01bd6c:;
     bb_w32(s, s->esp, s->eax); /* 01bd7f */
     bb_push32(s, 0u); bb_fn__falphamenuset(s); /* 01bd82: _falphamenuset */
 L_01bd87:;
+    { extern void tr_gp_apply_track_override(BBState *s); tr_gp_apply_track_override(s); }
     s->esp = bb_sub32(s, s->esp, 0x14u); /* 01bd87 */
     s->eax = BB_DATA_ADDR(0x53ca2u); /* 01bd8d: _1716 */
     bb_w32(s, s->esp, s->eax); /* 01bd92 */
@@ -6627,6 +6628,12 @@ L_01e008:;
 L_01e039:;
     goto L_01e03e; /* 01e039: _1745 */
 L_01e03e:;
+    {
+        extern int tr_gp_poll_transition(BBState *s);
+        int _gp_tr = tr_gp_poll_transition(s);
+        if (_gp_tr == 1) goto L_01bcfb;
+        if (_gp_tr == 2) goto L_01e702;
+    }
     bb_cmp32(s, bb_r32(s, BB_DATA_ADDR(0x52cacu)), 0xfffffff5u); /* 01e03e: _vgameevent */
     if (s->zf) goto L_01e0d6; /* 01e048: _1858 */
     s->esp = bb_sub32(s, s->esp, 0x4u); /* 01e04e */

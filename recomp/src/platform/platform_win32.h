@@ -194,6 +194,9 @@ void     plat_pump_if_due(void);
 /* Suppress modal MessageBox dialogs in headless/automated test runs. */
 void     plat_set_headless_dialogs(int suppress);
 
+/* Opt-in QOL: alias Arrow keys to Numpad 8/6/2/4 DIKs for TKL/laptop keyboards. */
+void     plat_set_arrows_as_numpad(int enabled);
+
 /* -------------------------------------------------------------------------- */
 /* DirectInput (DIK) <-> Win32 VK / Scancode Mapping                          */
 /* -------------------------------------------------------------------------- */

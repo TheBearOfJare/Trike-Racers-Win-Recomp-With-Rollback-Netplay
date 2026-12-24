@@ -285,7 +285,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\rollback\net_udp.c.obj: C_COMPILER__T
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_data.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_data.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -294,7 +294,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_data.c.obj: C_COMPILER
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_0.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_0.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -303,7 +303,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_0.c.obj: C_COMP
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_1.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_1.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -312,7 +312,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_1.c.obj: C_COMP
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_2.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_2.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -321,7 +321,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_2.c.obj: C_COMP
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_3.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_3.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -330,7 +330,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_3.c.obj: C_COMP
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_4.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_4.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -339,7 +339,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_4.c.obj: C_COMP
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_5.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_5.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -348,7 +348,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_5.c.obj: C_COMP
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_6.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_6.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -357,7 +357,7 @@ build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_6.c.obj: C_COMP
 
 build CMakeFiles\TrikeRacersRecomp.dir\src\generated\game_recomp_7.c.obj: C_COMPILER__TrikeRacersRecomp_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated\game_recomp_7.c || cmake_object_order_depends_target_TrikeRacersRecomp
   DEFINES = -DBB_ENABLE_EOS=1
-  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /Od /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /O2 /MP /utf-8 /W3 /O2 /wd4101 /wd4102 /wd4146 /wd4244 /wd4702
   INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\third_party\eos\SDK\Include
   OBJECT_DIR = CMakeFiles\TrikeRacersRecomp.dir
   OBJECT_FILE_DIR = CMakeFiles\TrikeRacersRecomp.dir\src\generated
@@ -383,6 +383,452 @@ build TrikeRacersRecomp.exe: CXX_EXECUTABLE_LINKER__TrikeRacersRecomp_Release CM
   TARGET_FILE = TrikeRacersRecomp.exe
   TARGET_IMPLIB = TrikeRacersRecomp.lib
   TARGET_PDB = TrikeRacersRecomp.pdb
+
+# =============================================================================
+# Object build statements for EXECUTABLE target asset_test
+
+
+#############################################
+# Order-only phony target for asset_test
+
+build cmake_object_order_depends_target_asset_test: phony || .
+
+build CMakeFiles\asset_test.dir\src\assets\asset_test.c.obj: C_COMPILER__asset_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\asset_test.c || cmake_object_order_depends_target_asset_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\asset_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\asset_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\asset_test.dir\
+  TARGET_PDB = asset_test.pdb
+
+build CMakeFiles\asset_test.dir\src\assets\vfs.c.obj: C_COMPILER__asset_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c || cmake_object_order_depends_target_asset_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\asset_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\asset_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\asset_test.dir\
+  TARGET_PDB = asset_test.pdb
+
+build CMakeFiles\asset_test.dir\src\assets\tex_loader.c.obj: C_COMPILER__asset_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\tex_loader.c || cmake_object_order_depends_target_asset_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\asset_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\asset_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\asset_test.dir\
+  TARGET_PDB = asset_test.pdb
+
+build CMakeFiles\asset_test.dir\src\assets\b3d_loader.c.obj: C_COMPILER__asset_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\b3d_loader.c || cmake_object_order_depends_target_asset_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\asset_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\asset_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\asset_test.dir\
+  TARGET_PDB = asset_test.pdb
+
+build CMakeFiles\asset_test.dir\src\assets\mesh3ds_loader.c.obj: C_COMPILER__asset_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\mesh3ds_loader.c || cmake_object_order_depends_target_asset_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\asset_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\asset_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\asset_test.dir\
+  TARGET_PDB = asset_test.pdb
+
+build CMakeFiles\asset_test.dir\src\assets\wav_loader.c.obj: C_COMPILER__asset_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\wav_loader.c || cmake_object_order_depends_target_asset_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\asset_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\asset_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\asset_test.dir\
+  TARGET_PDB = asset_test.pdb
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target asset_test
+
+
+#############################################
+# Link the executable asset_test.exe
+
+build asset_test.exe: C_EXECUTABLE_LINKER__asset_test_Release CMakeFiles\asset_test.dir\src\assets\asset_test.c.obj CMakeFiles\asset_test.dir\src\assets\vfs.c.obj CMakeFiles\asset_test.dir\src\assets\tex_loader.c.obj CMakeFiles\asset_test.dir\src\assets\b3d_loader.c.obj CMakeFiles\asset_test.dir\src\assets\mesh3ds_loader.c.obj CMakeFiles\asset_test.dir\src\assets\wav_loader.c.obj
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -MT -Z7
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = windowscodecs.lib  ole32.lib  uuid.lib  kernel32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\asset_test.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\asset_test.dir\
+  TARGET_FILE = asset_test.exe
+  TARGET_IMPLIB = asset_test.lib
+  TARGET_PDB = asset_test.pdb
+
+# =============================================================================
+# Object build statements for EXECUTABLE target world_test
+
+
+#############################################
+# Order-only phony target for world_test
+
+build cmake_object_order_depends_target_world_test: phony || .
+
+build CMakeFiles\world_test.dir\src\world\world_test.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\world_test.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\world
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\world\bb_world.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_world.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\world
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\world\bb_mesh.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_mesh.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\world
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\world\bb_collision.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_collision.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\world
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\world\bb_world_api.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world\bb_world_api.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\world
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\assets\vfs.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\assets\tex_loader.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\tex_loader.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\assets\b3d_loader.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\b3d_loader.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\assets\mesh3ds_loader.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\mesh3ds_loader.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+build CMakeFiles\world_test.dir\src\assets\wav_loader.c.obj: C_COMPILER__world_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\wav_loader.c || cmake_object_order_depends_target_world_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\world_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_PDB = world_test.pdb
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target world_test
+
+
+#############################################
+# Link the executable world_test.exe
+
+build world_test.exe: C_EXECUTABLE_LINKER__world_test_Release CMakeFiles\world_test.dir\src\world\world_test.c.obj CMakeFiles\world_test.dir\src\world\bb_world.c.obj CMakeFiles\world_test.dir\src\world\bb_mesh.c.obj CMakeFiles\world_test.dir\src\world\bb_collision.c.obj CMakeFiles\world_test.dir\src\world\bb_world_api.c.obj CMakeFiles\world_test.dir\src\assets\vfs.c.obj CMakeFiles\world_test.dir\src\assets\tex_loader.c.obj CMakeFiles\world_test.dir\src\assets\b3d_loader.c.obj CMakeFiles\world_test.dir\src\assets\mesh3ds_loader.c.obj CMakeFiles\world_test.dir\src\assets\wav_loader.c.obj
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -MT -Z7
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = windowscodecs.lib  ole32.lib  uuid.lib  kernel32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\world_test.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\world_test.dir\
+  TARGET_FILE = world_test.exe
+  TARGET_IMPLIB = world_test.lib
+  TARGET_PDB = world_test.pdb
+
+# =============================================================================
+# Object build statements for EXECUTABLE target platform_test
+
+
+#############################################
+# Order-only phony target for platform_test
+
+build cmake_object_order_depends_target_platform_test: phony || .
+
+build CMakeFiles\platform_test.dir\src\platform\platform_test.c.obj: C_COMPILER__platform_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform\platform_test.c || cmake_object_order_depends_target_platform_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\platform_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\platform_test.dir\src\platform
+  TARGET_COMPILE_PDB = CMakeFiles\platform_test.dir\
+  TARGET_PDB = platform_test.pdb
+
+build CMakeFiles\platform_test.dir\src\platform\platform_win32.c.obj: C_COMPILER__platform_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform\platform_win32.c || cmake_object_order_depends_target_platform_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\platform_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\platform_test.dir\src\platform
+  TARGET_COMPILE_PDB = CMakeFiles\platform_test.dir\
+  TARGET_PDB = platform_test.pdb
+
+build CMakeFiles\platform_test.dir\src\platform\audio_winmm.c.obj: C_COMPILER__platform_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform\audio_winmm.c || cmake_object_order_depends_target_platform_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\platform_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\platform_test.dir\src\platform
+  TARGET_COMPILE_PDB = CMakeFiles\platform_test.dir\
+  TARGET_PDB = platform_test.pdb
+
+build CMakeFiles\platform_test.dir\src\assets\vfs.c.obj: C_COMPILER__platform_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c || cmake_object_order_depends_target_platform_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\platform_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\platform_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\platform_test.dir\
+  TARGET_PDB = platform_test.pdb
+
+build CMakeFiles\platform_test.dir\src\assets\wav_loader.c.obj: C_COMPILER__platform_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\wav_loader.c || cmake_object_order_depends_target_platform_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\platform_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\platform_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\platform_test.dir\
+  TARGET_PDB = platform_test.pdb
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target platform_test
+
+
+#############################################
+# Link the executable platform_test.exe
+
+build platform_test.exe: C_EXECUTABLE_LINKER__platform_test_Release CMakeFiles\platform_test.dir\src\platform\platform_test.c.obj CMakeFiles\platform_test.dir\src\platform\platform_win32.c.obj CMakeFiles\platform_test.dir\src\platform\audio_winmm.c.obj CMakeFiles\platform_test.dir\src\assets\vfs.c.obj CMakeFiles\platform_test.dir\src\assets\wav_loader.c.obj
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -MT -Z7
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = user32.lib  gdi32.lib  winmm.lib  kernel32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\platform_test.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\platform_test.dir\
+  TARGET_FILE = platform_test.exe
+  TARGET_IMPLIB = platform_test.lib
+  TARGET_PDB = platform_test.pdb
+
+# =============================================================================
+# Object build statements for EXECUTABLE target rollback_test
+
+
+#############################################
+# Order-only phony target for rollback_test
+
+build cmake_object_order_depends_target_rollback_test: phony || .
+
+build CMakeFiles\rollback_test.dir\src\rollback\rollback_test.c.obj: C_COMPILER__rollback_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\rollback_test.c || cmake_object_order_depends_target_rollback_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\rollback_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\rollback_test.dir\src\rollback
+  TARGET_COMPILE_PDB = CMakeFiles\rollback_test.dir\
+  TARGET_PDB = rollback_test.pdb
+
+build CMakeFiles\rollback_test.dir\src\rollback\bb_rng.c.obj: C_COMPILER__rollback_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\bb_rng.c || cmake_object_order_depends_target_rollback_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\rollback_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\rollback_test.dir\src\rollback
+  TARGET_COMPILE_PDB = CMakeFiles\rollback_test.dir\
+  TARGET_PDB = rollback_test.pdb
+
+build CMakeFiles\rollback_test.dir\src\rollback\rollback.c.obj: C_COMPILER__rollback_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\rollback.c || cmake_object_order_depends_target_rollback_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\rollback_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\rollback_test.dir\src\rollback
+  TARGET_COMPILE_PDB = CMakeFiles\rollback_test.dir\
+  TARGET_PDB = rollback_test.pdb
+
+build CMakeFiles\rollback_test.dir\src\rollback\net_udp.c.obj: C_COMPILER__rollback_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback\net_udp.c || cmake_object_order_depends_target_rollback_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\rollback_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\rollback_test.dir\src\rollback
+  TARGET_COMPILE_PDB = CMakeFiles\rollback_test.dir\
+  TARGET_PDB = rollback_test.pdb
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target rollback_test
+
+
+#############################################
+# Link the executable rollback_test.exe
+
+build rollback_test.exe: C_EXECUTABLE_LINKER__rollback_test_Release CMakeFiles\rollback_test.dir\src\rollback\rollback_test.c.obj CMakeFiles\rollback_test.dir\src\rollback\bb_rng.c.obj CMakeFiles\rollback_test.dir\src\rollback\rollback.c.obj CMakeFiles\rollback_test.dir\src\rollback\net_udp.c.obj
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -MT -Z7
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = ws2_32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\rollback_test.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\rollback_test.dir\
+  TARGET_FILE = rollback_test.exe
+  TARGET_IMPLIB = rollback_test.lib
+  TARGET_PDB = rollback_test.pdb
+
+# =============================================================================
+# Object build statements for EXECUTABLE target gfx_test
+
+
+#############################################
+# Order-only phony target for gfx_test
+
+build cmake_object_order_depends_target_gfx_test: phony || .
+
+build CMakeFiles\gfx_test.dir\src\gfx\gfx_test.cpp.obj: CXX_COMPILER__gfx_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx\gfx_test.cpp || cmake_object_order_depends_target_gfx_test
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\gfx_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\gfx_test.dir\src\gfx
+  TARGET_COMPILE_PDB = CMakeFiles\gfx_test.dir\
+  TARGET_PDB = gfx_test.pdb
+
+build CMakeFiles\gfx_test.dir\src\gfx\gfx_d3d11.cpp.obj: CXX_COMPILER__gfx_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx\gfx_d3d11.cpp || cmake_object_order_depends_target_gfx_test
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++17 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\gfx_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\gfx_test.dir\src\gfx
+  TARGET_COMPILE_PDB = CMakeFiles\gfx_test.dir\
+  TARGET_PDB = gfx_test.pdb
+
+build CMakeFiles\gfx_test.dir\src\assets\vfs.c.obj: C_COMPILER__gfx_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c || cmake_object_order_depends_target_gfx_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\gfx_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\gfx_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\gfx_test.dir\
+  TARGET_PDB = gfx_test.pdb
+
+build CMakeFiles\gfx_test.dir\src\assets\tex_loader.c.obj: C_COMPILER__gfx_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\tex_loader.c || cmake_object_order_depends_target_gfx_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\gfx_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\gfx_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\gfx_test.dir\
+  TARGET_PDB = gfx_test.pdb
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target gfx_test
+
+
+#############################################
+# Link the executable gfx_test.exe
+
+build gfx_test.exe: CXX_EXECUTABLE_LINKER__gfx_test_Release CMakeFiles\gfx_test.dir\src\gfx\gfx_test.cpp.obj CMakeFiles\gfx_test.dir\src\gfx\gfx_d3d11.cpp.obj CMakeFiles\gfx_test.dir\src\assets\vfs.c.obj CMakeFiles\gfx_test.dir\src\assets\tex_loader.c.obj
+  FLAGS = /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -MT -Z7
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = d3d11.lib  dxgi.lib  d3dcompiler.lib  gdi32.lib  user32.lib  windowscodecs.lib  ole32.lib  uuid.lib  kernel32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\gfx_test.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\gfx_test.dir\
+  TARGET_FILE = gfx_test.exe
+  TARGET_IMPLIB = gfx_test.lib
+  TARGET_PDB = gfx_test.pdb
+
+# =============================================================================
+# Object build statements for EXECUTABLE target file_test
+
+
+#############################################
+# Order-only phony target for file_test
+
+build cmake_object_order_depends_target_file_test: phony || .
+
+build CMakeFiles\file_test.dir\src\runtime\file_test.c.obj: C_COMPILER__file_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\file_test.c || cmake_object_order_depends_target_file_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /WX /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\file_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\file_test.dir\src\runtime
+  TARGET_COMPILE_PDB = CMakeFiles\file_test.dir\
+  TARGET_PDB = file_test.pdb
+
+build CMakeFiles\file_test.dir\src\runtime\bb_file.c.obj: C_COMPILER__file_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_file.c || cmake_object_order_depends_target_file_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /WX /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\file_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\file_test.dir\src\runtime
+  TARGET_COMPILE_PDB = CMakeFiles\file_test.dir\
+  TARGET_PDB = file_test.pdb
+
+build CMakeFiles\file_test.dir\src\runtime\bb_string.c.obj: C_COMPILER__file_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_string.c || cmake_object_order_depends_target_file_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /WX /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\file_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\file_test.dir\src\runtime
+  TARGET_COMPILE_PDB = CMakeFiles\file_test.dir\
+  TARGET_PDB = file_test.pdb
+
+build CMakeFiles\file_test.dir\src\runtime\bb_arenas.c.obj: C_COMPILER__file_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime\bb_arenas.c || cmake_object_order_depends_target_file_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /WX /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\file_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\file_test.dir\src\runtime
+  TARGET_COMPILE_PDB = CMakeFiles\file_test.dir\
+  TARGET_PDB = file_test.pdb
+
+build CMakeFiles\file_test.dir\src\assets\vfs.c.obj: C_COMPILER__file_test_unscanned_Release C$:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets\vfs.c || cmake_object_order_depends_target_file_test
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -std:c11 -MT -Z7 /W4 /WX /utf-8
+  INCLUDES = -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\runtime -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\assets -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\world -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\gfx -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\platform -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\rollback -IC:\Users\darkp\Documents\Trike-Racers_Win_EN_CD\recomp\src\generated
+  OBJECT_DIR = CMakeFiles\file_test.dir
+  OBJECT_FILE_DIR = CMakeFiles\file_test.dir\src\assets
+  TARGET_COMPILE_PDB = CMakeFiles\file_test.dir\
+  TARGET_PDB = file_test.pdb
+
+
+# =============================================================================
+# Link build statements for EXECUTABLE target file_test
+
+
+#############################################
+# Link the executable file_test.exe
+
+build file_test.exe: C_EXECUTABLE_LINKER__file_test_Release CMakeFiles\file_test.dir\src\runtime\file_test.c.obj CMakeFiles\file_test.dir\src\runtime\bb_file.c.obj CMakeFiles\file_test.dir\src\runtime\bb_string.c.obj CMakeFiles\file_test.dir\src\runtime\bb_arenas.c.obj CMakeFiles\file_test.dir\src\assets\vfs.c.obj
+  FLAGS = /DWIN32 /D_WINDOWS /O2 /Ob2 /DNDEBUG -MT -Z7
+  LINK_FLAGS = /machine:x64 /INCREMENTAL:NO /subsystem:console
+  LINK_LIBRARIES = kernel32.lib  kernel32.lib user32.lib gdi32.lib winspool.lib shell32.lib ole32.lib oleaut32.lib uuid.lib comdlg32.lib advapi32.lib
+  OBJECT_DIR = CMakeFiles\file_test.dir
+  POST_BUILD = cd .
+  PRE_LINK = cd .
+  TARGET_COMPILE_PDB = CMakeFiles\file_test.dir\
+  TARGET_FILE = file_test.exe
+  TARGET_IMPLIB = file_test.lib
+  TARGET_PDB = file_test.pdb
 
 
 #############################################
@@ -412,6 +858,18 @@ build rebuild_cache: phony CMakeFiles\rebuild_cache.util
 
 build TrikeRacersRecomp: phony TrikeRacersRecomp.exe
 
+build asset_test: phony asset_test.exe
+
+build file_test: phony file_test.exe
+
+build gfx_test: phony gfx_test.exe
+
+build platform_test: phony platform_test.exe
+
+build rollback_test: phony rollback_test.exe
+
+build world_test: phony world_test.exe
+
 # =============================================================================
 # Folder targets.
 
@@ -420,7 +878,7 @@ build TrikeRacersRecomp: phony TrikeRacersRecomp.exe
 #############################################
 # Folder: C:/Users/darkp/Documents/Trike-Racers_Win_EN_CD/recomp/build
 
-build all: phony TrikeRacersRecomp.exe
+build all: phony TrikeRacersRecomp.exe asset_test.exe world_test.exe platform_test.exe rollback_test.exe gfx_test.exe file_test.exe
 
 # =============================================================================
 # Built-in targets

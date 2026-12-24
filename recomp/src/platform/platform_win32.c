@@ -241,6 +241,7 @@ typedef struct PlatState {
     /* Keyboard state indexed by DIK scancode (0..255) */
     uint8_t        key_down[256];
     int32_t        key_hit[256];
+    int            arrows_as_numpad;
     int32_t        key_queue[TR_KEY_QUEUE_CAP];
     int            key_q_head;
     int            key_q_tail;
@@ -397,6 +398,12 @@ static void clear_live_input_states(void) {
 
 static void handle_key_transition(uint32_t dik, int is_down) {
     if (dik == 0 || dik >= 256) return;
+    if (g_plat.arrows_as_numpad) {
+        if (dik == TR_DIK_UP)         dik = TR_DIK_NUMPAD8;
+        else if (dik == TR_DIK_RIGHT) dik = TR_DIK_NUMPAD6;
+        else if (dik == TR_DIK_DOWN)  dik = TR_DIK_NUMPAD2;
+        else if (dik == TR_DIK_LEFT)  dik = TR_DIK_NUMPAD4;
+    }
     if (is_down) {
         if (!g_plat.key_down[dik]) {
             g_plat.key_hit[dik]++;
@@ -405,6 +412,10 @@ static void handle_key_transition(uint32_t dik, int is_down) {
     } else {
         g_plat.key_down[dik] = 0;
     }
+}
+
+void plat_set_arrows_as_numpad(int enabled) {
+    g_plat.arrows_as_numpad = enabled ? 1 : 0;
 }
 
 static uint32_t translate_msg_to_dik(WPARAM wParam, LPARAM lParam) {

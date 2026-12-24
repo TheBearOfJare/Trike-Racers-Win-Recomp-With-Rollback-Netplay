@@ -239,13 +239,16 @@ size_t net_encode_packet(const NetPacket *pkt, uint8_t *dst, size_t cap) {
         break;
 
     case NET_PKT_LOBBY_STATE:
-        if (cap < off + NET_NAME_LEN + 5u + NET_MAX_PLAYERS * (2u + NET_NAME_LEN)) return 0;
+        if (cap < off + NET_NAME_LEN + 8u + NET_MAX_PLAYERS * (2u + NET_NAME_LEN)) return 0;
         wr_str(dst, &off, pkt->body.lobby_state.lobby_name, NET_NAME_LEN);
         wr_u8(dst, &off, pkt->body.lobby_state.track_index);
         wr_u8(dst, &off, pkt->body.lobby_state.num_players);
         wr_u8(dst, &off, pkt->body.lobby_state.max_players);
         wr_u8(dst, &off, pkt->body.lobby_state.in_race);
         wr_u8(dst, &off, pkt->body.lobby_state.assigned_slot);
+        wr_u8(dst, &off, pkt->body.lobby_state.phase);
+        wr_u8(dst, &off, pkt->body.lobby_state.match_mode);
+        wr_u8(dst, &off, pkt->body.lobby_state.stage_count);
         for (p = 0; p < NET_MAX_PLAYERS; ++p) {
             wr_u8(dst, &off, pkt->body.lobby_state.slots[p].active);
             wr_u8(dst, &off, pkt->body.lobby_state.slots[p].ready);
@@ -254,19 +257,22 @@ size_t net_encode_packet(const NetPacket *pkt, uint8_t *dst, size_t cap) {
         break;
 
     case NET_PKT_LOBBY_READY:
-        if (cap < off + 2u) return 0;
+        if (cap < off + 2u + NET_NAME_LEN) return 0;
         wr_u8(dst, &off, pkt->body.lobby_ready.player_slot);
         wr_u8(dst, &off, pkt->body.lobby_ready.ready);
+        wr_str(dst, &off, pkt->body.lobby_ready.player_name, NET_NAME_LEN);
         break;
 
     case NET_PKT_MATCH_START:
-        if (cap < off + 9u) return 0;
+        if (cap < off + 11u) return 0;
         wr_u32(dst, &off, pkt->body.match_start.match_seed);
         wr_u8(dst, &off, pkt->body.match_start.track_index);
         wr_u8(dst, &off, pkt->body.match_start.num_players);
         wr_u8(dst, &off, pkt->body.match_start.assigned_slot);
         wr_u8(dst, &off, pkt->body.match_start.rollback_window);
         wr_u8(dst, &off, pkt->body.match_start.input_delay);
+        wr_u8(dst, &off, pkt->body.match_start.match_mode);
+        wr_u8(dst, &off, pkt->body.match_start.stage_count);
         break;
 
     default:
@@ -401,7 +407,7 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
         break;
 
     case NET_PKT_LOBBY_STATE:
-        if (len < off + NET_NAME_LEN + 5u + NET_MAX_PLAYERS * (2u + NET_NAME_LEN)) {
+        if (len < off + NET_NAME_LEN + 8u + NET_MAX_PLAYERS * (2u + NET_NAME_LEN)) {
             return NET_ERR_BAD_PACKET;
         }
         rd_str(src, &off, out->body.lobby_state.lobby_name, NET_NAME_LEN);
@@ -410,6 +416,9 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
         out->body.lobby_state.max_players   = rd_u8(src, &off);
         out->body.lobby_state.in_race       = rd_u8(src, &off);
         out->body.lobby_state.assigned_slot = rd_u8(src, &off);
+        out->body.lobby_state.phase         = rd_u8(src, &off);
+        out->body.lobby_state.match_mode    = rd_u8(src, &off);
+        out->body.lobby_state.stage_count   = rd_u8(src, &off);
         for (p = 0; p < NET_MAX_PLAYERS; ++p) {
             out->body.lobby_state.slots[p].active = rd_u8(src, &off);
             out->body.lobby_state.slots[p].ready  = rd_u8(src, &off);
@@ -418,19 +427,22 @@ int net_decode_packet(const uint8_t *src, size_t len, NetPacket *out) {
         break;
 
     case NET_PKT_LOBBY_READY:
-        if (len < off + 2u) return NET_ERR_BAD_PACKET;
+        if (len < off + 2u + NET_NAME_LEN) return NET_ERR_BAD_PACKET;
         out->body.lobby_ready.player_slot = rd_u8(src, &off);
         out->body.lobby_ready.ready       = rd_u8(src, &off);
+        rd_str(src, &off, out->body.lobby_ready.player_name, NET_NAME_LEN);
         break;
 
     case NET_PKT_MATCH_START:
-        if (len < off + 9u) return NET_ERR_BAD_PACKET;
+        if (len < off + 11u) return NET_ERR_BAD_PACKET;
         out->body.match_start.match_seed      = rd_u32(src, &off);
         out->body.match_start.track_index     = rd_u8(src, &off);
         out->body.match_start.num_players     = rd_u8(src, &off);
         out->body.match_start.assigned_slot   = rd_u8(src, &off);
         out->body.match_start.rollback_window = rd_u8(src, &off);
         out->body.match_start.input_delay     = rd_u8(src, &off);
+        out->body.match_start.match_mode      = rd_u8(src, &off);
+        out->body.match_start.stage_count     = rd_u8(src, &off);
         break;
 
     default:
@@ -953,8 +965,10 @@ int net_udp_send_lobby_ready(NetUdp *net, int ready) {
     pkt.session_id             = net->session_id;
     pkt.body.lobby_ready.player_slot = (uint8_t)((net->local_slot >= 0) ? net->local_slot : 0);
     pkt.body.lobby_ready.ready       = ready ? 1u : 0u;
+    net_clamp_player_name(net->local_name, pkt.body.lobby_ready.player_name);
     if (net->local_slot >= 0 && net->local_slot < (int)NET_MAX_PLAYERS) {
         net->peers[net->local_slot].ready = pkt.body.lobby_ready.ready;
+        copy_name(net->peers[net->local_slot].name, pkt.body.lobby_ready.player_name);
     }
     if (net->is_host) {
         return net_udp_send_lobby_state(net);
@@ -974,6 +988,9 @@ int net_udp_send_lobby_state(NetUdp *net) {
     pkt.body.lobby_state.num_players  = (uint8_t)net_udp_active_peer_count(net);
     pkt.body.lobby_state.max_players  = (uint8_t)net->max_players;
     pkt.body.lobby_state.in_race      = (uint8_t)(net->in_race ? 1 : 0);
+    pkt.body.lobby_state.phase        = (uint8_t)net->lobby_phase;
+    pkt.body.lobby_state.match_mode   = (uint8_t)net->match_mode;
+    pkt.body.lobby_state.stage_count  = (uint8_t)(net->stage_count > 0 ? net->stage_count : 1);
     for (p = 0; p < (int)NET_MAX_PLAYERS; ++p) {
         pkt.body.lobby_state.slots[p].active = net->peers[p].active;
         pkt.body.lobby_state.slots[p].ready  = net->peers[p].ready;
@@ -1013,6 +1030,8 @@ int net_udp_send_match_start(NetUdp *net, uint32_t seed, int track_index,
     pkt.body.match_start.num_players    = (uint8_t)np;
     pkt.body.match_start.rollback_window = rollback_window;
     pkt.body.match_start.input_delay    = input_delay;
+    pkt.body.match_start.match_mode     = (uint8_t)net->match_mode;
+    pkt.body.match_start.stage_count    = (uint8_t)(net->stage_count > 0 ? net->stage_count : 1);
 
     for (p = 1; p < (int)NET_MAX_PLAYERS; ++p) {
         if (net->peers[p].active && net->peers[p].has_addr) {
@@ -1021,6 +1040,68 @@ int net_udp_send_match_start(NetUdp *net, uint32_t seed, int track_index,
         }
     }
     return NET_OK;
+}
+
+void net_clamp_player_name(const char *src, char dst[NET_NAME_LEN]) {
+    char tmp[NET_NAME_LEN];
+    size_t i = 0;
+    if (!dst) return;
+    memset(tmp, 0, sizeof(tmp));
+    if (src) {
+        while (src[i] && i < NET_PLAYER_NAME_MAX) {
+            unsigned char c = (unsigned char)src[i];
+            tmp[i] = (c >= 32 && c < 127) ? (char)c : '?';
+            i++;
+        }
+    }
+    memcpy(dst, tmp, NET_NAME_LEN);
+}
+
+void net_build_stage_playlist(int match_mode, int selected_track, int requested_count,
+                              uint32_t seed, uint8_t out_playlist[NET_STAGE_COUNT],
+                              int *out_count) {
+    int i;
+    if (!out_playlist || !out_count) return;
+    memset(out_playlist, 0, NET_STAGE_COUNT);
+    if (match_mode == (int)NET_MATCH_GRAND_PRIX) {
+        for (i = 0; i < (int)NET_STAGE_COUNT; ++i) {
+            out_playlist[i] = (uint8_t)i;
+        }
+        *out_count = (int)NET_STAGE_COUNT;
+    } else if (match_mode == (int)NET_MATCH_RANDOM) {
+        uint8_t pool[NET_STAGE_COUNT];
+        uint32_t rng = seed ? seed : 0x9E3779B9u;
+        int count = requested_count;
+        if (count < 1) count = 1;
+        if (count > (int)NET_STAGE_COUNT) count = (int)NET_STAGE_COUNT;
+        for (i = 0; i < (int)NET_STAGE_COUNT; ++i) pool[i] = (uint8_t)i;
+        /* Deterministic Fisher-Yates shuffle so host and every peer match identically */
+        for (i = (int)NET_STAGE_COUNT - 1; i > 0; --i) {
+            int j;
+            uint8_t tmp;
+            rng = rng * 1664525u + 1013904223u;
+            j = (int)((rng >> 16) % (uint32_t)(i + 1));
+            tmp = pool[i];
+            pool[i] = pool[j];
+            pool[j] = tmp;
+        }
+        for (i = 0; i < count; ++i) out_playlist[i] = pool[i];
+        *out_count = count;
+    } else {
+        int t = selected_track;
+        if (t < 0) t = 0;
+        if (t >= (int)NET_STAGE_COUNT) t = (int)NET_STAGE_COUNT - 1;
+        out_playlist[0] = (uint8_t)t;
+        *out_count = 1;
+    }
+}
+
+int net_gp_points_for_place(int place_1based) {
+    static const int pts_table[8] = { 10, 8, 6, 5, 4, 3, 2, 1 };
+    if (place_1based >= 1 && place_1based <= 8) {
+        return pts_table[place_1based - 1];
+    }
+    return 0;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1173,6 +1254,10 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
                 net->num_players = pkt.body.lobby_state.num_players;
                 net->max_players = pkt.body.lobby_state.max_players;
                 net->in_race     = pkt.body.lobby_state.in_race;
+                net->lobby_phase = pkt.body.lobby_state.phase;
+                net->match_mode  = pkt.body.lobby_state.match_mode;
+                net->stage_count = pkt.body.lobby_state.stage_count > 0
+                                       ? pkt.body.lobby_state.stage_count : 1;
                 if (pkt.body.lobby_state.assigned_slot < NET_MAX_PLAYERS) {
                     net->local_slot = pkt.body.lobby_state.assigned_slot;
                 }
@@ -1194,6 +1279,10 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
                 if (slot >= 1) {
                     net->peers[slot].ready      = pkt.body.lobby_ready.ready ? 1u : 0u;
                     net->peers[slot].last_rx_ms = now_ms;
+                    if (pkt.body.lobby_ready.player_name[0]) {
+                        net_clamp_player_name(pkt.body.lobby_ready.player_name,
+                                              net->peers[slot].name);
+                    }
                     net_udp_send_lobby_state(net);
                 }
             }
@@ -1208,6 +1297,9 @@ int net_udp_pump_session(NetUdp *net, RBSession *rb, uint32_t now_ms, int *out_d
                 net->local_slot            = pkt.body.match_start.assigned_slot;
                 net->match_rollback_window = pkt.body.match_start.rollback_window;
                 net->match_input_delay     = pkt.body.match_start.input_delay;
+                net->match_mode            = pkt.body.match_start.match_mode;
+                net->stage_count           = pkt.body.match_start.stage_count > 0
+                                                 ? pkt.body.match_start.stage_count : 1;
                 net->in_race               = 1;
                 net->state                 = NET_STATE_CONNECTED;
             }

@@ -565,8 +565,9 @@ int32_t bb_create_sphere(BBWorld *w, int32_t segments, int32_t parent) {
         for (int c = 0; c <= cols; ++c) {
             float u = (float)c / (float)cols;
             float theta = u * 2.0f * (float)M_PI;
-            float x = -sinf(theta) * sr;
-            float z = cosf(theta) * sr;
+            /* Blitz3D CreateSphere puts UV seam (u=0) at -Z and center (u=0.5) at +Z */
+            float x = sinf(theta) * sr;
+            float z = -cosf(theta) * sr;
             int32_t vi = bb_add_vertex(w, sf, x, y, z, u, v, 1.0f);
             bb_vertex_normal(w, sf, vi, x, y, z);
         }

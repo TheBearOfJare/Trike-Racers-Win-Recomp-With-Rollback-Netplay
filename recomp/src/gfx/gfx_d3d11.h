@@ -172,6 +172,9 @@ void    gfx_set_window(HWND hwnd);
 void    gfx_set_replay(int32_t is_replay);
 int32_t gfx_is_replay(void);
 
+/* Verbose logging flag: when nonzero, prints deduped missing texture probes. */
+void    gfx_set_verbose(int32_t verbose);
+
 /* Attach scene provider (e.g. bb_world adapter). Pass NULL to detach. */
 void    gfx_set_scene_provider(const GfxSceneProvider *provider);
 

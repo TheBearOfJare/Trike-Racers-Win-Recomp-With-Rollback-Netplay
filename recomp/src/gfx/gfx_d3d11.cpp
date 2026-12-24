@@ -490,6 +490,7 @@ struct GfxState {
     bool is_headless = false;
     bool fullscreen  = false;
     bool debug_layer = false;
+    bool verbose     = false;
     int32_t is_replay = 0;
 
     HWND    hwnd   = nullptr;
@@ -742,7 +743,7 @@ static bool load_image_rgba_helper(const char *file, TRImage *out) {
 
     static std::unordered_set<std::string> s_warned_missing;
     std::string key = to_lower_str(file);
-    if (s_warned_missing.insert(key).second) {
+    if (s_warned_missing.insert(key).second && g.verbose) {
         fprintf(stderr, "[gfx_d3d11] MISSING texture: '%s' -> returning 0 (Blitz3D contract)\n", file);
     }
     return false;
@@ -1107,28 +1108,36 @@ static bool create_pipelines_and_states() {
     return g.white_srv != nullptr;
 }
 
+static void add_gfx_mode_unique(int32_t w, int32_t h, int32_t depth) {
+    for (const auto &m : g.gfx_modes) {
+        if (m.w == w && m.h == h && m.depth == depth) return;
+    }
+    g.gfx_modes.push_back({ w, h, depth });
+}
+
 static void enumerate_gfx_modes() {
     g.gfx_modes.clear();
     DEVMODEA dm = {};
     dm.dmSize = sizeof(dm);
     for (DWORD i = 0; EnumDisplaySettingsA(nullptr, i, &dm); ++i) {
         if (dm.dmBitsPerPel < 16 || dm.dmPelsWidth < 640 || dm.dmPelsHeight < 480) continue;
-        bool dup = false;
-        for (const auto &m : g.gfx_modes) {
-            if (m.w == (int32_t)dm.dmPelsWidth && m.h == (int32_t)dm.dmPelsHeight && m.depth == (int32_t)dm.dmBitsPerPel) {
-                dup = true;
-                break;
-            }
-        }
-        if (!dup) {
-            g.gfx_modes.push_back({ (int32_t)dm.dmPelsWidth, (int32_t)dm.dmPelsHeight, (int32_t)dm.dmBitsPerPel });
-        }
+        add_gfx_mode_unique((int32_t)dm.dmPelsWidth, (int32_t)dm.dmPelsHeight, (int32_t)dm.dmBitsPerPel);
     }
-    if (g.gfx_modes.empty()) {
-        g.gfx_modes.push_back({ 800, 600, 32 });
-        g.gfx_modes.push_back({ 1024, 768, 32 });
-        g.gfx_modes.push_back({ 1280, 720, 32 });
-        g.gfx_modes.push_back({ 1920, 1080, 32 });
+    /* Ensure standard classic + modern resolutions exist */
+    static const int32_t kStdModes[][2] = {
+        { 640, 480 }, { 800, 600 }, { 1024, 768 }, { 1280, 960 },
+        { 1280, 720 }, { 1920, 1080 }
+    };
+    for (const auto &sm : kStdModes) {
+        add_gfx_mode_unique(sm[0], sm[1], 32);
+    }
+    /* Expose 16-bit aliases for every 32-bit mode so legacy Setup.ini (e.g. 800x600x16)
+     * resolves cleanly without falling back to mode 1 (640x480). */
+    size_t base_count = g.gfx_modes.size();
+    for (size_t i = 0; i < base_count; ++i) {
+        if (g.gfx_modes[i].depth == 32) {
+            add_gfx_mode_unique(g.gfx_modes[i].w, g.gfx_modes[i].h, 16);
+        }
     }
 }
 
@@ -1539,6 +1548,7 @@ extern "C" void gfx_set_window(HWND hwnd) {
 
 extern "C" void gfx_set_replay(int32_t is_replay) { g.is_replay = is_replay ? 1 : 0; }
 extern "C" int32_t gfx_is_replay(void) { return g.is_replay; }
+extern "C" void gfx_set_verbose(int32_t verbose) { g.verbose = (verbose != 0); }
 
 extern "C" void gfx_set_scene_provider(const GfxSceneProvider *provider) {
     if (provider) {

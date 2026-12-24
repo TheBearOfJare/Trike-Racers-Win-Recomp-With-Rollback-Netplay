@@ -92,9 +92,9 @@ target_include_directories(TrikeRacersRecomp PRIVATE ${TR_COMMON_INCLUDES})
 
 if(MSVC)
     target_compile_options(TrikeRacersRecomp PRIVATE /W4 /O2 /MP /utf-8)
-    # Generated shards are huge goto-heavy state machines; keep compile fast & clean.
+    # Optimize generated shards with /O2 so rollback replay frames stay well under 20 ms.
     set_source_files_properties(${TR_GENERATED_SOURCES} PROPERTIES
-        COMPILE_OPTIONS "/W3;/Od;/wd4101;/wd4102;/wd4146;/wd4244;/wd4702"
+        COMPILE_OPTIONS "/W3;/O2;/wd4101;/wd4102;/wd4146;/wd4244;/wd4702"
     )
 endif()
 
@@ -148,4 +148,11 @@ if(BB_BUILD_TESTS)
     add_executable(gfx_test src/gfx/gfx_test.cpp ${TR_GFX_SOURCES} src/assets/vfs.c src/assets/tex_loader.c)
     target_include_directories(gfx_test PRIVATE ${TR_COMMON_INCLUDES})
     target_link_libraries(gfx_test PRIVATE d3d11 dxgi d3dcompiler gdi32 user32 windowscodecs ole32 uuid kernel32)
+
+    add_executable(file_test src/runtime/file_test.c src/runtime/bb_file.c src/runtime/bb_string.c src/runtime/bb_arenas.c src/assets/vfs.c)
+    target_include_directories(file_test PRIVATE ${TR_COMMON_INCLUDES})
+    if(MSVC)
+        target_compile_options(file_test PRIVATE /W4 /WX /utf-8)
+    endif()
+    target_link_libraries(file_test PRIVATE kernel32)
 endif()

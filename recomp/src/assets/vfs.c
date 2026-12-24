@@ -421,11 +421,87 @@ void vfs_strip_author_path(const char *raw_path, char *out_buf, size_t out_cap) 
     snprintf(out_buf, out_cap, "%s", result);
 }
 
+static void list_dir_from_base(const char *base_dir, const char *key,
+                               char **out_buf, int max_entries, size_t *count) {
+    if (!base_dir || !base_dir[0] || (int)*count >= max_entries) return;
+
+    char dir_os[1024];
+    if (key[0] == '\0') {
+        snprintf(dir_os, sizeof(dir_os), "%s", base_dir);
+    } else {
+        join_path(base_dir, key, dir_os, sizeof(dir_os));
+    }
+    trim_trailing_sep(dir_os);
+    if (!os_dir_exists(dir_os)) return;
+
+#ifdef _WIN32
+    char search[1024];
+    snprintf(search, sizeof(search), "%s\\*", dir_os);
+    WIN32_FIND_DATAA fd;
+    HANDLE h = FindFirstFileA(search, &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) continue;
+        bool dup = false;
+        for (size_t i = 0; i < *count; ++i) {
+            if (_stricmp(out_buf[i], fd.cFileName) == 0) {
+                dup = true;
+                break;
+            }
+        }
+        if (!dup && (int)*count < max_entries) {
+            out_buf[*count] = tr_strdup(fd.cFileName);
+            if (out_buf[*count]) (*count)++;
+        }
+    } while (FindNextFileA(h, &fd) && (int)*count < max_entries);
+    FindClose(h);
+#else
+    DIR *d = opendir(dir_os);
+    if (!d) return;
+    struct dirent *ent;
+    while ((ent = readdir(d)) != NULL && (int)*count < max_entries) {
+        if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+        bool dup = false;
+        for (size_t i = 0; i < *count; ++i) {
+            if (strcasecmp(out_buf[i], ent->d_name) == 0) {
+                dup = true;
+                break;
+            }
+        }
+        if (!dup) {
+            out_buf[*count] = tr_strdup(ent->d_name);
+            if (out_buf[*count]) (*count)++;
+        }
+    }
+    closedir(d);
+#endif
+}
+
 size_t vfs_list_dir(const char *rel_path, char **out_buf, int max_entries, bool create_dirs) {
-    (void)rel_path;
-    (void)out_buf;
-    (void)max_entries;
-    (void)create_dirs;
-    return 0;
+    if (!out_buf || max_entries <= 0) return 0;
+    char key[1024];
+    normalize_key(rel_path ? rel_path : "", key, sizeof(key));
+
+    if (create_dirs && g_has_save_root) {
+        char target[1024];
+        if (key[0] == '\0') snprintf(target, sizeof(target), "%s\\.", g_save_root);
+        else snprintf(target, sizeof(target), "%s\\%s\\.", g_save_root, key);
+        create_parent_dirs(target);
+    }
+
+    size_t count = 0;
+    /* List data_root first, then merge/deduplicate save_root (case-insensitive) */
+    list_dir_from_base(g_root, key, out_buf, max_entries, &count);
+    if (g_has_save_root && strcmp(g_save_root, g_root) != 0) {
+        list_dir_from_base(g_save_root, key, out_buf, max_entries, &count);
+    }
+    if ((int)count < max_entries) {
+        out_buf[count] = NULL;
+    }
+    return count;
+}
+
+size_t vfs_indexed_count(void) {
+    return g_entry_count;
 }
 

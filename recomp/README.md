@@ -21,8 +21,12 @@ cmake --build recomp\build --parallel
 .\recomp\build\platform_test.exe                         # 271/271
 .\recomp\build\rollback_test.exe                         # 5/5 (incl. 8P host-relay & beacons)
 .\recomp\build\gfx_test.exe                              # Headless WARP D3D11
+.\recomp\build\file_test.exe                             # VFS / bb_file edge-case tests
 .\recomp\build\TrikeRacersRecomp.exe --selftest-rollback # 4/4 integrated self-tests
+.\recomp\build\TrikeRacersRecomp.exe --help              # CLI flags, controls & P2P examples
 ```
+
+Note: `game_files\TricycleRacers.exe` is the untouched original 2005 binary; always run `recomp\build\TrikeRacersRecomp.exe`.
 
 ## Release Packaging
 
