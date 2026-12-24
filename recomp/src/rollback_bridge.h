@@ -91,6 +91,9 @@ int      rb_bridge_tick(TRRollbackBridge *br, const RBInput *local_input, uint32
 /* Bind the active bridge used by bb_game_tick_hook (NULL = direct passthrough). */
 void     rb_bridge_set_active(TRRollbackBridge *br);
 
+/* Enable/disable verbose rollback diagnostics and sync_trace_slot<N>.log output (--trace). */
+void     rb_bridge_set_trace_enabled(int enabled);
+
 /* Hook invoked by lifted bb_fn__fgamenew at the 50 Hz fixed-timestep tick.
  * Executes _fgameupdate + UpdateWorld(elapsed) directly when offline, or
  * drives rb_step() with deterministic inputs/clock/replay when active. */

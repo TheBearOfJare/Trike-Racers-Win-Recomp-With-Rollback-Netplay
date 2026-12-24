@@ -1015,6 +1015,7 @@ int main(int argc, char **argv) {
     if (!parse_args(argc, argv, &g_app.opts)) {
         return 1;
     }
+    rb_bridge_set_trace_enabled(g_app.opts.trace);
 
     if (g_app.opts.selftest_rollback) {
         plat_init();
