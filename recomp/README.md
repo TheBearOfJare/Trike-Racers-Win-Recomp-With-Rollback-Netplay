@@ -1,158 +1,49 @@
-# Tricycle Racers — Native Win10/11 x64 Static Recompilation & Rollback
+# Trike Racers Recomp (`recomp/`)
 
-A modern native Windows 10/11 x64 reimplementation of **Tricycle Racers** (2005, Idigicon / Jeppe Nielsen), originally built with Blitz3D v1.90 and DirectDraw 7/Direct3D 7. This project statically recompiles the original game code into clean C11, linking it against a custom runtime featuring:
+Build, test, and packaging directory for the native Windows 10/11 x64 static recompilation of **Tricycle Racers**. See the top-level [README.md](../README.md) for the full project overview and [BACKLOG.md](BACKLOG.md) for tracked follow-up items.
 
-- **Direct3D 11** renderer (with automatic WARP software fallback & headless offscreen mode)
-- **Deterministic arena-backed memory** for snapshot-based rollback netcode
-- **GGPO-style rollback netcode** with WinSock2 UDP transport
-- **Per-Monitor V2 DPI-aware windowing**, DIK scancode ↔ VK mapping, dynamic XInput gamepad support
-- **Pure WinMM waveOut software audio mixer**
-
----
-
-## Quick Start
-
-### Prerequisites
-
-- Windows 10/11 x64
-- Visual Studio Build Tools (MSVC 14.44) or equivalent C++ compiler
-- CMake 3.31+
-- Ninja build system (recommended)
-- Python 3.14+ (for code generation tools, optional for end users)
-
-### Building
+## Quick Build & Test
 
 ```powershell
-# Configure the build
+# Configure (add -DBB_ENABLE_EOS=ON once EOS C SDK is in recomp\third_party\eos\SDK\)
 cmake -S recomp -B recomp\build -G Ninja `
   -DCMAKE_BUILD_TYPE=RelWithDebInfo `
   -DCMAKE_POLICY_DEFAULT_CMP0141=NEW `
   -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded `
   -DBB_BUILD_TESTS=ON
 
-# Build everything
+# Build (uses static /MT CRT for zero-install distribution)
 cmake --build recomp\build --parallel
+
+# Run tests
+.\recomp\build\asset_test.exe                            # 258/258
+.\recomp\build\world_test.exe                            # 59/59
+.\recomp\build\platform_test.exe                         # 271/271
+.\recomp\build\rollback_test.exe                         # 5/5 (incl. 8P host-relay & beacons)
+.\recomp\build\gfx_test.exe                              # Headless WARP D3D11
+.\recomp\build\TrikeRacersRecomp.exe --selftest-rollback # 4/4 integrated self-tests
 ```
 
-### Running the Game
-
-| Mode | Command | Description |
-|------|---------|-------------|
-| **Single Player** | `recomp\build\TrikeRacersRecomp.exe` | Main menu, 1P race setup, play |
-| **Local 2-Player** | `recomp\build\TrikeRacersRecomp.exe --rollback 12` | Hotseat or split-screen with rollback netcode |
-| **Host (Online)** | `recomp\build\TrikeRacersRecomp.exe --host 7000 --rollback 12` | Start a rollback server |
-| **Join (Online)** | `recomp\build\TrikeRacersRecomp.exe --join <ip>:7000 --rollback 12` | Connect to a rollback server |
-| **Headless Capture** | `recomp\build\TrikeRacersRecomp.exe --headless --warp --capture output.bmp --capture-frames 350` | Render frames to BMP for testing |
-
-### Controls
-
-| Player | Keyboard | Gamepad | Notes |
-|--------|----------|---------|-------|
-| **Player 1** | Numpad `8/6/2/4` + Right Ctrl (or Arrow keys if configured) | XInput gamepad auto-detected | Default binds in `Gfx\options` |
-| **Player 2** | WASD + Left Ctrl | XInput gamepad auto-detected | - |
-
-> **Note:** On laptops or keyboards without a numpad, the original configuration uses Numpad keys. You can rebind controls via the Options menu in-game.
-
-### Test Suites
-
-All tests must pass before considering the build stable:
+## Release Packaging
 
 ```powershell
-.\recomp\build\asset_test.exe      # 258/258 assets in game_files\
-.\recomp\build\world_test.exe      # 49/49 scene/anim/collision/snapshot checks
-.\recomp\build\platform_test.exe   # 265/265 DIK/XInput/DPI/pump/WAV mixer checks
-.\recomp\build\rollback_test.exe   # 5/5 RNG/rollback/UDP loopback suites
-.\recomp\build\gfx_test.exe        # Headless WARP D3D11 + Font.png + SetBuffer 2D
-
-# Rollback self-test (composite snapshot + forced rollback + UDP loopback)
-.\recomp\build\TrikeRacersRecomp.exe --selftest-rollback
+.\recomp\tools\package_release.ps1 -Version "v0.1"                    # exe + EOS DLL + README
+.\recomp\tools\package_release.ps1 -Version "v0.1" -Build             # rebuild then zip
+.\recomp\tools\package_release.ps1 -Version "v0.1" -IncludeGameFiles  # private playtest only
 ```
 
----
+## Key Subdirectories
 
-## Important Notes
-
-### ⚠️ Do Not Use the Original Executable
-
-`game_files\TricycleRacers.exe` is the untouched 2005 DirectDraw 7 / Direct3D 7 binary. It **crashes on Windows 10/11** with *"could not render 3d scene"*. Always use:
-
-```
-recomp\build\TrikeRacersRecomp.exe
-```
-
-### File Layout
-
-| Directory | Purpose |
-|-----------|---------|
-| `game_files\` | Original game assets (READ-ONLY) |
-| `recomp_save\` | Runtime writable saves, tracks, options |
-| `recomp\build\` | Compiled binaries and test executables |
-| `analysis\` | Reverse-engineering documentation |
-
-### CLI Flags Reference
-
-| Flag | Description | Default |
-|------|-------------|---------|
-| `--data <dir>` | Game data directory | `game_files\` |
-| `--save <dir>` | Save directory (tracks, options) | `recomp_save\` |
-| `--host <port>` | Start rollback server on port | - |
-| `--join <ip:port>` | Connect to rollback server | - |
-| `--delay <frames>` | Input delay for rollback | 0 |
-| `--rollback <frames>` | Rollback frames (12 recommended) | 0 |
-| `--headless` | No window, offscreen rendering | false |
-| `--warp` | Use WARP software fallback | false |
-| `--capture <bmp>` | Output BMP file path | - |
-| `--capture-frames <n>` | Number of frames to capture | - |
-| `--max-frames <n>` | Maximum frames before exit | - |
-| `--selftest-rollback` | Run rollback self-test suite | false |
-| `--trace` | Enable verbose tracing/debug output | false |
-
----
-
-## Architecture Overview
-
-This project statically recompiles the original Blitz3D game code (~217 functions, ~92K instructions) into clean C11 while preserving:
-
-- **Deterministic 32-bit guest memory layout** for snapshot-based rollback
-- **Original game logic and physics** (no gameplay changes)
-- **Modern rendering** via Direct3D 11 with WARP fallback
-- **Rollback netcode** for online multiplayer (GGPO-style)
-
-See `MASTER_ARCHITECTURE.md` for detailed technical documentation.
-
----
-
-## License & Credits
-
-This is a fan-made reimplementation of **Tricycle Racers** (2005, Idigicon / Jeppe Nielsen). The original game and all assets in `game_files\` remain untouched and are subject to their original licensing.
-
-Built with:
-- MSVC 14.44
-- CMake 3.31+
-- Direct3D 11 / WARP
-- WinSock2 UDP for rollback netcode
-- WinMM for audio mixing
-
----
-
-## Troubleshooting
-
-### "Could not render 3d scene" error
-This is expected when running `game_files\TricycleRacers.exe`. Use `recomp\build\TrikeRacersRecomp.exe` instead.
-
-### Missing textures or UI elements
-Ensure `game_files\` contains all original assets. The VFS will automatically route missing optional texture probes to debug logs when `--trace` is enabled.
-
-### Rollback self-test fails
-Check that:
-1. All test executables pass their individual suites
-2. UDP port 7000 is not blocked by firewall
-3. Both host and join processes can communicate on the same network segment
-
----
-
-## Contributing
-
-This project is maintained for preservation and modernization purposes. If you find bugs or have suggestions, please open an issue in the repository.
-
-**Do not modify:** `game_files\`, `extracted\`, `.bin`, or `.cue` files — these are read-only originals.
+- `src/generated/` — Lifted C11 game code (`217` routines, generated by `tools/lift_bbmodule.py`)
+- `src/runtime/` — Arena-backed Blitz3D runtime (`250/250` dispatch, `bb_api.h`, `bb_subsystems.h`)
+- `src/assets/` — Case-insensitive VFS, WIC PNG/JPG, `.b3d`, `.3ds`, and WAV loaders
+- `src/world/` — Handle-indexed scene graph, meshes, bone animation, collision, `bb_world_save_fast`
+- `src/gfx/` — Direct3D 11 renderer + WARP fallback + 2D/bitmap-font queue
+- `src/platform/` — Per-Monitor V2 DPI window, DIK/Arrow/XInput input, WinMM audio mixer
+- `src/rollback/` — Dual-stream Park-Miller RNG, 8P rollback ring buffer, host-relay UDP v2 (`7000`/`7001`)
+- `src/net_eos/` — Optional Epic Online Services Lobbies + P2P Relay backend
+- `src/lobby_menu.{h,c}` — Base-game-themed 8-player Lobby Browser / Host Setup / Lobby Room (`F2` / `--lobby`)
+- `src/rollback_bridge.{h,c}` — Composite snapshot bridge, canonical gameplay checksum, EOS/UDP dispatch
+- `server/eos/` — [EOS setup guide](server/eos/README.md)
+- `server/cloudflare-worker/` — [Optional HTTP lobby directory guide](server/cloudflare-worker/README.md)
+- `tools/` — `lift_bbmodule.py`, `extract_rtsym.py`, `gen_dispatch.py`, `package_release.ps1`
